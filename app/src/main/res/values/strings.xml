@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Artk 工具箱</string>
+    <string name="xposed_description">ColorOS / OPlus 系统功能增强（LSPosed 模块）</string>
+
+    <string name="master_switch">模块总开关</string>
+    <string name="device_line_placeholder">设备信息读取中</string>
+    <string name="summary_placeholder">功能清单加载中</string>
+
+    <string name="device_line">%1$s · Android %2$s (API %3$d)</string>
+    <string name="summary_line">共 %1$d 项 · 可写 %2$d · 已核验 %3$d · 已开启 %4$d</string>
+
+    <string name="action_search">搜索</string>
+    <string name="action_search_hint">搜索功能 / 进程 / 状态</string>
+    <string name="action_update">检查更新</string>
+    <string name="action_about">关于</string>
+    <string name="action_close">关闭</string>
+
+    <string name="master_on">已开启模块总开关</string>
+    <string name="master_off">已关闭模块总开关</string>
+
+    <string name="detail_scope">作用进程</string>
+    <string name="detail_status">可行等级</string>
+    <string name="detail_verified">真机核验</string>
+    <string name="detail_hook">实现要点：%1$s</string>
+    <string name="verified_yes">已在本机核验</string>
+    <string name="verified_no">尚未核验，需要一次真机取证</string>
+
+    <string name="update_title">检查更新</string>
+    <string name="update_checking">正在检查 GitHub / Gitee 版本…</string>
+    <string name="update_failed">两个更新源都无法访问。\n可按下方按钮手动打开仓库页查看。</string>
+    <string name="update_current">当前版本：%1$s</string>
+    <string name="update_no_notes">（无更新说明）</string>
+    <string name="update_available">发现新版本：%1$s，请前往对应平台下载。</string>
+    <string name="update_latest">已是最新版本。</string>
+    <string name="update_open_github">GitHub</string>
+    <string name="update_open_gitee">Gitee</string>
+    <string name="update_no_browser">没有可用的浏览器</string>
+
+    <string name="about_title">关于</string>
+    <string name="about_version">版本：%1$s (%2$d)</string>
+    <string name="about_device">设备：%1$s · Android %2$s (API %3$d) · ROM %4$s</string>
+    <string name="about_stage">当前阶段：功能开关界面（仅 UI，未实现 Hook 逻辑）</string>
+</resources>

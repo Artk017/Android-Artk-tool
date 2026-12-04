@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- LSPosed 识别模块作用域；只声明清单里 21 项功能真正涉及的进程，按需再扩 -->
+    <string-array name="xposed_scope">
+        <item>system</item>
+        <item>android</item>
+        <item>com.android.systemui</item>
+        <item>com.android.settings</item>
+        <item>com.android.packageinstaller</item>
+        <item>com.heytap.market</item>
+        <item>com.heytap.browser</item>
+        <item>com.android.launcher</item>
+        <item>com.oppo.launcher</item>
+        <item>com.oplus.battery</item>
+    </string-array>
+</resources>

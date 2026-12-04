@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="white">#FFFFFFFF</color>
+
+    <color name="status_ready">#FF2E7D32</color>
+    <color name="status_probe">#FFF9A825</color>
+    <color name="status_disabled">#FF9E9E9E</color>
+    <color name="status_no_inject">#FF1565C0</color>
+    <color name="status_module_only">#FF6A1B9A</color>
+
+    <color name="chip_background">#22808080</color>
+    <color name="chip_text_scope">#FF616161</color>
+</resources>

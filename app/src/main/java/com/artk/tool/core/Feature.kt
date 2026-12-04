@@ -1,0 +1,48 @@
+package com.artk.tool.core
+
+/**
+ * 功能可行性等级，取自 _ref/00-功能清单-总索引.md 的口径。
+ */
+enum class Feasibility(val label: String) {
+    READY("可写"),
+    NEEDS_PROBE("待取证"),
+    NOT_APPLICABLE("不适用"),
+    NO_INJECT("免注入"),
+    MODULE_ONLY("仅模块")
+}
+
+/** 功能生效所在的宿主进程，决定了模块作用域必须包含哪个包。 */
+enum class ScopeProcess(val packageName: String, val label: String) {
+    SYSTEM_UI("com.android.systemui", "SystemUI"),
+    SYSTEM_SERVER("system", "system_server"),
+    PACKAGE_INSTALLER("com.android.packageinstaller", "安装器"),
+    SETTINGS("com.android.settings", "设置"),
+    MARKET("com.heytap.market", "软件商店"),
+    BROWSER("com.heytap.browser", "浏览器"),
+    LAUNCHER("com.android.launcher", "桌面")
+}
+
+/**
+ * 一个功能开关的静态描述。本阶段只承载 UI，不含任何 Hook 实现。
+ *
+ * @param id       持久化键名，写入 SharedPreferences 的 `feature_<id>`
+ * @param title    开关标题
+ * @param summary  一句话说明（来自逆向结论）
+ * @param hookPoint 关键 Hook 点 / 实现要点，长按条目可见
+ * @param verified 是否已在本机（PJZ110 / Android 17）真机核验
+ */
+data class Feature(
+    val id: String,
+    val title: String,
+    val summary: String,
+    val hookPoint: String,
+    val scope: ScopeProcess,
+    val feasibility: Feasibility,
+    val verified: Boolean
+)
+
+data class Section(
+    val title: String,
+    val subtitle: String,
+    val features: List<Feature>
+)

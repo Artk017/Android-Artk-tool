@@ -1,0 +1,35 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.DS_Store
+
+# 本机逆向分析材料（含第三方反编译内容，不入库）
+_ref/
+
+# 工作区私有数据
+.workbuddy/
+
+# 签名与密钥
+*.jks
+*.keystore
+!debug.keystore
+keystore.properties
+signing.properties
+
+# 产物
+*.apk
+*.aab
+*.ap_
+!app/libs/*.jar

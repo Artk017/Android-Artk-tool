@@ -29,7 +29,10 @@ object ScopeRestart {
         context: Context, scope: ScopeProcess, anchor: android.view.View, onDone: () -> Unit = {}
     ): Boolean {
         if (!RunGate.isRootGranted(context)) return false
-        ModulePrefs.clearPendingRestart(scope.prefKey)
+        // 重启任一作用域后清空全部待重启标记：
+        // 重启会触发 hook 重新加载，之前 mark 的改动都已随进程重启生效，
+        // 只清当前 scope 会留下其它 scope 的"假待重启"提示（用户反馈的问题）。
+        ModulePrefs.clearAllPendingRestart()
         onDone()
         Snackbar.make(anchor, "正在重启 ${scope.label} 作用域…", Snackbar.LENGTH_SHORT).show()
         Thread { RootShell.exec(commandFor(scope), timeoutSeconds = 5) }.start()

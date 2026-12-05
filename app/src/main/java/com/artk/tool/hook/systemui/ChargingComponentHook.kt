@@ -79,6 +79,23 @@ object ChargingComponentHook {
                     Log.INFO, TAG,
                     "已 hook $className.updateChargeAnim(${target.parameterTypes.first().simpleName})"
                 )
+                // updateAllIconAndBg 会在 updateChargeAnim 之后重设样式，必须再 hook 一次，
+                // 在系统改完后重新套上我们的液态玻璃样式（LuckyTool 同理）。
+                val allIcon = clazz.declaredMethods.firstOrNull {
+                    it.name == "updateAllIconAndBg" && it.parameterTypes.isEmpty()
+                }
+                if (allIcon != null) {
+                    runCatching {
+                        xp.hook(allIcon).setExceptionMode(ExceptionMode.PROTECTIVE).intercept { chain ->
+                            val result = chain.proceed()
+                            val owner = chain.thisObject
+                            if (owner != null && ModulePrefs.isEnabled(prefs, FEATURE_WATTAGE)) {
+                                runCatching { styleWattage(owner) }
+                            }
+                            result
+                        }
+                    }
+                }
             } else {
                 xp.log(Log.WARN, TAG, "充电 hook 注册失败: ${registered.exceptionOrNull()?.message}")
             }
@@ -130,31 +147,41 @@ object ChargingComponentHook {
         }
 
         if (text != null) {
-            wattLayout?.visibility = View.VISIBLE
-            wattView?.visibility = View.VISIBLE
-            // 精致的紧凑胶囊：白底 + 深色加粗文字，贴合 LuckyTool 观感
-            wattView?.let { v ->
-                v.text = text
-                v.gravity = android.view.Gravity.CENTER
-                val density = v.resources.displayMetrics.density
-                val padH = (7 * density).toInt()
-                val padV = (2 * density).toInt()
-                v.setPadding(padH, padV, padH, padV)
-                val shape = android.graphics.drawable.GradientDrawable().apply {
-                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                    cornerRadius = 6 * density
-                    setColor(android.graphics.Color.rgb(255, 255, 255))
-                }
-                v.background = shape
-                v.setTextColor(android.graphics.Color.rgb(40, 40, 45))
-                v.textSize = 12f
-                v.typeface = Typeface.DEFAULT_BOLD
-                val lp = v.layoutParams
-                if (lp != null) {
-                    lp.width = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-                    lp.height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-                    v.layoutParams = lp
-                }
+            lastWattText = text
+            styleWattage(owner)
+        }
+    }
+
+    @Volatile
+    private var lastWattText: String? = null
+
+    /** 套用 Artk 液态玻璃样式（updateChargeAnim / updateAllIconAndBg 共用） */
+    private fun styleWattage(owner: Any) {
+        val text = lastWattText ?: return
+        val wattLayout = findField(owner.javaClass, "chargeWattageLayout", null)
+            ?.get(owner) as? View
+        val wattView = findField(owner.javaClass, "chargeWattage", "TextView")
+            ?.get(owner) as? TextView
+        wattLayout?.visibility = View.VISIBLE
+        wattView?.let { v ->
+            v.visibility = View.VISIBLE
+            val density = v.resources.displayMetrics.density
+            v.text = text
+            v.gravity = android.view.Gravity.CENTER
+            v.setPadding((10 * density).toInt(), (4 * density).toInt(),
+                (10 * density).toInt(), (4 * density).toInt())
+            v.background = buildGlassCapsule(density)
+            v.setTextColor(android.graphics.Color.WHITE)
+            v.textSize = 13f
+            v.typeface = Typeface.DEFAULT_BOLD
+            v.setShadowLayer(2 * density, 0f, 0.6f * density,
+                android.graphics.Color.argb(160, 0, 0, 0))
+            v.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+            val lp = v.layoutParams
+            if (lp != null) {
+                lp.width = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                lp.height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                v.layoutParams = lp
             }
         }
     }
@@ -191,6 +218,47 @@ object ChargingComponentHook {
             (f.get(info) as? Number)?.toInt()?.let { candidates.add(it) }
         }
         return candidates.firstOrNull { it > 0 } ?: -1
+    }
+
+    /**
+     * Artk 液态玻璃胶囊背景：双层叠加——
+     *  底层深色半透明渐变玻璃，上层半透明白高光描边，营造悬浮玻璃质感。
+     */
+    private fun buildGlassCapsule(density: Float): android.graphics.drawable.Drawable {
+        val radius = 11 * density
+        val body = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            cornerRadius = radius
+            orientation = android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM
+            colors = intArrayOf(
+                android.graphics.Color.argb(215, 40, 44, 60),  // 顶部：玻璃反光
+                android.graphics.Color.argb(235, 16, 18, 30)   // 底部：深玻璃
+            )
+        }
+        // 顶部内高光：模拟玻璃材质受光面的反光条
+        val highlight = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            cornerRadius = radius
+            orientation = android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM
+            colors = intArrayOf(
+                android.graphics.Color.argb(110, 255, 255, 255),
+                android.graphics.Color.argb(0, 255, 255, 255)
+            )
+        }
+        val highlightInset = android.graphics.drawable.InsetDrawable(
+            highlight, 0, 0, 0, (6 * density).toInt()
+        )
+        val border = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            cornerRadius = radius
+            setStroke((1 * density).toInt().coerceAtLeast(1),
+                android.graphics.Color.argb(190, 255, 255, 255))
+            setColor(android.graphics.Color.TRANSPARENT)
+        }
+        // 层级：底(深玻璃) → 高光 → 描边
+        return android.graphics.drawable.LayerDrawable(
+            arrayOf(body, highlightInset, border)
+        )
     }
 
     private fun callInt(target: Any, name: String): Int? = runCatching {

@@ -27,7 +27,6 @@ object ModulePrefs {
     const val KEY_ROOT_VERIFIED = "root_verified"
 
     private const val KEY_PREFIX = "feature_"
-    private const val KEY_PENDING_RESTART = "pending_restart_scopes"
 
     /** 本地缓存（服务未连上时兜底，保证 UI 不卡顿）。 */
     @Volatile
@@ -165,28 +164,21 @@ object ModulePrefs {
         prefs(context).edit().putString(KEY_PREFIX + id, value).apply()
     }
 
-    /** 标记某作用域改动后待重启 */
-    fun markPendingRestart(context: Context, scopeKey: String) {
-        val set = getPendingRestart(context).toMutableSet()
-        set.add(scopeKey)
-        prefs(context).edit().putStringSet(KEY_PENDING_RESTART, set).apply()
-    }
+    /**
+     * 待重启标记：内存态。app 进程随整机/软重启被杀，标记自然清空，
+     * 避免持久化到 RemotePreferences 导致重启后标题仍黄。
+     */
+    private val pendingRestart = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
-    /** 某作用域是否待重启 */
-    fun isRestartPending(context: Context, scopeKey: String): Boolean =
-        getPendingRestart(context).contains(scopeKey)
+    fun markPendingRestart(scopeKey: String) { pendingRestart.add(scopeKey) }
 
-    fun getPendingRestart(context: Context): Set<String> =
-        runCatching {
-            prefs(context).getStringSet(KEY_PENDING_RESTART, emptySet()) ?: emptySet()
-        }.getOrDefault(emptySet())
+    fun isRestartPending(scopeKey: String): Boolean = scopeKey in pendingRestart
 
-    /** 清除某作用域的待重启标记 */
-    fun clearPendingRestart(context: Context, scopeKey: String) {
-        val set = getPendingRestart(context).toMutableSet()
-        set.remove(scopeKey)
-        prefs(context).edit().putStringSet(KEY_PENDING_RESTART, set).apply()
-    }
+    fun getPendingRestart(): Set<String> = synchronized(pendingRestart) { pendingRestart.toSet() }
+
+    fun clearPendingRestart(scopeKey: String) { pendingRestart.remove(scopeKey) }
+
+    fun clearAllPendingRestart() { pendingRestart.clear() }
 
     fun enabledIds(context: Context): Set<String> {
         if (!isMasterEnabled(context)) return emptySet()

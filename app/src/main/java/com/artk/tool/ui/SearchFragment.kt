@@ -102,11 +102,13 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
     }
 
     private fun promptRestart(feature: com.artk.tool.core.Feature) {
-        ModulePrefs.markPendingRestart(requireContext(), feature.scope.prefKey)
+        ModulePrefs.markPendingRestart(feature.scope.prefKey)
         val view = view ?: return
         Snackbar.make(view.findViewById(R.id.recyclerSearch), getString(R.string.scope_restart_hint), Snackbar.LENGTH_LONG)
             .setAction(R.string.scope_restart_action) {
-                ScopeRestart.restart(requireContext(), feature.scope, view.findViewById(R.id.recyclerSearch))
+                ScopeRestart.restart(requireContext(), feature.scope, view.findViewById(R.id.recyclerSearch)) {
+                    adapter.notifyDataSetChanged()
+                }
             }.show()
     }
 

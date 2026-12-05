@@ -74,20 +74,24 @@ class CategoryActivity : ThemeActivity() {
 
         findViewById<ImageView>(R.id.btnBack).setOnClickListener { finish() }
         findViewById<ImageView>(R.id.btnScopeRestart).setOnClickListener {
-            ScopeRestart.showPicker(this, section.features.map { it.scope }, findViewById(R.id.recyclerRows))
+            ScopeRestart.showPicker(this, section.features.map { it.scope }, findViewById(R.id.recyclerRows)) {
+                adapter.notifyDataSetChanged()
+            }
         }
         findViewById<ImageView>(R.id.btnPower).setOnClickListener { showRestartDialog() }
     }
 
     /** 改动注入类功能后提示重启作用域，Snackbar 带「立即重启」动作 */
     private fun promptRestart(feature: Feature) {
-        ModulePrefs.markPendingRestart(this, feature.scope.prefKey)
+        ModulePrefs.markPendingRestart(feature.scope.prefKey)
         Snackbar.make(
             findViewById(R.id.recyclerRows),
             getString(R.string.scope_restart_hint),
             Snackbar.LENGTH_LONG
         ).setAction(R.string.scope_restart_action) {
-            ScopeRestart.restart(this, feature.scope, findViewById(R.id.recyclerRows))
+            ScopeRestart.restart(this, feature.scope, findViewById(R.id.recyclerRows)) {
+                adapter.notifyDataSetChanged()
+            }
         }.show()
     }
 

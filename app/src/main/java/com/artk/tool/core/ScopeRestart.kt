@@ -14,37 +14,77 @@ import com.google.android.material.snackbar.Snackbar
  */
 object ScopeRestart {
 
+    /** 单作用域重启命令 */
+    private fun commandFor(scope: ScopeProcess): String = when (scope) {
+        ScopeProcess.SYSTEM_SERVER ->
+            "if [ -x /data/adb/ksud ]; then /data/adb/ksud soft-reboot; " +
+                "elif [ -x /data/adb/ksu/bin/ksud ]; then /data/adb/ksu/bin/ksud soft-reboot; " +
+                "else /system/bin/svc power reboot || /system/bin/reboot; fi"
+        ScopeProcess.SYSTEM_UI -> "killall com.android.systemui"
+        else -> "am force-stop ${scope.packageName}"
+    }
+
     /** 重启指定作用域；返回命令是否提交成功 */
-    fun restart(context: Context, scope: ScopeProcess, anchor: android.view.View): Boolean {
+    fun restart(
+        context: Context, scope: ScopeProcess, anchor: android.view.View, onDone: () -> Unit = {}
+    ): Boolean {
         if (!RunGate.isRootGranted(context)) return false
-        val command = when (scope) {
-            ScopeProcess.SYSTEM_SERVER ->
-                "if [ -x /data/adb/ksud ]; then /data/adb/ksud soft-reboot; " +
-                    "elif [ -x /data/adb/ksu/bin/ksud ]; then /data/adb/ksu/bin/ksud soft-reboot; " +
-                    "else /system/bin/svc power reboot || /system/bin/reboot; fi"
-            ScopeProcess.SYSTEM_UI -> "killall com.android.systemui"
-            else -> "am force-stop ${scope.packageName}"
-        }
-        ModulePrefs.clearPendingRestart(context, scope.prefKey)
+        ModulePrefs.clearPendingRestart(scope.prefKey)
+        onDone()
         Snackbar.make(anchor, "正在重启 ${scope.label} 作用域…", Snackbar.LENGTH_SHORT).show()
-        Thread {
-            RootShell.exec(command, timeoutSeconds = 5)
-        }.start()
+        Thread { RootShell.exec(commandFor(scope), timeoutSeconds = 5) }.start()
         return true
     }
 
-    /** 弹出作用域选择（用于顶栏快捷按钮） */
-    fun showPicker(context: Context, scopes: List<ScopeProcess>, anchor: android.view.View) {
-        if (scopes.isEmpty()) {
+    /** 一键重启所有待重启作用域：合并为一条命令一次性执行 */
+    fun restartAllPending(
+        context: Context, anchor: android.view.View, onDone: () -> Unit = {}
+    ): Boolean {
+        val pending = ModulePrefs.getPendingRestart()
+        if (pending.isEmpty()) {
+            Toast.makeText(context, R.string.scope_restart_none_pending, Toast.LENGTH_SHORT).show()
+            return false
+        }
+        if (!RunGate.isRootGranted(context)) return false
+
+        // system_server 放最后（重启 framework 会带走其它进程）
+        val scopes = ScopeProcess.entries.filter { it.prefKey in pending }
+        val ordered = scopes.filter { it != ScopeProcess.SYSTEM_SERVER } +
+            scopes.filter { it == ScopeProcess.SYSTEM_SERVER }
+        val script = ordered.joinToString("; ") { commandFor(it) }
+        ModulePrefs.clearAllPendingRestart()
+        onDone()
+        Snackbar.make(anchor, "正在重启 ${ordered.size} 个待重启作用域…", Snackbar.LENGTH_SHORT).show()
+        Thread { RootShell.exec(script, timeoutSeconds = 8) }.start()
+        return true
+    }
+
+    /** 弹出作用域选择（顶栏快捷按钮），含「一键重启全部」 */
+    fun showPicker(
+        context: Context,
+        scopes: List<ScopeProcess>,
+        anchor: android.view.View,
+        onDone: () -> Unit = {}
+    ) {
+        val pendingCount = ModulePrefs.getPendingRestart().size
+        if (scopes.isEmpty() && pendingCount == 0) {
             Toast.makeText(context, R.string.scope_restart_none, Toast.LENGTH_SHORT).show()
             return
         }
         val unique = scopes.distinct()
-        val items = unique.map { it.label }.toTypedArray()
-        ArtkDialog.showItems(context, context.getString(R.string.scope_restart_title), items) { which ->
-            if (!restart(context, unique[which], anchor)) {
-                Toast.makeText(context, R.string.root_required_title, Toast.LENGTH_SHORT).show()
+        val labels = mutableListOf<String>()
+        if (pendingCount > 0) labels += context.getString(R.string.scope_restart_all, pendingCount)
+        labels += unique.map { it.label }
+
+        ArtkDialog.showItems(context, context.getString(R.string.scope_restart_title),
+            labels.toTypedArray()) { which ->
+            val ok = if (pendingCount > 0 && which == 0) {
+                restartAllPending(context, anchor, onDone)
+            } else {
+                val idx = if (pendingCount > 0) which - 1 else which
+                restart(context, unique[idx], anchor, onDone)
             }
+            if (!ok) Toast.makeText(context, R.string.root_required_title, Toast.LENGTH_SHORT).show()
         }
     }
 }

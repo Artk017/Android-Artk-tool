@@ -138,4 +138,21 @@
     <string name="debug_open_with_picker">系统文件选择器</string>
     <string name="debug_open_with_manager">用文件管理器打开</string>
     <string name="debug_process_need_root">進程管理頁需要 root 權限啟動，請先授予 root</string>
+    <string name="charge_info_channel">充電資訊</string>
+    <string name="charge_info_channel_desc">充電時顯示電壓、電流、功率等資訊</string>
+    <string name="charge_info_title">充電資訊</string>
+    <string name="charge_info_starting">正在讀取電池狀態…</string>
+    <string name="charge_info_state_charging">充電中 · %1$s</string>
+    <string name="charge_info_state_idle">未充電 · %1$s</string>
+    <string name="charge_info_level">電量：%1$s</string>
+    <string name="charge_info_voltage">電壓：%1$s</string>
+    <string name="charge_info_current">電流：%1$s</string>
+    <string name="charge_info_power">功率：%1$s W</string>
+    <string name="charge_info_temp">溫度：%1$s °C</string>
+    <string name="charge_info_plug">方式：%1$s</string>
+    <string name="charge_info_plug_ac">交流充電</string>
+    <string name="charge_info_plug_usb">USB 充電</string>
+    <string name="charge_info_plug_wireless">無線充電</string>
+    <string name="charge_info_plug_none">未連接</string>
+    <string name="charge_info_notify_denied">需要通知權限才能顯示充電資訊</string>
 </resources>

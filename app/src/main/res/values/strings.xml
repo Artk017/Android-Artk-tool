@@ -154,4 +154,21 @@
     <string name="debug_open_with_picker">系统文件选择器</string>
     <string name="debug_open_with_manager">用文件管理器打开</string>
     <string name="debug_process_need_root">进程管理页需要 root 权限启动，请先授予 root</string>
+    <string name="charge_info_channel">充电信息</string>
+    <string name="charge_info_channel_desc">充电时显示电压、电流、功率等信息</string>
+    <string name="charge_info_title">充电信息</string>
+    <string name="charge_info_starting">正在读取电池状态…</string>
+    <string name="charge_info_state_charging">充电中 · %1$s</string>
+    <string name="charge_info_state_idle">未充电 · %1$s</string>
+    <string name="charge_info_level">电量：%1$s</string>
+    <string name="charge_info_voltage">电压：%1$s</string>
+    <string name="charge_info_current">电流：%1$s</string>
+    <string name="charge_info_power">功率：%1$s W</string>
+    <string name="charge_info_temp">温度：%1$s °C</string>
+    <string name="charge_info_plug">方式：%1$s</string>
+    <string name="charge_info_plug_ac">交流充电</string>
+    <string name="charge_info_plug_usb">USB 充电</string>
+    <string name="charge_info_plug_wireless">无线充电</string>
+    <string name="charge_info_plug_none">未连接</string>
+    <string name="charge_info_notify_denied">需要通知权限才能显示充电信息</string>
 </resources>

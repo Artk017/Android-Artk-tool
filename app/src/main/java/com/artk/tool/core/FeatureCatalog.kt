@@ -63,7 +63,7 @@ object FeatureCatalog {
             title = "锁屏 · 充电",
             iconRes = R.drawable.ic_cat_charge,
             colorRes = R.color.cat_charge,
-            subtitle = "SystemUI · 2 项",
+            subtitle = "SystemUI · 3 项",
             features = listOf(
                 Feature(
                     id = "charge_show_technology",
@@ -82,6 +82,15 @@ object FeatureCatalog {
                     scope = SYSTEM_UI,
                     feasibility = READY,
                     verified = true
+                ),
+                Feature(
+                    id = "charge_info_notification",
+                    title = "通知栏显示充电信息",
+                    summary = "充电时常驻通知显示电压、电流、功率、电量与温度，锁屏可见",
+                    hookPoint = "hook OplusBatteryController.handleBroadcast → 发布/取消 ongoing 通知",
+                    scope = SYSTEM_UI,
+                    feasibility = READY,
+                    verified = false
                 )
             )
         ),

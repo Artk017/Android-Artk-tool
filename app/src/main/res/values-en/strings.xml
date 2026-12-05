@@ -138,4 +138,21 @@
     <string name="debug_open_with_picker">系统文件选择器</string>
     <string name="debug_open_with_manager">用文件管理器打开</string>
     <string name="debug_process_need_root">Process manager requires root. Grant root access first.</string>
+    <string name="charge_info_channel">Charging info</string>
+    <string name="charge_info_channel_desc">Show voltage, current and power while charging</string>
+    <string name="charge_info_title">Charging info</string>
+    <string name="charge_info_starting">Reading battery state…</string>
+    <string name="charge_info_state_charging">Charging · %1$s</string>
+    <string name="charge_info_state_idle">Not charging · %1$s</string>
+    <string name="charge_info_level">Level: %1$s</string>
+    <string name="charge_info_voltage">Voltage: %1$s</string>
+    <string name="charge_info_current">Current: %1$s</string>
+    <string name="charge_info_power">Power: %1$s W</string>
+    <string name="charge_info_temp">Temp: %1$s °C</string>
+    <string name="charge_info_plug">Plug: %1$s</string>
+    <string name="charge_info_plug_ac">AC charger</string>
+    <string name="charge_info_plug_usb">USB charger</string>
+    <string name="charge_info_plug_wireless">Wireless</string>
+    <string name="charge_info_plug_none">Disconnected</string>
+    <string name="charge_info_notify_denied">Notification permission is required</string>
 </resources>

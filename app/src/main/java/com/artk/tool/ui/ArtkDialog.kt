@@ -125,6 +125,49 @@ object ArtkDialog {
         dialogRef = build(context, title, content)
     }
 
+    /** 正文 + 多个操作按钮（垂直排列，主题色高亮），用于更新等场景 */
+    fun showActions(
+        context: Context,
+        title: String,
+        message: String,
+        actions: List<Pair<String, () -> Unit>>
+    ) {
+        val density = context.resources.displayMetrics.density
+        val pad = (10 * density).toInt()
+        val accent = resolveAttr(context, R.attr.artkAccent, R.color.accent_blue)
+        val accentSoft = resolveAttr(context, R.attr.artkAccentSoft, R.color.accent_blue_soft)
+        val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val msgView = TextView(context).apply {
+            this.text = message
+            textSize = 14f
+            setTextColor(resolveAttr(context, R.attr.artkText2, R.color.text_secondary))
+            setPadding(0, 0, 0, (8 * density).toInt())
+        }
+        content.addView(msgView)
+        var dialogRef: DialogInterface? = null
+        actions.forEach { (label, action) ->
+            val btn = TextView(context).apply {
+                this.text = label
+                textSize = 15f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(accent)
+                gravity = Gravity.CENTER
+                background = ContextCompat.getDrawable(context, R.drawable.bg_dialog_option)?.mutate()?.apply {
+                    setTint(accentSoft)
+                }
+                setPadding(pad, pad, pad, pad)
+                setOnClickListener {
+                    action()
+                    dialogRef?.dismiss()
+                }
+            }
+            content.addView(btn, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (4 * density).toInt() })
+        }
+        dialogRef = build(context, title, content)
+    }
+
     /** 列表弹窗（无选中态，点按即执行） */
     fun showItems(
         context: Context,

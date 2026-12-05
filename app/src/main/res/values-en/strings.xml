@@ -88,8 +88,8 @@
     <string name="mode_current">当前模式</string>
     <string name="mode_needs_reboot">需要重启系统</string>
     <string name="update_title">检查更新</string>
-    <string name="update_checking">正在检查 GitHub / Gitee 版本…</string>
-    <string name="update_failed">两个更新源都无法访问。\n可按下方按钮手动打开仓库页查看。</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_failed">Update source unavailable, please retry later.</string>
     <string name="update_current">当前版本：%1$s</string>
     <string name="update_no_notes">（无更新说明）</string>
     <string name="update_available">发现新版本：%1$s，请前往对应平台下载。</string>
@@ -165,4 +165,11 @@
     <string name="scope_restart_action">Restart now</string>
     <string name="scope_restart_all">Restart all (%1$d)</string>
     <string name="scope_restart_none_pending">No pending scopes</string>
+    <string name="update_latest_version">Latest: %1$s</string>
+    <string name="update_changelog">Changelog:</string>
+    <string name="update_download_install">Download &amp; install</string>
+    <string name="update_downloading">Downloading update…</string>
+    <string name="update_download_fail">Download failed: %1$s</string>
+    <string name="update_install_fail">Cannot launch installer</string>
+    <string name="update_open_release">Open release page</string>
 </resources>

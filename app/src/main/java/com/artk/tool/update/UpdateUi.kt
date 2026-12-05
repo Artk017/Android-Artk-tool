@@ -1,15 +1,14 @@
 package com.artk.tool.update
 
 import android.app.Activity
-import android.net.Uri
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import com.artk.tool.BuildConfig
 import com.artk.tool.R
+import com.artk.tool.ui.ArtkDialog
 
 /**
  * 更新检查的界面层：后台线程取版本，回主线程弹窗。
- * 网络失败、解析失败都只提示，不抛异常。
+ * 只展示一个源的日志（优先带 APK 的源），发现新版本时可直接应用内下载安装。
  */
 object UpdateUi {
 
@@ -31,51 +30,48 @@ object UpdateUi {
     }
 
     private fun show(activity: Activity, releases: List<ReleaseInfo>) {
-        if (releases.isEmpty()) {
-            com.artk.tool.ui.ArtkDialog.showItems(activity,
+        val preferred = UpdateChecker.preferred(releases)
+        if (preferred == null) {
+            ArtkDialog.showMessage(activity,
                 activity.getString(R.string.update_title),
-                arrayOf(activity.getString(R.string.update_failed),
-                    activity.getString(R.string.update_open_github),
-                    activity.getString(R.string.update_open_gitee))) { which ->
-                if (which == 1) open(activity, UpdateChecker.GITHUB_REPO)
-                else if (which == 2) open(activity, UpdateChecker.GITEE_REPO)
-            }
+                activity.getString(R.string.update_failed))
             return
         }
 
         val current = BuildConfig.VERSION_NAME
-        val newest = releases.maxByOrNull { it.version }
-        val hasUpdate = newest != null && UpdateChecker.compareVersion(newest.version, current) > 0
+        val hasUpdate = UpdateChecker.compareVersion(preferred.version, current) > 0
+        // 去掉 Markdown 标题符号，纯文本更清爽
+        val notes = preferred.notes
+            .lineSequence()
+            .map { it.replace(Regex("^#{1,6}\\s*"), "").replace(Regex("^[-*+]\\s+"), "• ") }
+            .joinToString("\n")
+            .take(400)
+            .ifBlank { activity.getString(R.string.update_no_notes) }
 
         val message = buildString {
             appendLine(activity.getString(R.string.update_current, current))
+            appendLine(activity.getString(R.string.update_latest_version, preferred.tag))
             appendLine()
-            releases.forEach { release ->
-                appendLine("【${release.source}】${release.tag}")
-                appendLine(release.notes.take(220).ifBlank { activity.getString(R.string.update_no_notes) })
-                appendLine()
-            }
-            append(
-                if (hasUpdate) {
-                    activity.getString(R.string.update_available, newest?.tag.orEmpty())
-                } else {
-                    activity.getString(R.string.update_latest)
-                }
-            )
+            appendLine(activity.getString(R.string.update_changelog))
+            appendLine(notes)
         }
 
-        com.artk.tool.ui.ArtkDialog.showItems(activity,
-            activity.getString(R.string.update_title),
-            arrayOf(message, activity.getString(R.string.update_open_github),
-                activity.getString(R.string.update_open_gitee))) { which ->
-            if (which == 1) open(activity, releases.firstOrNull { it.source == "GitHub" }?.pageUrl ?: UpdateChecker.GITHUB_REPO)
-            else if (which == 2) open(activity, releases.firstOrNull { it.source == "Gitee" }?.pageUrl ?: UpdateChecker.GITEE_REPO)
+        val actions = mutableListOf<Pair<String, () -> Unit>>()
+        if (hasUpdate && preferred.apkUrl != null) {
+            actions += activity.getString(R.string.update_download_install) to {
+                ApkDownloader.downloadAndInstall(activity, preferred.apkUrl!!, preferred.version)
+            }
         }
+        actions += activity.getString(R.string.update_open_release) to {
+            open(activity, preferred.pageUrl)
+        }
+        ArtkDialog.showActions(activity, activity.getString(R.string.update_title), message, actions)
     }
 
     private fun open(activity: Activity, url: String) {
         runCatching {
-            activity.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(url)))
+            activity.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                android.net.Uri.parse(url)))
         }.onFailure {
             Toast.makeText(activity, R.string.update_no_browser, Toast.LENGTH_SHORT).show()
         }

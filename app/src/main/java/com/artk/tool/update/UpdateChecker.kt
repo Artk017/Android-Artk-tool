@@ -37,6 +37,13 @@ object UpdateChecker {
         fetch(GITEE_LATEST, "Gitee")
     )
 
+    /**
+     * 选一个源作为唯一展示/下载源：优先带 APK 的源（GitHub），
+     * 否则退回第一个可用源。避免 GitHub / Gitee 两份日志重复显示。
+     */
+    fun preferred(releases: List<ReleaseInfo>): ReleaseInfo? =
+        releases.firstOrNull { it.apkUrl != null } ?: releases.firstOrNull()
+
     /** 返回 a 相对 b 的结果：正数表示 a 更新。 */
     fun compareVersion(a: String, b: String): Int {
         val left = a.removePrefix("v").split(".", "-")

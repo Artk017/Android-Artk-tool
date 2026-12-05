@@ -125,7 +125,9 @@ class MainActivity : ThemeActivity() {
                             indicatorCornerPercent = indicatorCorner,
                             barCornerPercent = barCornerPercent,
                             barScale = barScale,
-                            onSelect = { showTab(it) }
+                            onSelect = { showTab(it) },
+                            // 采样页面内容做真实背景模糊（液态玻璃的透光来源）
+                            backdropSource = findViewById(R.id.container)
                         )
                     }
                 }

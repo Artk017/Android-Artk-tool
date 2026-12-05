@@ -7,7 +7,7 @@ import io.github.libxposed.service.XposedServiceHelper
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * 模块开关的持久化层。
+ * 模块开关的持久化层（app 侧）。
  *
  * 存储走 libxposed 的 RemotePreferences（Binder 通道）：app 侧与宿主侧读写同一份
  * 由 LSPosed 管理的数据，不再依赖 world-readable 的 SharedPreferences 文件，
@@ -15,16 +15,21 @@ import java.util.concurrent.CopyOnWriteArrayList
  *
  * 连接是异步的：[XposedServiceHelper.registerListener] 在服务可用时回调。
  * 连接成功前 UI 仍可用——读写先落到本地 SharedPreferences 作为缓存，
- * 服务就绪后 [onServiceReady] 会把缓存整体迁移到 RemotePreferences。
+ * 服务就绪后会把本地独有的键迁移到 RemotePreferences。
  *
- * 键名规则 `feature_<id>`，与 [Feature.id] 一一对应；Hook 侧经
- * [com.artk.tool.entry.HookPrefs] 用 XposedInterface.getRemotePreferences 读取同一组键。
+ * 键名规则 `feature_<id>`，与 [Feature.id] 一一对应；Hook 侧读同一组键，
+ * 唯一入口是 [HookPrefs]（宿主进程内用 XposedInterface.getRemotePreferences 取）。
+ *
+ * 偏好变化监听有一处历史坑：UI 若在服务连上**之前**注册监听，拿到的是本地缓存实例，
+ * 服务随后切换成远端后监听仍挂在旧实例上，表现为「界面设置不再实时生效」。
+ * 现在监听统一只挂在当前生效的实例上，切换时由 [rebindListeners] 迁移。
  */
 object ModulePrefs {
 
-    const val FILE_NAME = "artk_module_prefs"
-    const val KEY_MASTER = "master_enabled"
-    const val KEY_ROOT_VERIFIED = "root_verified"
+    /** 与 Hook 侧共用同一个偏好文件名，避免两边各写一份常量而漂移。 */
+    const val FILE_NAME = HookPrefs.FILE_NAME
+    const val KEY_MASTER = HookPrefs.KEY_MASTER
+    const val KEY_ROOT_VERIFIED = HookPrefs.KEY_ROOT_VERIFIED
 
     private const val KEY_PREFIX = "feature_"
 
@@ -41,6 +46,14 @@ object ModulePrefs {
 
     private val readyCallbacks = CopyOnWriteArrayList<(Boolean) -> Unit>()
 
+    /** 已注册的 UI 监听器；切换偏好实例时需要在新实例上重挂。 */
+    private val changeListeners =
+        CopyOnWriteArrayList<SharedPreferences.OnSharedPreferenceChangeListener>()
+
+    /** 这些监听器当前挂在哪个实例上（local 或 remote）。 */
+    @Volatile
+    private var listenerHost: SharedPreferences? = null
+
     /** 模块当前是否通过 libxposed 服务连上（即模块真正在框架里生效）。 */
     val isRemoteReady: Boolean get() = remotePrefs != null
 
@@ -54,8 +67,11 @@ object ModulePrefs {
                 override fun onServiceBind(service: XposedService) {
                     try {
                         val prefs = service.getRemotePreferences(FILE_NAME)
-                        remotePrefs = prefs
+                        // 先把本地独有的键补进远端，再把监听迁到远端实例上，
+                        // 避免 UI 在迁移写入时就收到一堆半成品回调。
                         migrateLocalToRemote(prefs)
+                        remotePrefs = prefs
+                        rebindListeners(prefs)
                         AppLog.i("ModulePrefs", "libxposed 远端偏好已连接")
                         readyCallbacks.forEach { runCatching { it(true) } }
                     } catch (t: Throwable) {
@@ -65,6 +81,7 @@ object ModulePrefs {
 
                 override fun onServiceDied(service: XposedService) {
                     remotePrefs = null
+                    localPrefs?.let { rebindListeners(it) }
                     AppLog.w("ModulePrefs", "libxposed 服务断开，回退本地缓存")
                     readyCallbacks.forEach { runCatching { it(false) } }
                 }
@@ -93,21 +110,43 @@ object ModulePrefs {
     /** 兼容旧调用点：libxposed RemotePreferences 走 Binder，无需镜像文件。 */
     fun mirrorForHook(context: Context) = Unit
 
-    /** 偏好变化时同时监听本地与远端，保证连接前后 UI 都能刷新。 */
+    /**
+     * 偏好变化监听：只挂在「当前生效的那一个」prefs 实例上。
+     * 同时挂 local 与 remote 会导致一次写入触发两次回调，因此不这么做。
+     */
     fun registerListener(context: Context, listener: SharedPreferences.OnSharedPreferenceChangeListener) {
-        prefs(context).registerOnSharedPreferenceChangeListener(listener)
-        localPrefs?.registerOnSharedPreferenceChangeListener(listener)
+        if (changeListeners.contains(listener)) return
+        val host = prefs(context)
+        runCatching { host.registerOnSharedPreferenceChangeListener(listener) }
+        changeListeners.add(listener)
+        listenerHost = host
     }
 
     fun unregisterListener(context: Context, listener: SharedPreferences.OnSharedPreferenceChangeListener) {
-        prefs(context).unregisterOnSharedPreferenceChangeListener(listener)
-        localPrefs?.unregisterOnSharedPreferenceChangeListener(listener)
+        changeListeners.remove(listener)
+        runCatching { listenerHost?.unregisterOnSharedPreferenceChangeListener(listener) }
+        runCatching { localPrefs?.unregisterOnSharedPreferenceChangeListener(listener) }
+        runCatching { remotePrefs?.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+
+    /** 偏好实例切换（本地 ↔ 远端）时把已注册的监听器搬过去。 */
+    private fun rebindListeners(newHost: SharedPreferences) {
+        val old = listenerHost
+        if (old === newHost) return
+        changeListeners.forEach { listener ->
+            if (old != null) runCatching { old.unregisterOnSharedPreferenceChangeListener(listener) }
+            runCatching { newHost.registerOnSharedPreferenceChangeListener(listener) }
+        }
+        listenerHost = newHost
     }
 
     /**
      * 服务就绪后，把本地缓存里的键补写远端，避免升级后开关丢失。
      * 关键：只补远端「缺失」的键，绝不覆盖远端已有值——否则本地的旧默认值
      * 会在每次绑定时把用户改过的配置冲掉，表现为重启后恢复默认。
+     *
+     * 只迁移「模块自己的键」（主开关 / root 标记 / feature_*）：
+     * 界面偏好与页签等 UI 状态归 UiPrefs（独立文件），不应进入宿主可读的通道。
      */
     private fun migrateLocalToRemote(remote: SharedPreferences) {
         val local = localPrefs ?: return
@@ -116,6 +155,7 @@ object ModulePrefs {
         val editor = remote.edit()
         var migrated = 0
         snapshot.forEach { (key, value) ->
+            if (!isModuleKey(key)) return@forEach
             if (remote.contains(key)) return@forEach
             when (value) {
                 is Boolean -> editor.putBoolean(key, value)
@@ -130,6 +170,10 @@ object ModulePrefs {
         if (migrated > 0) editor.apply()
         AppLog.i("ModulePrefs", "已迁移 $migrated 个本地键到远端偏好（远端已有键不覆盖）")
     }
+
+    /** 属于模块配置的键：主开关、root 标记、feature_*。 */
+    private fun isModuleKey(key: String): Boolean =
+        key == KEY_MASTER || key == KEY_ROOT_VERIFIED || key.startsWith(KEY_PREFIX)
 
     fun isMasterEnabled(context: Context): Boolean =
         prefs(context).getBoolean(KEY_MASTER, true)

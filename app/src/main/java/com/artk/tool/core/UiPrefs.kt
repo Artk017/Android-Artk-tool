@@ -1,9 +1,14 @@
 package com.artk.tool.core
 
 import android.content.Context
+import android.content.SharedPreferences
 
 /**
- * 界面相关的偏好项（底栏外观）。与模块开关共用同一个 prefs 文件。
+ * 界面偏好（底栏外观、上次停留页签）。
+ *
+ * 与模块开关**分文件存储**：这些是纯 UI 状态，既不该同步进宿主进程可读的
+ * RemotePreferences，也不该被 `migrateLocalToRemote` 当成用户配置搬运。
+ * 与 [ThemePrefs] 共用 `artk_ui_prefs`，两者都是界面层数据。
  */
 object UiPrefs {
 
@@ -16,34 +21,63 @@ object UiPrefs {
     /** 底栏整体四角弧度（相对高度 56dp 的百分比）：50 = 全圆胶囊，0 = 直角 */
     const val KEY_BAR_CORNER = "ui_bar_corner"
 
+    /** 上次停留的底栏页签 id（主题切换 recreate 后恢复用） */
+    const val KEY_LAST_TAB = "ui_last_tab"
+
     const val DEFAULT_CORNER = 32
     const val DEFAULT_SCALE = 1.0f
     const val DEFAULT_BAR_CORNER = 50
 
+    private const val FILE_NAME = "artk_ui_prefs"
+
+    fun prefs(context: Context): SharedPreferences =
+        context.applicationContext.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+
+    fun registerListener(
+        context: Context,
+        listener: SharedPreferences.OnSharedPreferenceChangeListener
+    ) {
+        prefs(context).registerOnSharedPreferenceChangeListener(listener)
+    }
+
+    fun unregisterListener(
+        context: Context,
+        listener: SharedPreferences.OnSharedPreferenceChangeListener
+    ) {
+        prefs(context).unregisterOnSharedPreferenceChangeListener(listener)
+    }
+
     fun cornerPercent(context: Context): Int =
-        ModulePrefs.prefs(context).getInt(KEY_INDICATOR_CORNER, DEFAULT_CORNER).coerceIn(0, 50)
+        prefs(context).getInt(KEY_INDICATOR_CORNER, DEFAULT_CORNER).coerceIn(0, 50)
 
     fun setCornerPercent(context: Context, percent: Int) {
-        ModulePrefs.prefs(context).edit()
+        prefs(context).edit()
             .putInt(KEY_INDICATOR_CORNER, percent.coerceIn(0, 50))
             .apply()
     }
 
     fun barCornerPercent(context: Context): Int =
-        ModulePrefs.prefs(context).getInt(KEY_BAR_CORNER, DEFAULT_BAR_CORNER).coerceIn(0, 50)
+        prefs(context).getInt(KEY_BAR_CORNER, DEFAULT_BAR_CORNER).coerceIn(0, 50)
 
     fun setBarCornerPercent(context: Context, percent: Int) {
-        ModulePrefs.prefs(context).edit()
+        prefs(context).edit()
             .putInt(KEY_BAR_CORNER, percent.coerceIn(0, 50))
             .apply()
     }
 
     fun barScale(context: Context): Float =
-        ModulePrefs.prefs(context).getFloat(KEY_BAR_SCALE, DEFAULT_SCALE).coerceIn(0.8f, 1.2f)
+        prefs(context).getFloat(KEY_BAR_SCALE, DEFAULT_SCALE).coerceIn(0.8f, 1.2f)
 
     fun setBarScale(context: Context, scale: Float) {
-        ModulePrefs.prefs(context).edit()
+        prefs(context).edit()
             .putFloat(KEY_BAR_SCALE, scale.coerceIn(0.8f, 1.2f))
             .apply()
+    }
+
+    fun lastTab(context: Context, fallback: Int): Int =
+        prefs(context).getInt(KEY_LAST_TAB, fallback)
+
+    fun setLastTab(context: Context, tabId: Int) {
+        prefs(context).edit().putInt(KEY_LAST_TAB, tabId).apply()
     }
 }

@@ -1,6 +1,6 @@
 package com.artk.tool.ui
 
-import android.graphics.Color
+import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -16,6 +16,13 @@ import com.google.android.material.materialswitch.MaterialSwitch
 /**
  * 开关行 / 分组标题两态列表，供分类详情页与搜索结果共用。
  * 只负责渲染与回调，不执行任何 Hook。
+ *
+ * **状态快照**：[Row.Item] 自带 enabled / mode / pending，由调用方在 [snapshot]
+ * 里一次性读出。列表滚动时不再逐行访问 RemotePreferences（Binder IPC），
+ * 数据变更后调用方重建快照即可。
+ *
+ * 未实现（`Feature.implemented == false`）的功能：开关灰显、不可切换，摘要前加
+ * 「待实现」标记，点击或长按都只弹详情——避免用户以为开关生效但模块坏了。
  */
 class FeatureRowAdapter(
     private val rootGranted: Boolean,
@@ -27,7 +34,12 @@ class FeatureRowAdapter(
 
     sealed interface Row {
         data class Header(val text: String) : Row
-        data class Item(val feature: Feature) : Row
+        data class Item(
+            val feature: Feature,
+            val enabled: Boolean = false,
+            val mode: String = "0",
+            val pending: Boolean = false
+        ) : Row
     }
 
     private val rows = mutableListOf<Row>()
@@ -57,7 +69,7 @@ class FeatureRowAdapter(
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         when (val row = rows[position]) {
             is Row.Header -> (holder as HeaderHolder).bind(row.text)
-            is Row.Item -> (holder as ItemHolder).bind(row.feature, position == rows.lastIndex)
+            is Row.Item -> (holder as ItemHolder).bind(row, position == rows.lastIndex)
         }
     }
 
@@ -75,35 +87,41 @@ class FeatureRowAdapter(
         private val divider: View = view.findViewById(R.id.dividerSwitch)
         private val container: View = view.findViewById(R.id.rowSwitch)
 
-        fun bind(feature: Feature, isLast: Boolean) {
+        fun bind(row: Row.Item, isLast: Boolean) {
+            val feature = row.feature
             val context = itemView.context
+
             title.text = feature.title
             // 仅当「待重启」状态时才标黄：改动了注入类功能但还没重启对应作用域
-            val pending = feature.needsRestart && ModulePrefs.isRestartPending(feature.scope.prefKey)
             title.setTextColor(
-                if (pending)
-                    ContextCompat.getColor(context, R.color.status_probe)
-                else ContextCompat.getColor(context, R.color.text_primary)
+                ContextCompat.getColor(
+                    context,
+                    if (row.pending) R.color.status_probe else R.color.text_primary
+                )
             )
 
             val feasible = feature.feasibility != Feasibility.NOT_APPLICABLE
-            val enabled = feasible && rootGranted
+            val interactable = feasible && feature.implemented
+            val enabled = interactable && rootGranted
 
-            val isMode = feature.isModeFeature
-            if (isMode) {
+            if (feature.isModeFeature) {
                 // 多选模式功能：隐藏开关，摘要显示「当前模式: X」；
                 // 「需要重启」只在真正待重启(pending)时显示，避免永远挂着静态提示。
                 switch.visibility = View.GONE
-                val mode = ModulePrefs.getMode(context, feature.id, "0").toIntOrNull() ?: 0
-                val current = feature.modeOptions.getOrNull(mode) ?: feature.modeOptions.firstOrNull().orEmpty()
-                val pending = feature.needsRestart && ModulePrefs.isRestartPending(feature.scope.prefKey)
+                val mode = row.mode.toIntOrNull() ?: 0
+                val current = feature.modeOptions.getOrNull(mode)
+                    ?: feature.modeOptions.firstOrNull().orEmpty()
                 desc.text = buildString {
                     append(feature.summary)
                     append('\n')
                     append(context.getString(R.string.mode_current))
                     append(": ")
                     append(current)
-                    if (pending) {
+                    if (!feature.implemented) {
+                        append('\n')
+                        append(context.getString(R.string.feature_not_implemented))
+                    }
+                    if (row.pending) {
                         append('\n')
                         append(context.getString(R.string.mode_needs_reboot))
                     }
@@ -111,18 +129,24 @@ class FeatureRowAdapter(
             } else {
                 switch.visibility = View.VISIBLE
                 switch.setOnCheckedChangeListener(null)
-                switch.isChecked = feasible && ModulePrefs.isEnabled(context, feature.id)
+                switch.isChecked = interactable && row.enabled
                 switch.isEnabled = enabled
                 switch.alpha = if (enabled) 1f else 0.4f
                 switch.setOnCheckedChangeListener { _, checked -> onToggle(feature, checked) }
-                desc.text = feature.summary
+                desc.text = if (feature.implemented) {
+                    feature.summary
+                } else {
+                    context.getString(R.string.feature_not_implemented) + " · " + feature.summary
+                }
             }
 
             container.alpha = if (enabled) 1f else 0.55f
             container.setOnClickListener {
                 when {
                     !rootGranted -> onLocked()
-                    feasible && isMode -> onSelectMode(feature)
+                    // 未实现的功能没有可切换的开关，只把详情摊开说明
+                    !feature.implemented -> onLongPress(feature)
+                    feasible && feature.isModeFeature -> onSelectMode(feature)
                     feasible -> switch.toggle()
                 }
             }
@@ -137,5 +161,16 @@ class FeatureRowAdapter(
     companion object {
         private const val TYPE_HEADER = 0
         private const val TYPE_ITEM = 1
+
+        /** 单个功能的状态快照（一次读偏好，供列表复用）。 */
+        fun itemOf(context: Context, feature: Feature): Row.Item = Row.Item(
+            feature = feature,
+            enabled = ModulePrefs.isEnabled(context, feature.id),
+            mode = ModulePrefs.getMode(context, feature.id, "0"),
+            pending = feature.needsRestart && ModulePrefs.isRestartPending(feature.scope.prefKey)
+        )
+
+        fun snapshot(context: Context, features: List<Feature>): List<Row.Item> =
+            features.map { itemOf(context, it) }
     }
 }

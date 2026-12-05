@@ -4,7 +4,7 @@ import android.content.SharedPreferences
 import android.util.Log
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedInterface.ExceptionMode
-import com.artk.tool.entry.ModulePrefs
+import com.artk.tool.core.HookPrefs
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
@@ -44,7 +44,7 @@ object StatusBarBluetoothIconHook {
                 xp.hook(target).setExceptionMode(ExceptionMode.PROTECTIVE).intercept { chain ->
                     val owner = chain.thisObject
                     var handled = false
-                    if (owner != null && ModulePrefs.isEnabled(prefs, FEATURE_ID)) {
+                    if (owner != null && HookPrefs.isEnabled(prefs, FEATURE_ID)) {
                         handled = runCatching { hideIfDisconnected(owner) }
                             .onFailure { xp.log(Log.WARN, TAG, "蓝牙图标 hook 失败: ${it.message}") }
                             .getOrDefault(false)

@@ -48,14 +48,18 @@ class MainActivity : ThemeActivity() {
     private var indicatorCorner by mutableStateOf(UiPrefs.DEFAULT_CORNER)
     private var barScale by mutableStateOf(UiPrefs.DEFAULT_SCALE)
 
-    /** 界面设置 / 总开关 / root 标记变化时只更新对应 state，避免整页重建 */
-    private val appPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+    /** 底栏外观即时预览：监听独立的 UI 偏好文件，与模块开关互不干扰 */
+    private val uiPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         when (key) {
             UiPrefs.KEY_INDICATOR_CORNER -> indicatorCorner = UiPrefs.cornerPercent(this)
             UiPrefs.KEY_BAR_SCALE -> barScale = UiPrefs.barScale(this)
             UiPrefs.KEY_BAR_CORNER -> barCornerPercent = UiPrefs.barCornerPercent(this)
-            ModulePrefs.KEY_MASTER, ModulePrefs.KEY_ROOT_VERIFIED -> refreshGate()
         }
+    }
+
+    /** 模块侧变化（总开关 / root 标记）→ 重算底栏可见项 */
+    private val modulePrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == ModulePrefs.KEY_MASTER || key == ModulePrefs.KEY_ROOT_VERIFIED) refreshGate()
     }
 
     /** LSPosed 状态在后台读取完成后由 HomeFragment 广播过来 */
@@ -85,8 +89,8 @@ class MainActivity : ThemeActivity() {
         barScale = UiPrefs.barScale(this)
         featuresEnabled = RunGate.canUseFeatures(this)
 
-        val prefs = ModulePrefs.prefs(this)
-        ModulePrefs.registerListener(this, appPrefsListener)
+        UiPrefs.registerListener(this, uiPrefsListener)
+        ModulePrefs.registerListener(this, modulePrefsListener)
         // 启动即同步一份到 legacy shared_prefs，保证 Hook 侧 XSharedPreferences 读到最新配置
         ModulePrefs.mirrorForHook(this)
         ContextCompat.registerReceiver(
@@ -99,7 +103,7 @@ class MainActivity : ThemeActivity() {
         // 主题切换会 recreate，savedInstanceState 有时不保留页签；
         // 额外用偏好记录当前页签，保证切换后仍停留原页面
         val restored = savedInstanceState?.getInt(KEY_TAB)
-            ?: ModulePrefs.prefs(this).getInt(KEY_LAST_TAB, R.id.navHome)
+            ?: UiPrefs.lastTab(this, R.id.navHome)
         selectedTabId = if (isTabAvailable(restored)) restored else R.id.navHome
 
         findViewById<ComposeView>(R.id.navCompose).apply {
@@ -142,7 +146,8 @@ class MainActivity : ThemeActivity() {
         if (initialized) {
             runCatching { unregisterReceiver(stateReceiver) }
         }
-        ModulePrefs.unregisterListener(this, appPrefsListener)
+        ModulePrefs.unregisterListener(this, modulePrefsListener)
+        UiPrefs.unregisterListener(this, uiPrefsListener)
         super.onDestroy()
     }
 
@@ -192,11 +197,10 @@ class MainActivity : ThemeActivity() {
         }
         currentTab = tabId
         selectedTabId = tabId
-        ModulePrefs.prefs(this).edit().putInt(KEY_LAST_TAB, tabId).apply()
+        UiPrefs.setLastTab(this, tabId)
     }
 
     companion object {
         private const val KEY_TAB = "current_tab"
-        private const val KEY_LAST_TAB = "ui_last_tab"
     }
 }

@@ -29,8 +29,8 @@ class CategoryActivity : ThemeActivity() {
     /** 重启作用域后刷新列表，清除黄色"待重启"标题 */
     private val restartDoneReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
-            if (intent?.action == ScopeRestart.ACTION_RESTART_DONE) {
-                adapter?.notifyDataSetChanged()
+            if (intent?.action == ScopeRestart.ACTION_RESTART_DONE && ::adapter.isInitialized) {
+                refreshRows()
             }
         }
     }
@@ -61,18 +61,18 @@ class CategoryActivity : ThemeActivity() {
             rootGranted = isRootGranted(),
             onToggle = { feature, checked ->
                 ModulePrefs.setEnabled(this, feature.id, checked)
-                if (feature.id == "charge_info_notification") {
+                if (feature.id == ChargeInfoController.FEATURE_ID) {
                     ChargeInfoController.onToggleChanged(this, checked)
                 }
                 if (feature.needsRestart) {
                     promptRestart(feature)
-                    adapter.notifyDataSetChanged()
+                    refreshRows()
                 }
             },
             onSelectMode = { feature ->
                 ModeDialog.show(this, feature) { value ->
                     ModulePrefs.setMode(this, feature.id, value)
-                    adapter.notifyDataSetChanged()
+                    refreshRows()
                     if (feature.needsRestart) promptRestart(feature)
                 }
             },
@@ -84,15 +84,21 @@ class CategoryActivity : ThemeActivity() {
         recycler.setHasFixedSize(true)
         recycler.layoutManager = LinearLayoutManager(this)
         recycler.adapter = adapter
-        adapter.submit(section.features.map { FeatureRowAdapter.Row.Item(it) })
+        adapter.submit(FeatureRowAdapter.snapshot(this, section.features))
 
         findViewById<ImageView>(R.id.btnBack).setOnClickListener { finish() }
         findViewById<ImageView>(R.id.btnScopeRestart).setOnClickListener {
             ScopeRestart.showPicker(this, section.features.map { it.scope }, findViewById(R.id.recyclerRows)) {
-                adapter.notifyDataSetChanged()
+                refreshRows()
             }
         }
         findViewById<ImageView>(R.id.btnPower).setOnClickListener { showRestartDialog() }
+    }
+
+    /** 偏好 / 待重启状态变化后重建快照（列表不再逐行读 Binder） */
+    private fun refreshRows() {
+        if (!::section.isInitialized || !::adapter.isInitialized) return
+        adapter.submit(FeatureRowAdapter.snapshot(this, section.features))
     }
 
     /** 改动注入类功能后提示重启作用域，Snackbar 带「立即重启」动作 */
@@ -104,7 +110,7 @@ class CategoryActivity : ThemeActivity() {
             Snackbar.LENGTH_LONG
         ).setAction(R.string.scope_restart_action) {
             ScopeRestart.restart(this, feature.scope, findViewById(R.id.recyclerRows)) {
-                adapter.notifyDataSetChanged()
+                refreshRows()
             }
         }.show()
     }
@@ -123,6 +129,11 @@ class CategoryActivity : ThemeActivity() {
                     appendLine()
                     appendLine("${getString(R.string.detail_scope)}：${feature.scope.label}（${feature.scope.packageName}）")
                     appendLine("${getString(R.string.detail_status)}：${feature.feasibility.label}")
+                    appendLine(
+                        "${getString(R.string.detail_implement)}：" +
+                            if (feature.implemented) getString(R.string.implemented_yes)
+                            else getString(R.string.feature_not_implemented)
+                    )
                     appendLine("${getString(R.string.detail_hook)}：${feature.hookPoint}")
                     appendLine()
                     append(if (feature.verified) getString(R.string.verified_yes) else getString(R.string.verified_no))

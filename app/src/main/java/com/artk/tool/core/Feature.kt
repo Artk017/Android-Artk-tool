@@ -31,7 +31,10 @@ enum class ScopeProcess(val packageName: String, val label: String) {
  * @param title    开关标题
  * @param summary  一句话说明（来自逆向结论）
  * @param hookPoint 关键 Hook 点 / 实现要点，长按条目可见
- * @param verified 是否已在本机（PJZ110 / Android 17）真机核验
+ * @param verified 是否已在本机（PJZ110 / Android 17）真机核验了 Hook 点的**存在性**。
+ *                注意：核验过类名不等于模块已实现该功能，实现与否看 [implemented]。
+ * @param implemented 模块内是否已有落地实现（Hook 或 app 侧逻辑）。false 表示只有清单，
+ *                开关不产生任何效果，UI 必须如实标注，否则用户会误判模块失效。
  * @param modeOptions 非空时本功能是「多选模式」而非布尔开关：持久化为字符串值，
  *                    下标 0..n-1 对应选项，Hook 侧按值分派（如 0=默认/1=禁用/2=移除白名单）。
  */
@@ -43,12 +46,16 @@ data class Feature(
     val scope: ScopeProcess,
     val feasibility: Feasibility,
     val verified: Boolean,
+    val implemented: Boolean = false,
     val modeOptions: List<String> = emptyList()
 ) {
     val isModeFeature: Boolean get() = modeOptions.isNotEmpty()
 
-    /** 注入类功能改动后需重启作用域进程才生效；免注入功能即时生效。 */
-    val needsRestart: Boolean get() = feasibility != Feasibility.NO_INJECT
+    /**
+     * 注入类功能改动后需重启作用域进程才生效；免注入功能即时生效。
+     * 未实现的功能没有 Hook 可重启，因此不产生「待重启」提示。
+     */
+    val needsRestart: Boolean get() = implemented && feasibility != Feasibility.NO_INJECT
 }
 
 data class Section(

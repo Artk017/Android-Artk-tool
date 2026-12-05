@@ -36,7 +36,8 @@ object FeatureCatalog {
                     hookPoint = "OplusPhoneStatusBarPolicyExImpl.updateBluetooth\$1() before",
                     scope = SYSTEM_UI,
                     feasibility = READY,
-                    verified = true
+                    verified = true,
+                    implemented = true
                 ),
                 Feature(
                     id = "statusbar_mute_volume_warning",
@@ -45,7 +46,8 @@ object FeatureCatalog {
                     hookPoint = "OplusPowerUI.start() after → 注销 mVolumeReceiver",
                     scope = SYSTEM_UI,
                     feasibility = READY,
-                    verified = true
+                    verified = true,
+                    implemented = true
                 ),
                 Feature(
                     id = "statusbar_scroll_to_top_mode",
@@ -55,6 +57,7 @@ object FeatureCatalog {
                     scope = SYSTEM_SERVER,
                     feasibility = READY,
                     verified = false,
+                    implemented = true,
                     modeOptions = listOf("默认", "禁用", "移除白名单限制")
                 )
             )
@@ -72,7 +75,8 @@ object FeatureCatalog {
                     hookPoint = "同 updateChargeAnim + chargeWattageLayout / chargeWattage 可见性",
                     scope = SYSTEM_UI,
                     feasibility = READY,
-                    verified = true
+                    verified = true,
+                    implemented = true
                 ),
                 Feature(
                     id = "charge_info_notification",
@@ -81,7 +85,8 @@ object FeatureCatalog {
                     hookPoint = "免注入：app 注册 BATTERY_CHANGED + BatteryManager 发布 ongoing 通知",
                     scope = SYSTEM_UI,
                     feasibility = NO_INJECT,
-                    verified = false
+                    verified = false,
+                    implemented = true
                 )
             )
         ),
@@ -264,7 +269,8 @@ object FeatureCatalog {
                     hookPoint = "com.oplus.systemui.usb.UsbService.showUsbDialog(boolean) before → 强制 onUsbSelect(1)+changeUsbConfig(1)",
                     scope = SYSTEM_UI,
                     feasibility = READY,
-                    verified = false
+                    verified = false,
+                    implemented = true
                 )
             )
         ),

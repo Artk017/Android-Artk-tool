@@ -5,7 +5,7 @@ import android.content.SharedPreferences
 import android.os.SystemClock
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedInterface.ExceptionMode
-import com.artk.tool.entry.ModulePrefs
+import com.artk.tool.core.HookPrefs
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
@@ -61,7 +61,7 @@ object RemoveUsbConnectDialogHook {
         if (showDialog != null) {
             hooked = runCatching {
                 xp.hook(showDialog).setExceptionMode(ExceptionMode.PROTECTIVE).intercept { chain ->
-                    if (!ModulePrefs.isEnabled(prefs, FEATURE_ID)) return@intercept chain.proceed()
+                    if (!HookPrefs.isEnabled(prefs, FEATURE_ID)) return@intercept chain.proceed()
                     val owner = chain.thisObject
                     if (owner == null) return@intercept chain.proceed()
                     runCatching { suppressDialog(owner) }
@@ -82,7 +82,7 @@ object RemoveUsbConnectDialogHook {
             hooked = runCatching {
                 xp.hook(onConnected).setExceptionMode(ExceptionMode.PROTECTIVE).intercept { chain ->
                     val result = chain.proceed()
-                    if (!ModulePrefs.isEnabled(prefs, FEATURE_ID)) return@intercept result
+                    if (!HookPrefs.isEnabled(prefs, FEATURE_ID)) return@intercept result
                     val owner = chain.thisObject
                     val context = chain.args.lastOrNull() as? Context
                     if (owner != null && context != null) {
@@ -103,7 +103,7 @@ object RemoveUsbConnectDialogHook {
         if (updateNotif != null) {
             hooked = runCatching {
                 xp.hook(updateNotif).setExceptionMode(ExceptionMode.PROTECTIVE).intercept { chain ->
-                    if (ModulePrefs.isEnabled(prefs, FEATURE_ID)) {
+                    if (HookPrefs.isEnabled(prefs, FEATURE_ID)) {
                         chain.thisObject?.let { runCatching { setNeedShowDialogFalse(it) } }
                     }
                     chain.proceed()

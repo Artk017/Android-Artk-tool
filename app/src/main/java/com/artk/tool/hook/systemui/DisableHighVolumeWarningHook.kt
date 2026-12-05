@@ -6,7 +6,7 @@ import android.content.SharedPreferences
 import android.util.Log
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedInterface.ExceptionMode
-import com.artk.tool.entry.ModulePrefs
+import com.artk.tool.core.HookPrefs
 import java.lang.reflect.Field
 import java.lang.reflect.Modifier
 
@@ -45,7 +45,7 @@ object DisableHighVolumeWarningHook {
                 xp.hook(start).setExceptionMode(ExceptionMode.PROTECTIVE).intercept { chain ->
                     val result = chain.proceed() // after 语义：原方法先执行完成
                     val owner = chain.thisObject
-                    if (owner != null && ModulePrefs.isEnabled(prefs, FEATURE_ID)) {
+                    if (owner != null && HookPrefs.isEnabled(prefs, FEATURE_ID)) {
                         runCatching { unregisterVolumeReceiver(owner) }
                             .onFailure { xp.log(Log.WARN, TAG, "高音量通知 hook 失败: ${it.message}") }
                     }

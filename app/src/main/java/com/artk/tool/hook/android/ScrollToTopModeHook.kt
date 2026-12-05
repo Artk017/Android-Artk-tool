@@ -4,7 +4,7 @@ import android.content.SharedPreferences
 import android.util.Log
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedInterface.ExceptionMode
-import com.artk.tool.entry.ModulePrefs
+import com.artk.tool.core.HookPrefs
 
 /**
  * 功能：点击状态栏返回顶部模式（statusbar_scroll_to_top_mode），三档可选。
@@ -39,8 +39,8 @@ object ScrollToTopModeHook {
         }
         val registered = runCatching {
             xp.hook(target).setExceptionMode(ExceptionMode.PROTECTIVE).intercept { chain ->
-                if (!ModulePrefs.isMasterEnabled(prefs)) return@intercept chain.proceed()
-                when (ModulePrefs.getMode(prefs, FEATURE_ID, "0")) {
+                if (!HookPrefs.isMasterEnabled(prefs)) return@intercept chain.proceed()
+                when (HookPrefs.getMode(prefs, FEATURE_ID, "0")) {
                     MODE_DISABLE -> false
                     MODE_ALLOW -> true
                     else -> chain.proceed()

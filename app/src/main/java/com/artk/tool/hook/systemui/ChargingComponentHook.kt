@@ -7,7 +7,7 @@ import android.widget.TextView
 import android.graphics.Typeface
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedInterface.ExceptionMode
-import com.artk.tool.entry.ModulePrefs
+import com.artk.tool.core.HookPrefs
 import java.lang.reflect.Field
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
@@ -62,7 +62,7 @@ object ChargingComponentHook {
                     val result = chain.proceed()
                     val owner = chain.thisObject
                     val chargeInfo = chain.args.getOrNull(0)
-                    val showWattage = ModulePrefs.isEnabled(prefs, FEATURE_WATTAGE)
+                    val showWattage = HookPrefs.isEnabled(prefs, FEATURE_WATTAGE)
                     if (owner != null && showWattage && chargeInfo != null) {
                         runCatching {
                             applyCharging(owner, chargeInfo, showWattage)
@@ -89,7 +89,7 @@ object ChargingComponentHook {
                         xp.hook(allIcon).setExceptionMode(ExceptionMode.PROTECTIVE).intercept { chain ->
                             val result = chain.proceed()
                             val owner = chain.thisObject
-                            if (owner != null && ModulePrefs.isEnabled(prefs, FEATURE_WATTAGE)) {
+                            if (owner != null && HookPrefs.isEnabled(prefs, FEATURE_WATTAGE)) {
                                 runCatching { styleWattage(owner) }
                             }
                             result

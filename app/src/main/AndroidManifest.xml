@@ -4,6 +4,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- 开机后拉起 App 进程，让跑在 app 侧的功能（充电信息通知）自动恢复 -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
 
     <!-- Android 11+ 包可见性：不声明就查不到这些 root 管理器 -->
@@ -44,6 +46,19 @@
             android:name="io.github.libxposed.service.XposedProvider"
             android:authorities="com.artk.tool.XposedService"
             android:exported="true" />
+
+        <!-- 开机自启：Hook 侧由 LSPosed 注入，无需此 receiver；
+             这里只为 App 进程内的功能（充电通知 / 偏好连接）恢复执行环境 -->
+        <receiver
+            android:name=".core.BootReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <activity
             android:name=".ui.MainActivity"

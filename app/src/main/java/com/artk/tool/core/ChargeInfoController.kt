@@ -27,7 +27,8 @@ object ChargeInfoController {
     private const val TAG = "ChargeInfo"
     private const val CHANNEL_ID = "artk_charge_info"
     private const val NOTIFICATION_ID = 20261205
-    private const val FEATURE_ID = "charge_info_notification"
+    /** 功能 id，与 FeatureCatalog 的 `charge_info_notification` 对应（UI 侧据此触发即时切换） */
+    const val FEATURE_ID = "charge_info_notification"
 
     @Volatile
     private var registered = false

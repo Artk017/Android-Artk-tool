@@ -10,6 +10,7 @@ import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.artk.tool.R
+import com.artk.tool.core.ChargeInfoController
 import com.artk.tool.core.Feature
 import com.artk.tool.core.FeatureCatalog
 import com.artk.tool.core.ModulePrefs
@@ -26,7 +27,7 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
     private val restartDoneReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
             if (intent?.action == ScopeRestart.ACTION_RESTART_DONE && ::adapter.isInitialized) {
-                adapter.notifyDataSetChanged()
+                refreshResults()
             }
         }
     }
@@ -44,16 +45,18 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
             rootGranted = isRootGranted(),
             onToggle = { feature, checked ->
                 ModulePrefs.setEnabled(requireContext(), feature.id, checked)
-                if (feature.needsRestart) {
-                    promptRestart(feature)
-                    adapter.notifyDataSetChanged()
+                // 免注入功能由 app 进程自己执行，必须显式通知它切换
+                if (feature.id == ChargeInfoController.FEATURE_ID) {
+                    ChargeInfoController.onToggleChanged(requireContext(), checked)
                 }
+                if (feature.needsRestart) promptRestart(feature)
+                refreshResults()
             },
             onSelectMode = { feature ->
                 ModeDialog.show(requireContext(), feature) { value ->
                     ModulePrefs.setMode(requireContext(), feature.id, value)
-                    adapter.notifyDataSetChanged()
                     if (feature.needsRestart) promptRestart(feature)
+                    refreshResults()
                 }
             },
             onLongPress = { feature -> showDetail(feature) },
@@ -110,7 +113,7 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
             val matched = section.features.filter { it.matches(keyword) }
             if (matched.isNotEmpty()) {
                 rows += FeatureRowAdapter.Row.Header(section.title)
-                matched.forEach { rows += FeatureRowAdapter.Row.Item(it) }
+                matched.forEach { rows += FeatureRowAdapter.itemOf(requireContext(), it) }
             }
         }
 
@@ -123,13 +126,19 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
         }
     }
 
+    /** 开关 / 模式变化后重建结果快照：列表不再逐行读偏好（Binder） */
+    private fun refreshResults() {
+        if (!isAdded) return
+        performSearch(pendingQuery)
+    }
+
     private fun promptRestart(feature: com.artk.tool.core.Feature) {
         ModulePrefs.markPendingRestart(feature.scope.prefKey)
         val view = view ?: return
         Snackbar.make(view.findViewById(R.id.recyclerSearch), getString(R.string.scope_restart_hint), Snackbar.LENGTH_LONG)
             .setAction(R.string.scope_restart_action) {
                 ScopeRestart.restart(requireContext(), feature.scope, view.findViewById(R.id.recyclerSearch)) {
-                    adapter.notifyDataSetChanged()
+                    refreshResults()
                 }
             }.show()
     }
@@ -156,6 +165,11 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
                     appendLine()
                     appendLine("${getString(R.string.detail_scope)}：${feature.scope.label}（${feature.scope.packageName}）")
                     appendLine("${getString(R.string.detail_status)}：${feature.feasibility.label}")
+                    appendLine(
+                        "${getString(R.string.detail_implement)}：" +
+                            if (feature.implemented) getString(R.string.implemented_yes)
+                            else getString(R.string.feature_not_implemented)
+                    )
                     append(getString(R.string.detail_hook) + "：" + feature.hookPoint)
                 }
         )

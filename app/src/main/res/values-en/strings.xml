@@ -102,6 +102,9 @@
     <string name="category_needs_restart">含 system_server 侧功能，改动后需要重启系统才生效</string>
     <string name="verified_yes">已在本机核验</string>
     <string name="verified_no">尚未核验</string>
+    <string name="feature_not_implemented">Not implemented yet</string>
+    <string name="detail_implement">Module support</string>
+    <string name="implemented_yes">Wired up</string>
     <string name="detail_scope">作用进程</string>
     <string name="detail_status">可行等级</string>
     <string name="detail_hook">实现要点</string>

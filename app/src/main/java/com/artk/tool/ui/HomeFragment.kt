@@ -12,6 +12,7 @@ import com.artk.tool.BuildConfig
 import com.artk.tool.R
 import com.artk.tool.core.DeviceInfo
 import com.artk.tool.core.FeatureCatalog
+import com.artk.tool.core.AppLog
 import com.artk.tool.core.LsposedState
 import com.artk.tool.core.ModulePrefs
 import com.artk.tool.core.RootChecker
@@ -100,6 +101,11 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 if (!isAdded) return@runOnUiThread
                 checkingModule = false
                 lspState = state
+                AppLog.i(
+                    AppLog.Category.LSPOSED, "HomeFragment",
+                    "模块状态刷新: detected=${state.detected} enabled=${state.enabled} " +
+                        "scopes=${state.scopeCount} failed=${state.failed}"
+                )
                 applyVisibility()
                 // 通知 MainActivity 重新计算底栏可见项（功能/搜索随总开关联动）
                 RunGate.notifyStateChanged(requireContext().applicationContext)
@@ -216,6 +222,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         masterSwitch.isChecked = ModulePrefs.isMasterEnabled(context)
         masterSwitch.setOnCheckedChangeListener { _, checked ->
             ModulePrefs.setMasterEnabled(context, checked)
+            AppLog.i(
+                AppLog.Category.MODULE, "HomeFragment",
+                "模块总开关 → ${if (checked) "开启" else "关闭"}"
+            )
             snack(if (checked) R.string.master_on else R.string.master_off)
         }
     }
@@ -261,6 +271,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 if (!isAdded) return@runOnUiThread
                 verifying = false
                 ModulePrefs.setRootVerified(requireContext(), granted)
+                AppLog.i(
+                    AppLog.Category.ROOT, "HomeFragment",
+                    "用户确认 root 检测：${if (granted) "授权成功" else "未获得授权"}"
+                )
                 if (granted) {
                     applyVisibility()
                     refreshModuleState(force = true)

@@ -37,6 +37,9 @@ object RootChecker {
         "/system/sbin/su"
     )
 
+    /** 环境探测调用频繁，只在结果变化时记一条，避免日志刷屏。 */
+    private var lastLoggedEnv: Env? = null
+
     private val MANAGER_PACKAGES = linkedMapOf(
         "me.weishu.kernelsu" to Env.KERNELSU,
         "com.rifsxd.ksunext" to Env.KERNELSU,
@@ -49,9 +52,20 @@ object RootChecker {
     /** 只读探测：不执行 su，不会弹任何授权框。 */
     fun detectEnvironment(context: Context): Env {
         val manager = MANAGER_PACKAGES.entries.firstOrNull { (pkg, _) -> isPackageInstalled(context, pkg) }
-        if (manager != null) return manager.value
+        if (manager != null) {
+            logEnv(manager.value)
+            return manager.value
+        }
         val suExists = SU_PATHS.any { runCatching { File(it).exists() }.getOrDefault(false) }
-        return if (suExists) Env.UNKNOWN else Env.NONE
+        val result = if (suExists) Env.UNKNOWN else Env.NONE
+        logEnv(result)
+        return result
+    }
+
+    private fun logEnv(env: Env) {
+        if (lastLoggedEnv == env) return
+        lastLoggedEnv = env
+        AppLog.d(AppLog.Category.ROOT, "RootChecker", "只读环境探测: ${env.label}")
     }
 
     /**
@@ -70,7 +84,7 @@ object RootChecker {
                 output.contains("uid=0")
             }.getOrDefault(false)
         }
-        return try {
+        val granted = try {
             future.get(8, TimeUnit.SECONDS)
         } catch (timeout: TimeoutException) {
             future.cancel(true)
@@ -80,6 +94,11 @@ object RootChecker {
         } finally {
             executor.shutdownNow()
         }
+        AppLog.i(
+            AppLog.Category.ROOT, "RootChecker",
+            "su -c id 验证: ${if (granted) "uid=0 授权成功" else "失败或未授权"}"
+        )
+        return granted
     }
 
     private fun isPackageInstalled(context: Context, packageName: String): Boolean = try {

@@ -27,4 +27,10 @@
     <color name="status_disabled">#FF9E9E9E</color>
     <color name="status_no_inject">#FF1565C0</color>
     <color name="status_module_only">#FF6A1B9A</color>
+
+    <!-- 日志级别标识 -->
+    <color name="log_debug">#FF9A9AA0</color>
+    <color name="log_info">#FF2B7DE9</color>
+    <color name="log_warn">#FFFF9F0A</color>
+    <color name="log_error">#FFE5533D</color>
 </resources>

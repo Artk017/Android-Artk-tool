@@ -1,0 +1,5 @@
+# Artk Tool libxposed module
+minApiVersion=102
+targetApiVersion=102
+staticScope=false
+autoHotReload=true

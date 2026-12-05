@@ -2,48 +2,125 @@ package com.artk.tool.core
 
 import android.content.Context
 import android.content.SharedPreferences
-import java.io.File
-import java.util.concurrent.Executors
+import io.github.libxposed.service.XposedService
+import io.github.libxposed.service.XposedServiceHelper
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * 模块开关的持久化层。
  *
- * 文件固定为 `artk_module_prefs`，键名规则 `feature_<id>`，与 [Feature.id] 一一对应。
- * Hook 侧通过 [com.artk.tool.entry.HookPrefs] 以 XSharedPreferences 读取同一份数据，
- * 因此文件名与键规则不要在两边单独改动。
+ * 存储走 libxposed 的 RemotePreferences（Binder 通道）：app 侧与宿主侧读写同一份
+ * 由 LSPosed 管理的数据，不再依赖 world-readable 的 SharedPreferences 文件，
+ * 因此彻底避开 LSPosed 2.2+ 对 legacy nsp 的废弃警告。
  *
- * ── 为什么需要镜像（实测踩坑，勿删）────────────────────────────────────
- * LSPosed legacy 模式下宿主进程直接读标准路径
- * `/data/user/0/<pkg>/shared_prefs/`；部分 ColorOS 版本会把应用侧
- * [Context.getSharedPreferences] 落到别处，导致 Hook 读到陈旧文件。
- * 因此每次写入后把当前快照用原始文件 IO 镜像回 legacy 路径并放开可读权限，
- * 作为兜底；正常走 LSPosed 自动放行时该镜像与源文件内容一致，无副作用。
+ * 连接是异步的：[XposedServiceHelper.registerListener] 在服务可用时回调。
+ * 连接成功前 UI 仍可用——读写先落到本地 SharedPreferences 作为缓存，
+ * 服务就绪后 [onServiceReady] 会把缓存整体迁移到 RemotePreferences。
+ *
+ * 键名规则 `feature_<id>`，与 [Feature.id] 一一对应；Hook 侧经
+ * [com.artk.tool.entry.HookPrefs] 用 XposedInterface.getRemotePreferences 读取同一组键。
  */
 object ModulePrefs {
 
     const val FILE_NAME = "artk_module_prefs"
     const val KEY_MASTER = "master_enabled"
-
-    /** 用户主动点「检测 root 授权」并通过后的标记；未通过时总开关不允许打开。 */
     const val KEY_ROOT_VERIFIED = "root_verified"
 
     private const val KEY_PREFIX = "feature_"
 
-    private const val PACKAGE_NAME = "com.artk.tool"
-    private const val LEGACY_DIR = "/data/user/0/$PACKAGE_NAME/shared_prefs"
+    /** 本地缓存（服务未连上时兜底，保证 UI 不卡顿）。 */
+    @Volatile
+    private var localPrefs: SharedPreferences? = null
 
-    private val mirrorExecutor = Executors.newSingleThreadExecutor()
+    /** libxposed 远端偏好；仅当框架可用且模块已启用时非空。 */
+    @Volatile
+    private var remotePrefs: SharedPreferences? = null
 
-    /**
-     * 用 MODE_WORLD_READABLE 获取（New XSharedPreferences 约定）：
-     * 声明 xposedsharedprefs 后 LSPosed 会 hook 模块进程 ContextImpl，
-     * 仅当以 MODE_WORLD_READABLE 请求时才把偏好文件放到可被宿主读取的位置
-     * （SELinux/MLS 一并处理）。模块未激活时该模式抛 SecurityException，回落 MODE_PRIVATE。
-     */
-    fun prefs(context: Context): SharedPreferences = try {
-        context.getSharedPreferences(FILE_NAME, Context.MODE_WORLD_READABLE)
-    } catch (e: SecurityException) {
-        context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+    @Volatile
+    private var listenerRegistered = false
+
+    private val readyCallbacks = CopyOnWriteArrayList<(Boolean) -> Unit>()
+
+    /** 模块当前是否通过 libxposed 服务连上（即模块真正在框架里生效）。 */
+    val isRemoteReady: Boolean get() = remotePrefs != null
+
+    /** 注册服务监听。应在 Application.onCreate 调用一次。 */
+    fun init(context: Context) {
+        localPrefs = context.applicationContext.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+        if (listenerRegistered) return
+        listenerRegistered = true
+        runCatching {
+            XposedServiceHelper.registerListener(object : XposedServiceHelper.OnServiceListener {
+                override fun onServiceBind(service: XposedService) {
+                    try {
+                        val prefs = service.getRemotePreferences(FILE_NAME)
+                        remotePrefs = prefs
+                        migrateLocalToRemote(prefs)
+                        AppLog.i("ModulePrefs", "libxposed 远端偏好已连接")
+                        readyCallbacks.forEach { runCatching { it(true) } }
+                    } catch (t: Throwable) {
+                        AppLog.w("ModulePrefs", "获取远端偏好失败: ${t.message}")
+                    }
+                }
+
+                override fun onServiceDied(service: XposedService) {
+                    remotePrefs = null
+                    AppLog.w("ModulePrefs", "libxposed 服务断开，回退本地缓存")
+                    readyCallbacks.forEach { runCatching { it(false) } }
+                }
+            })
+        }.onFailure {
+            AppLog.w("ModulePrefs", "注册 XposedServiceHelper 失败: ${it.message}")
+        }
+    }
+
+    /** 注册"远端偏好就绪"回调（UI 可据此刷新模块状态）。 */
+    fun addOnReadyCallback(callback: (Boolean) -> Unit) {
+        readyCallbacks.add(callback)
+        if (remotePrefs != null) runCatching { callback(true) }
+    }
+
+    fun removeOnReadyCallback(callback: (Boolean) -> Unit) {
+        readyCallbacks.remove(callback)
+    }
+
+    /** UI 侧访问当前生效的偏好（远端优先，未连上时用本地缓存）。 */
+    fun prefs(context: Context): SharedPreferences =
+        remotePrefs ?: localPrefs
+            ?: context.applicationContext.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
+                .also { localPrefs = it }
+
+    /** 兼容旧调用点：libxposed RemotePreferences 走 Binder，无需镜像文件。 */
+    fun mirrorForHook(context: Context) = Unit
+
+    /** 偏好变化时同时监听本地与远端，保证连接前后 UI 都能刷新。 */
+    fun registerListener(context: Context, listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+        prefs(context).registerOnSharedPreferenceChangeListener(listener)
+        localPrefs?.registerOnSharedPreferenceChangeListener(listener)
+    }
+
+    fun unregisterListener(context: Context, listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+        prefs(context).unregisterOnSharedPreferenceChangeListener(listener)
+        localPrefs?.unregisterOnSharedPreferenceChangeListener(listener)
+    }
+
+    /** 服务就绪后，把本地缓存里的键一次性写入远端，避免升级后开关丢失。 */
+    private fun migrateLocalToRemote(remote: SharedPreferences) {
+        val local = localPrefs ?: return
+        val snapshot = local.all
+        if (snapshot.isEmpty()) return
+        val editor = remote.edit()
+        snapshot.forEach { (key, value) ->
+            when (value) {
+                is Boolean -> editor.putBoolean(key, value)
+                is Int -> editor.putInt(key, value)
+                is Long -> editor.putLong(key, value)
+                is Float -> editor.putFloat(key, value)
+                is String -> editor.putString(key, value)
+            }
+        }
+        editor.apply()
+        AppLog.i("ModulePrefs", "已迁移 ${snapshot.size} 个本地键到远端偏好")
     }
 
     fun isMasterEnabled(context: Context): Boolean =
@@ -51,43 +128,37 @@ object ModulePrefs {
 
     fun setMasterEnabled(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_MASTER, enabled).apply()
-        mirrorForHook(context)
     }
 
-    /** 总开关关闭时，任何功能都视为关闭。 */
     fun isEnabled(context: Context, id: String): Boolean =
         isMasterEnabled(context) && prefs(context).getBoolean(KEY_PREFIX + id, false)
 
     fun setEnabled(context: Context, id: String, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_PREFIX + id, enabled).apply()
-        mirrorForHook(context)
     }
 
     /**
-     * 多选模式功能的当前值（字符串，如 "0"/"1"/"2"）。
-     * 历史脏数据防御：该键曾是普通布尔开关（旧版 UI 写入 boolean），
-     * SharedPreferencesImpl.getString 对非字符串值会抛 ClassCastException，
-     * 这里捕获并清掉脏键回默认值，避免进分类页闪退。
+     * 多选模式的当前值（"0"/"1"/"2"）。捕获历史 boolean 脏数据并清理，
+     * 避免 SharedPreferencesImpl.getString 抛 ClassCastException 导致分类页闪退。
      */
-    fun getMode(context: Context, id: String, default: String = "0"): String =
-        try {
-            prefs(context).getString(KEY_PREFIX + id, default) ?: default
+    fun getMode(context: Context, id: String, default: String = "0"): String {
+        val key = KEY_PREFIX + id
+        return try {
+            prefs(context).getString(key, default) ?: default
         } catch (e: ClassCastException) {
-            AppLog.w("ModulePrefs", "键 $KEY_PREFIX$id 存在历史 boolean 脏数据，已清理回默认 $default")
-            prefs(context).edit().remove(KEY_PREFIX + id).apply()
-            mirrorForHook(context)
+            AppLog.w("ModulePrefs", "键 $key 存在历史 boolean 脏数据，已清理回默认 $default")
+            prefs(context).edit().remove(key).apply()
             default
         }
+    }
 
     fun setMode(context: Context, id: String, value: String) {
         prefs(context).edit().putString(KEY_PREFIX + id, value).apply()
-        mirrorForHook(context)
     }
 
     fun enabledIds(context: Context): Set<String> {
         if (!isMasterEnabled(context)) return emptySet()
-        val all = prefs(context).all
-        return all.asSequence()
+        return prefs(context).all.asSequence()
             .filter { (key, value) -> key.startsWith(KEY_PREFIX) && value == true }
             .map { it.key.removePrefix(KEY_PREFIX) }
             .toSet()
@@ -100,58 +171,5 @@ object ModulePrefs {
 
     fun setRootVerified(context: Context, verified: Boolean) {
         prefs(context).edit().putBoolean(KEY_ROOT_VERIFIED, verified).apply()
-        mirrorForHook(context)
     }
-
-    /**
-     * 把当前偏好快照镜像到 legacy 路径（后台单线程执行，小文件 IO）。
-     * 应用启动时也调一次，保证覆盖安装 / 升级后 Hook 侧立即可读到最新配置。
-     */
-    fun mirrorForHook(context: Context) {
-        val appContext = context.applicationContext
-        mirrorExecutor.execute {
-            runCatching { writeLegacyMirror(appContext) }
-                .onFailure {
-                    AppLog.w("ModulePrefs", "偏好镜像写入失败: ${it.message}")
-                }
-        }
-    }
-
-    private fun writeLegacyMirror(context: Context) {
-        val snapshot = prefs(context).all
-        val dir = File(LEGACY_DIR)
-        dir.mkdirs()
-        // 目录放开读+执行，LSPosed 宿主进程才能穿透到文件
-        dir.setReadable(true, false)
-        dir.setExecutable(true, false)
-
-        val target = File(dir, "$FILE_NAME.xml")
-        val tmp = File(dir, "$FILE_NAME.xml.mirror.tmp")
-        tmp.bufferedWriter(Charsets.UTF_8).use { w ->
-            w.write("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n")
-            w.write("<map>\n")
-            for ((key, value) in snapshot.entries.sortedBy { it.key }) {
-                when (value) {
-                    is Boolean -> w.write("    <boolean name=\"${xmlEscape(key)}\" value=\"$value\" />\n")
-                    is Int -> w.write("    <int name=\"${xmlEscape(key)}\" value=\"$value\" />\n")
-                    is Long -> w.write("    <long name=\"${xmlEscape(key)}\" value=\"$value\" />\n")
-                    is Float -> w.write("    <float name=\"${xmlEscape(key)}\" value=\"$value\" />\n")
-                    is String -> w.write("    <string name=\"${xmlEscape(key)}\">${xmlEscape(value)}</string>\n")
-                }
-            }
-            w.write("</map>\n")
-        }
-        if (!tmp.renameTo(target)) {
-            target.delete()
-            if (!tmp.renameTo(target)) throw IllegalStateException("rename 失败: $tmp → $target")
-        }
-        target.setReadable(true, false)
-    }
-
-    private fun xmlEscape(s: String): String = s
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\"", "&quot;")
-        .replace("'", "&apos;")
 }

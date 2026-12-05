@@ -51,8 +51,12 @@ android {
 }
 
 dependencies {
-    // Xposed API 仅编译期使用，绝不打包进 APK，否则会被 LSPosed 判定为重复类
-    compileOnly(files("libs/XposedBridgeAPI-82.jar"))
+    // libxposed API 102：现代 Xposed API，编译期使用，不打包进 APK。
+    // 与 LuckyTool 一致，可避开 LSPosed 2.2+ 对 legacy nsp 的废弃警告。
+    compileOnly("io.github.libxposed:api:102.0.0")
+    // service 打进 APK：app 侧通过 XposedServiceHelper 拿到 Binder，
+    // 用 RemotePreferences 读写开关（无需 world-readable 偏好文件）。
+    implementation("io.github.libxposed:service:102.0.0")
 
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")

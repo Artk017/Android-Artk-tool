@@ -1,0 +1,17 @@
+package com.artk.tool
+
+import android.app.Application
+import com.artk.tool.core.AppLog
+import com.artk.tool.core.ModulePrefs
+
+/**
+ * 应用入口：尽早连接 libxposed service，让 app 侧开关写入 RemotePreferences
+ * （Binder 通道，宿主侧可读），不依赖任何 world-readable 文件。
+ */
+class ArtkApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        AppLog.i("ArtkApp", "Artk Tool 启动，初始化 libxposed 服务")
+        ModulePrefs.init(this)
+    }
+}

@@ -84,7 +84,7 @@ class MainActivity : AppCompatActivity() {
         featuresEnabled = RunGate.canUseFeatures(this)
 
         val prefs = ModulePrefs.prefs(this)
-        prefs.registerOnSharedPreferenceChangeListener(appPrefsListener)
+        ModulePrefs.registerListener(this, appPrefsListener)
         // 启动即同步一份到 legacy shared_prefs，保证 Hook 侧 XSharedPreferences 读到最新配置
         ModulePrefs.mirrorForHook(this)
         ContextCompat.registerReceiver(
@@ -137,7 +137,7 @@ class MainActivity : AppCompatActivity() {
         if (initialized) {
             runCatching { unregisterReceiver(stateReceiver) }
         }
-        ModulePrefs.prefs(this).unregisterOnSharedPreferenceChangeListener(appPrefsListener)
+        ModulePrefs.unregisterListener(this, appPrefsListener)
         super.onDestroy()
     }
 

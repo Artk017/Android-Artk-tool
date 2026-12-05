@@ -128,7 +128,7 @@
 | 底栏 | **Jetpack Compose 1.9.x** | 仅底栏用 Compose（`ComposeView` 嵌入），实现液态玻璃质感 |
 | Compose 编译器 | `org.jetbrains.kotlin.plugin.compose:2.2.10` | AGP 9 内置 Kotlin 下**必须**显式声明，`buildFeatures.compose = true` |
 | Compose BOM | `2025.09.00` | BOM `2026.12.00` 要求 compileSdk ≥37.1，本机平台是 37.0，故锁 2025.09 |
-| Xposed API | `libs/XposedBridgeAPI-82.jar` | `compileOnly`，**不打包**，运行时由 LSPosed 提供 |
+| Xposed API | `io.github.libxposed:api:102.0.0` + `service:102.0.0` | API `compileOnly` 不打包，service 打进 APK 提供 RemotePreferences 通道 |
 
 ## 目录结构
 
@@ -170,17 +170,18 @@ LSPosed 管理器 → 启用模块 → 勾选作用域（`system`、`com.android
 > `/data/adb/lspd/config/modules_config.db` 的 `modules_state.enabled` 与 `scope` 表
 > （需 root，读取前在应用私有目录做副本，结果缓存 30 秒）。
 
-## 开关存储
+## 开关存储（libxposed API 102）
 
-- 文件：`/data/data/com.artk.tool/shared_prefs/artk_module_prefs.xml`
+- 存储：`RemotePreferences` Binder 通道，由 LSPosed 管理，app 侧 `XposedService.getRemotePreferences()`、
+  Hook 侧 `XposedInterface.getRemotePreferences()` 读写同一份数据，**不依赖任何 world-readable 文件**。
 - 键名：`master_enabled`、`feature_<功能 id>`；多选模式功能存字符串下标（0=默认/1=禁用/2=移除白名单限制）
-- Hook 侧通过 `XSharedPreferences("com.artk.tool", "artk_module_prefs")` 读取，只读不写
-- 本机（Android 17 / ColorOS / KernelSU）实测 legacy XSharedPreferences 在宿主里 `canRead=false`，
-  必须保留 manifest 的 `xposedsharedprefs=true`（New XSharedPreferences）由 LSPosed 重定向偏好文件。
-  代价是 LSPosed 2.2+ 模块页会显示「使用了已废弃且即将移除的功能」——判定条件就是
-  **legacy 模块声明 nsp + 偏好 xml others 可读**。实测把 xml 改成 600 或删掉 nsp 声明，
-  宿主都会读不到开关值、Hook 全部失效，所以暂时保留该警告；彻底消除需迁移 libxposed API 102
-  （legacy 与 modern 不可混用，属于独立的架构升级）。
+- 迁移原因：legacy `XSharedPreferences` 在本机（Android 17 / ColorOS / KernelSU）宿主里 `canRead=false`；
+  而 nsp（`xposedsharedprefs=true`）会触发 LSPosed 2.2+ 的「使用了已废弃且即将移除的功能」警告。
+  libxposed API 102 与 LuckyTool 同款，两个问题一起解决：模块列表显示 **API 102**，无废弃警告。
+- 入口声明：`META-INF/xposed/{java_init.list,module.prop,scope.list}`，不再使用 `assets/xposed_init`
+  和 manifest 的 `xposedmodule/xposedminversion/xposedsharedprefs` 元数据。
+- 服务 Provider：manifest 声明 `io.github.libxposed.service.XposedProvider`（authority `com.artk.tool.XposedService`）。
+- legacy 与 modern API 不可混用：全部 Hook 已改为 `hook(m).intercept { chain -> ... }` 拦截链模型。
 
 ## 已实现的 Hook
 

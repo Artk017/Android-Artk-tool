@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="navHome" type="id" />
+    <item name="navFeatures" type="id" />
+    <item name="navSearch" type="id" />
+    <item name="navSettings" type="id" />
+</resources>

@@ -1,62 +1,70 @@
 package com.artk.tool.ui
 
 import android.os.Bundle
-import android.view.View
-import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import com.artk.tool.R
-import com.artk.tool.core.ModulePrefs
 import com.artk.tool.core.RunGate
+import com.artk.tool.ui.compose.BottomTab
+import com.artk.tool.ui.compose.LiquidGlassBottomBar
 
 /**
- * 主界面：底部液态玻璃胶囊导航（参数取自 LuckyTool 反编译源码）。
+ * 主界面：底部液态玻璃胶囊导航（Compose 实现）+ 四个 Fragment 页面。
  *
- * 未获得 root 时只保留「首页」「设置」两个入口；授权后恢复「功能」「搜索」。
- * 导航参数：高度 60dp、CircleShape(radius 30dp)、item 48×48dp、选中指示器 primary@15%。
+ * 未获得 root 时只保留「首页」「设置」；授权后恢复「功能」「搜索」。
  */
 class MainActivity : AppCompatActivity() {
 
     private val cache = mutableMapOf<Int, Fragment>()
     private var currentTab = R.id.navHome
 
-    private lateinit var tabs: List<Tab>
-    private var rootGranted = false
+    private var selectedTabId by mutableStateOf(R.id.navHome)
+    private var rootGranted by mutableStateOf(false)
+
+    private val tabs = listOf(
+        BottomTab(R.id.navHome, "首页", R.drawable.ic_nav_home, R.drawable.ic_nav_home_active, gated = false),
+        BottomTab(R.id.navFeatures, "功能", R.drawable.ic_nav_grid, R.drawable.ic_nav_grid_active, gated = true),
+        BottomTab(R.id.navSearch, "搜索", R.drawable.ic_nav_search, R.drawable.ic_nav_search_active, gated = true),
+        BottomTab(R.id.navSettings, "设置", R.drawable.ic_nav_settings, R.drawable.ic_nav_settings_active, gated = false)
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        tabs = listOf(
-            Tab(R.id.navHome, R.id.navHomeIcon, R.id.navHomeLabel,
-                R.drawable.ic_nav_home, R.drawable.ic_nav_home_active, gated = false),
-            Tab(R.id.navFeatures, R.id.navFeaturesIcon, R.id.navFeaturesLabel,
-                R.drawable.ic_nav_grid, R.drawable.ic_nav_grid_active, gated = true),
-            Tab(R.id.navSearch, R.id.navSearchIcon, R.id.navSearchLabel,
-                R.drawable.ic_nav_search, R.drawable.ic_nav_search_active, gated = true),
-            Tab(R.id.navSettings, R.id.navSettingsIcon, R.id.navSettingsLabel,
-                R.drawable.ic_nav_settings, R.drawable.ic_nav_settings_active, gated = false)
-        )
+        rootGranted = RunGate.isRootGranted(this)
+        val restored = savedInstanceState?.getInt(KEY_TAB) ?: R.id.navHome
+        selectedTabId = if (isTabAvailable(restored)) restored else R.id.navHome
 
-        tabs.forEach { tab ->
-            findViewById<LinearLayout>(tab.containerId).setOnClickListener { showTab(tab.containerId) }
+        findViewById<ComposeView>(R.id.navCompose).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                MaterialTheme {
+                    LiquidGlassBottomBar(
+                        tabs = tabs,
+                        granted = rootGranted,
+                        selectedId = selectedTabId,
+                        onSelect = { showTab(it) }
+                    )
+                }
+            }
         }
 
-        rootGranted = isRootGranted()
-        applyNavGating()
-        showTab(savedInstanceState?.getInt(KEY_TAB)?.takeIf { isTabAvailable(it) } ?: R.id.navHome)
+        showTab(selectedTabId)
     }
 
     override fun onResume() {
         super.onResume()
-        val granted = isRootGranted()
+        val granted = RunGate.isRootGranted(this)
         if (granted != rootGranted) {
             rootGranted = granted
-            applyNavGating()
-            if (!isTabAvailable(currentTab)) showTab(R.id.navHome) else bindNavState(currentTab)
+            if (!isTabAvailable(currentTab)) showTab(R.id.navHome)
         }
     }
 
@@ -65,22 +73,14 @@ class MainActivity : AppCompatActivity() {
         outState.putInt(KEY_TAB, currentTab)
     }
 
-    private fun isRootGranted(): Boolean = RunGate.isRootGranted(this)
-
     private fun isTabAvailable(tabId: Int): Boolean {
-        val tab = tabs.firstOrNull { it.containerId == tabId } ?: return false
+        val tab = tabs.firstOrNull { it.id == tabId } ?: return false
         return rootGranted || !tab.gated
     }
 
-    /** 未授权时隐藏「功能」「搜索」两个入口 */
-    private fun applyNavGating() {
-        tabs.filter { it.gated }.forEach { tab ->
-            findViewById<View>(tab.containerId).visibility =
-                if (rootGranted) View.VISIBLE else View.GONE
-        }
-    }
-
     private fun showTab(tabId: Int) {
+        if (!isTabAvailable(tabId)) return
+
         val fragment = cache.getOrPut(tabId) {
             when (tabId) {
                 R.id.navFeatures -> FeaturesFragment()
@@ -95,37 +95,8 @@ class MainActivity : AppCompatActivity() {
                 .commit()
         }
         currentTab = tabId
-        bindNavState(tabId)
+        selectedTabId = tabId
     }
-
-    private fun bindNavState(selectedId: Int) {
-        val active = ContextCompat.getColor(this, R.color.accent)
-        val inactive = ContextCompat.getColor(this, R.color.nav_inactive)
-
-        tabs.forEach { tab ->
-            val selected = tab.containerId == selectedId
-            val container = findViewById<LinearLayout>(tab.containerId)
-            val icon = findViewById<ImageView>(tab.iconId)
-            val label = findViewById<TextView>(tab.labelId)
-
-            // 选中：48dp 圆形 primary@15% 指示器；未选中：圆形 mask 的按压反馈
-            container.setBackgroundResource(
-                if (selected) R.drawable.bg_nav_indicator else R.drawable.bg_nav_item_ripple
-            )
-            icon.setImageResource(if (selected) tab.activeIconRes else tab.iconRes)
-            icon.setColorFilter(if (selected) active else inactive)
-            label.setTextColor(if (selected) active else inactive)
-        }
-    }
-
-    private data class Tab(
-        val containerId: Int,
-        val iconId: Int,
-        val labelId: Int,
-        val iconRes: Int,
-        val activeIconRes: Int,
-        val gated: Boolean
-    )
 
     companion object {
         private const val KEY_TAB = "current_tab"

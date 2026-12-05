@@ -3,8 +3,9 @@
 面向 **ColorOS / OPlus（OPPO / OnePlus / Realme）** 的 LSPosed 模块。
 核验环境：OnePlus PJZ110（一加 13）/ Android 17 (SDK 37) / OPlusOS V17.0.0。
 
-> 当前版本 **0.2.3**（`versionCode 5`）：底栏去掉系统阴影（elevation=0），只保留纯白胶囊；
-> 「模块总开关」改为 **root 授权 + LSPosed 已启用** 双条件显示。仍未挂接任何 Hook 实现。
+> 当前版本 **0.3.0**（`versionCode 6`）：底栏改为 **Compose 实现**（自绘液态玻璃：竖向白渐变 +
+> 顶部高光描边 + 极淡柔和投影），结构参数与 LuckyTool 源码一致；「模块总开关」需 root 授权 + LSPosed 已启用
+> 双条件。仍未挂接任何 Hook 实现。
 
 ## 界面
 
@@ -28,9 +29,11 @@
 - 状态栏图标强制深色（`windowLightStatusBar=true`），浅色背景下不刺眼也不发虚
 - 分类行 = 彩色圆角方形图标（彩色底 + 白色字形）+ 标题 + 功能摘要 + 箭头
 - 开关使用 Material 3 `MaterialSwitch`，开启态为强调色 `#2B7DE9`
-- 底部导航参数直接取自 LuckyTool 反编译源码（`LiquidGlassBottomBarKt`）：
-  高度 **60dp**、`CircleShape`（等价圆角 30dp）、每项 **48×48dp**、选中指示器 `primary@15%` 圆形；
-  胶囊宽度随条目数自适应并居中。**不加系统 elevation 阴影**（系统阴影偏灰偏硬，观感与参考差距大）
+- 底部导航为 **Compose 组件**（`ui/compose/LiquidGlassBottomBar.kt`），参数取自 LuckyTool 反编译源码
+  `LiquidGlassBottomBarKt`：高度 **60dp**、圆角 30dp（CircleShape）、每项 **48×48dp**、图标 22dp、标签 10sp、
+  选中指示器 `primary@15%` 圆形（颜色过渡动画）、**全宽 + 内容居中**（对应源码 `(maxWidth - n*48 - 8)/2` 留白算法）
+- 玻璃质感 = 竖向白色渐变（0.92→0.70）+ 顶部高光描边（0.8dp 渐变）+ 极淡 ambient/spot 阴影，
+  **不使用 Android elevation 系统阴影**（偏灰偏硬）；背景为纯色时不启用 backdrop blur（模糊纯色无收益）
 - 图标双态：**选中=实心+蓝色，未选中=线框+灰色**
 
 ## Root 权限（重要）
@@ -96,7 +99,10 @@
 | JDK | 21 | AGP 9 要求 17+ |
 | compileSdk / targetSdk | 37 | 对齐核验机 Android 17 |
 | minSdk | 29 | 覆盖到 ColorOS 11 |
-| UI | Material 3 + Fragment + RecyclerView | 不用 Compose，规避 AGP 9 内置 Kotlin 与 compose 插件冲突 |
+| UI | Material 3 + Fragment + RecyclerView | 页面层保持 View 体系 |
+| 底栏 | **Jetpack Compose 1.9.x** | 仅底栏用 Compose（`ComposeView` 嵌入），实现液态玻璃质感 |
+| Compose 编译器 | `org.jetbrains.kotlin.plugin.compose:2.2.10` | AGP 9 内置 Kotlin 下**必须**显式声明，`buildFeatures.compose = true` |
+| Compose BOM | `2025.09.00` | BOM `2026.12.00` 要求 compileSdk ≥37.1，本机平台是 37.0，故锁 2025.09 |
 | Xposed API | `libs/XposedBridgeAPI-82.jar` | `compileOnly`，**不打包**，运行时由 LSPosed 提供 |
 
 ## 目录结构

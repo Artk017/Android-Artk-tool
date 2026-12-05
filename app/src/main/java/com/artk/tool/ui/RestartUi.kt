@@ -41,14 +41,26 @@ object RestartUi {
             .setTitle(R.string.restart_reboot_confirm_title)
             .setMessage(R.string.restart_reboot_confirm_msg)
             .setPositiveButton(R.string.restart_option_reboot) { _, _ ->
-                execute(context, "reboot", anchor, R.string.restart_do_reboot)
+                // 与 KernelSU 一致：先走 svc power reboot，失败再回退 reboot
+                execute(
+                    context,
+                    "/system/bin/svc power reboot || /system/bin/reboot",
+                    anchor,
+                    R.string.restart_do_reboot
+                )
             }
             .setNegativeButton(R.string.action_close, null)
             .show()
     }
 
     private fun executeSoftReboot(context: Context, anchor: View) {
-        execute(context, "killall zygote", anchor, R.string.restart_do_soft)
+        // KernelSU 官方软重启：ksud soft-reboot（重启 framework 但保留 kernel uptime）。
+        // 与 KernelSU 管理器调用 libksud.so soft-reboot 行为一致，实测有效。
+        // 优先用 ksud 标准路径，回退到 KernelSU 新版 bin 目录。
+        val command = "if [ -x /data/adb/ksud ]; then /data/adb/ksud soft-reboot; " +
+            "elif [ -x /data/adb/ksu/bin/ksud ]; then /data/adb/ksu/bin/ksud soft-reboot; " +
+            "else echo 'ksud not found'; exit 1; fi"
+        execute(context, command, anchor, R.string.restart_do_soft)
     }
 
     private fun execute(context: Context, command: String, anchor: View, pendingMsg: Int) {

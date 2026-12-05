@@ -53,7 +53,7 @@
             android:configChanges="orientation|screenSize|uiMode"
             android:parentActivityName=".ui.MainActivity" />
 
-        <!-- LSPosed 识别模块所需的四条元数据 -->
+        <!-- LSPosed 识别模块所需的元数据 -->
         <meta-data
             android:name="xposedmodule"
             android:value="true" />
@@ -66,6 +66,10 @@
         <meta-data
             android:name="xposedscope"
             android:resource="@array/xposed_scope" />
+        <!-- 声明使用 XSharedPreferences：LSPosed 会对模块 shared_prefs 放开权限与 SELinux 读取 -->
+        <meta-data
+            android:name="xposedsharedprefs"
+            android:value="true" />
 
     </application>
 

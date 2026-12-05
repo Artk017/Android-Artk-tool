@@ -4,7 +4,6 @@ import android.content.Context
 import android.view.View
 import android.widget.Toast
 import com.artk.tool.R
-import com.artk.tool.core.AppLog
 import com.artk.tool.core.RootShell
 import com.artk.tool.core.RunGate
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -74,14 +73,9 @@ object RestartUi {
             return
         }
 
-        AppLog.i(AppLog.Category.RESTART, "RestartUi", "执行重启命令: $command")
         Snackbar.make(anchor, pendingMsg, Snackbar.LENGTH_SHORT).show()
         Thread {
             val result = RootShell.exec(command, timeoutSeconds = 4)
-            AppLog.i(
-                AppLog.Category.RESTART, "RestartUi",
-                "重启命令返回: ${result?.take(200) ?: "无输出（可能已重启）"}"
-            )
             val appContext = context.applicationContext
             android.os.Handler(android.os.Looper.getMainLooper()).post {
                 if (result == null) {

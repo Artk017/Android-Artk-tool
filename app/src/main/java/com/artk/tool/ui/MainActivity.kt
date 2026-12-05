@@ -21,7 +21,6 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.artk.tool.R
-import com.artk.tool.core.AppLog
 import com.artk.tool.core.LsposedState
 import com.artk.tool.core.ModulePrefs
 import com.artk.tool.core.RunGate
@@ -86,6 +85,8 @@ class MainActivity : AppCompatActivity() {
 
         val prefs = ModulePrefs.prefs(this)
         prefs.registerOnSharedPreferenceChangeListener(appPrefsListener)
+        // 启动即同步一份到 legacy shared_prefs，保证 Hook 侧 XSharedPreferences 读到最新配置
+        ModulePrefs.mirrorForHook(this)
         ContextCompat.registerReceiver(
             this,
             stateReceiver,
@@ -158,7 +159,6 @@ class MainActivity : AppCompatActivity() {
         val enabled = RunGate.canUseFeatures(this)
         if (enabled == featuresEnabled && (!initialized || isTabAvailable(currentTab))) return
         featuresEnabled = enabled
-        AppLog.i(AppLog.Category.MODULE, "MainActivity", "功能页可见性 → ${if (enabled) "显示" else "隐藏"}")
         if (initialized && !isTabAvailable(currentTab)) showTab(R.id.navHome)
     }
 
@@ -187,7 +187,6 @@ class MainActivity : AppCompatActivity() {
         }
         currentTab = tabId
         selectedTabId = tabId
-        AppLog.d(AppLog.Category.UI, "MainActivity", "切换页面 → ${tabs.first { it.id == tabId }.label}")
     }
 
     companion object {

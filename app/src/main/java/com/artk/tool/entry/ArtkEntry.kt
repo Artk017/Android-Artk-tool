@@ -5,6 +5,7 @@ import de.robv.android.xposed.XSharedPreferences
 import de.robv.android.xposed.XposedBridge
 import de.robv.android.xposed.callbacks.XC_LoadPackage
 import com.artk.tool.core.FeatureCatalog
+import com.artk.tool.hook.systemui.StatusBarBluetoothIconHook
 
 /**
  * 模块入口。由 `assets/xposed_init` 指定，LSPosed 加载模块时反射实例化。
@@ -19,6 +20,11 @@ class ArtkEntry : IXposedHookLoadPackage {
 
     override fun handleLoadPackage(lpparam: XC_LoadPackage.LoadPackageParam) {
         val packageName = lpparam.packageName ?: return
+        // 模块自身进程被 LSPosed 注入时（New XSharedPreferences 前提）打点确认
+        if (packageName == "com.artk.tool") {
+            log("module app process injected: ${lpparam.processName}")
+            return
+        }
         val matched = FeatureCatalog.allFeatures.filter { feature ->
             feature.scope.packageName == packageName && HookPrefs.isEnabled(feature.id)
         }
@@ -26,7 +32,7 @@ class ArtkEntry : IXposedHookLoadPackage {
         if (matched.isEmpty()) {
             // 没有开启的功能就不要污染宿主日志
             if (!HookPrefs.isScopedPackage(packageName)) return
-            log("${lpparam.processName}: 已加载，无启用功能")
+            log("${lpparam.processName}: 已加载，无启用功能 | ${HookPrefs.debugState(packageName)}")
             return
         }
 
@@ -34,7 +40,14 @@ class ArtkEntry : IXposedHookLoadPackage {
             "${lpparam.processName}: 命中 ${matched.size} 项 → " +
                 matched.joinToString(", ") { it.title }
         )
-        // 下一阶段在这里按 matched 分派具体 Hook 实现。
+
+        // 按 feature id 分派具体 Hook 实现。新增功能在此追加分支。
+        for (feature in matched) {
+            when (feature.id) {
+                StatusBarBluetoothIconHook.FEATURE_ID ->
+                    StatusBarBluetoothIconHook.apply(lpparam.classLoader)
+            }
+        }
     }
 
     private fun log(message: String) {
@@ -86,6 +99,19 @@ object HookPrefs {
 
     fun isScopedPackage(packageName: String): Boolean =
         FeatureCatalog.allFeatures.any { it.scope.packageName == packageName }
+
+    /** 诊断：Hook 侧偏好文件是否真的可读（写入 LSPosed 日志排查用）。 */
+    fun debugState(packageName: String): String {
+        val p = prefs()
+        val file = p?.file
+        val canRead = file?.canRead()?.toString() ?: "null"
+        val master = runCatching { p?.getBoolean(KEY_MASTER, true)?.toString() }.getOrDefault("ERR")
+        val feature = runCatching {
+            p?.getBoolean(KEY_PREFIX + "statusbar_hide_bt_icon", false)?.toString()
+        }.getOrDefault("ERR")
+        return "pkg=$packageName file=${file?.absolutePath} canRead=$canRead " +
+            "master=$master bt=$feature"
+    }
 
     /** 供宿主进程内主动刷新（例如收到模块广播后），下一阶段接上。 */
     fun reload() {

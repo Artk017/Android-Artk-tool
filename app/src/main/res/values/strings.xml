@@ -8,6 +8,35 @@
     <string name="nav_search">搜索</string>
     <string name="nav_settings">设置</string>
     <string name="nav_logs">日志</string>
+    <string name="nav_debug">调试</string>
+
+    <!-- 调试页 -->
+    <string name="debug_subtitle">无需 root 的目录跳转、开发者选项与系统监控</string>
+    <string name="debug_section_folder">文件夹跳转</string>
+    <string name="debug_folder_qq">QQ 文件夹</string>
+    <string name="debug_folder_qq_desc">打开 QQ 接收文件目录</string>
+    <string name="debug_folder_telegram">Telegram 文件夹</string>
+    <string name="debug_folder_telegram_desc">打开 Telegram 下载目录</string>
+    <string name="debug_section_dev">开发者选项</string>
+    <string name="debug_developer_mode">开启开发者模式</string>
+    <string name="debug_usb_debugging">USB 调试</string>
+    <string name="debug_state_on">已开启 · 点击跳转系统设置</string>
+    <string name="debug_state_off">未开启 · 点击跳转系统设置</string>
+    <string name="debug_section_monitor">监控与管理</string>
+    <string name="debug_permission_monitor">权限监控</string>
+    <string name="debug_permission_monitor_desc">查看应用的运行时权限使用情况</string>
+    <string name="debug_process_manager">系统进程管理</string>
+    <string name="debug_process_manager_desc">查看并结束后台进程</string>
+    <string name="debug_footer">以上功能均不需要 root 权限；开关状态由系统读取，点击跳转到系统设置修改</string>
+    <string name="debug_folder_picker">选择文件夹</string>
+    <string name="debug_open_failed">无法打开，请使用系统文件管理器</string>
+    <string name="debug_need_storage">需要存储访问权限才能跳转目录</string>
+    <string name="debug_permission_title">权限监控</string>
+    <string name="debug_process_title">系统进程管理</string>
+    <string name="debug_process_count">运行中的进程：%1$d 个</string>
+    <string name="debug_kill_process">结束进程</string>
+    <string name="debug_kill_done">已请求结束：%1$s</string>
+    <string name="debug_no_process">暂无可显示的后台进程</string>
     <string name="log_copy">复制日志</string>
     <string name="log_clear">清空日志</string>
     <string name="log_copied">日志已复制</string>
@@ -43,7 +72,10 @@
     <string name="master_off">模块总开关已关闭</string>
 
     <string name="settings_section_update">更新</string>
+    <string name="settings_section_tools">工具</string>
     <string name="settings_section_about">关于</string>
+    <string name="settings_view_logs">查看日志</string>
+    <string name="settings_view_logs_desc">运行日志、su 命令与模块状态记录</string>
     <string name="settings_github">GitHub</string>
     <string name="settings_github_value">Artk017 / Android-Artk-tool</string>
     <string name="settings_gitee">Gitee</string>

@@ -4,5 +4,6 @@
     <item name="navFeatures" type="id" />
     <item name="navSearch" type="id" />
     <item name="navSettings" type="id" />
+    <item name="navDebug" type="id" />
     <item name="navLogs" type="id" />
 </resources>

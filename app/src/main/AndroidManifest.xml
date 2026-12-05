@@ -58,6 +58,11 @@
             android:parentActivityName=".ui.MainActivity" />
 
         <activity
+            android:name=".ui.LogActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.MainActivity" />
+
+        <activity
             android:name=".ui.UiSettingsActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|uiMode"

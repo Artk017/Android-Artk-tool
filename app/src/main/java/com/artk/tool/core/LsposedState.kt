@@ -53,20 +53,25 @@ object LsposedState {
     @Volatile
     private var cachedAt = 0L
 
+    /** 防止 MainActivity 预热与 HomeFragment 同时触发重复探测（原来会跑两轮 su + 复制） */
+    private val detectLock = Any()
+
     fun cached(): State? = cached
 
     fun detect(context: Context, force: Boolean = false): State {
-        val now = SystemClock.elapsedRealtime()
-        val hit = cached
-        if (!force && hit != null) {
-            val ttl = if (hit.failed) FAIL_CACHE_TTL_MS else CACHE_TTL_MS
-            if (now - cachedAt < ttl) return hit
-        }
+        synchronized(detectLock) {
+            val now = SystemClock.elapsedRealtime()
+            val hit = cached
+            if (!force && hit != null) {
+                val ttl = if (hit.failed) FAIL_CACHE_TTL_MS else CACHE_TTL_MS
+                if (now - cachedAt < ttl) return hit
+            }
 
-        val state = read(context)
-        cached = state
-        cachedAt = SystemClock.elapsedRealtime()
-        return state
+            val state = read(context)
+            cached = state
+            cachedAt = SystemClock.elapsedRealtime()
+            return state
+        }
     }
 
     private fun read(context: Context): State {
@@ -87,10 +92,16 @@ object LsposedState {
             // 清掉上次残留，避免 WAL 与主库不匹配
             listOf(walFile, shmFile).forEach { it.delete() }
 
-            if (RootShell.copyToPrivate(CONFIG_DB, dbFile)) {
-                // WAL 里是最新提交，存在就必须一起复制，否则读到旧状态
-                RootShell.copyToPrivate("$CONFIG_DB-wal", walFile)
-                RootShell.copyToPrivate("$CONFIG_DB-shm", shmFile)
+            // 一次 su 批量复制主库 + WAL + SHM：原来 3 次独立 su 各 fork 一次，
+            // 是启动后 1 秒多的来源。批量后只 fork 一次，空 WAL/SHM 由底层自动删除。
+            if (RootShell.copyToPrivateBatch(
+                    listOf(
+                        CONFIG_DB to dbFile,
+                        "$CONFIG_DB-wal" to walFile,
+                        "$CONFIG_DB-shm" to shmFile
+                    )
+                )
+            ) {
                 lastError = null
                 return@repeat
             }
@@ -98,7 +109,7 @@ object LsposedState {
             lastError = "复制 LSPosed 配置失败（第 ${attempt + 1}/$MAX_ATTEMPTS 次）"
             AppLog.w("LsposedState", lastError!!)
             if (attempt < MAX_ATTEMPTS - 1) {
-                Thread.sleep(600L * (attempt + 1))
+                Thread.sleep(300L * (attempt + 1))
             }
         }
 

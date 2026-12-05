@@ -11,6 +11,45 @@ import java.util.concurrent.TimeUnit
 object RootShell {
 
     /** 执行命令并返回 stdout；失败或超时返回 null。只记录失败，成功不打日志。 */
+    /**
+     * 一次 su 调用批量复制多个 root 文件到应用私有目录。
+     *
+     * 相比逐个调用 [copyToPrivate]（每个文件都要 fork 一次 su，约 100~250ms），
+     * 这里只启动一个 su 进程，用 shell 重定向直接落盘，耗时从秒级降到百毫秒级。
+     * 另外 WAL/SHM 在 LSPosed 里可能不存在（checkpoint 完成），这类"空文件"会被删除，
+     * 避免 SQLite 打开空 WAL 报 malformed。
+     *
+     * @param pairs 源路径 → 目标文件；第一个必须是主库，必须存在且非空
+     * @return 主库是否复制成功
+     */
+    fun copyToPrivateBatch(pairs: List<Pair<String, File>>, timeoutSeconds: Long = 10): Boolean {
+        if (pairs.isEmpty()) return false
+        val primary = pairs.first().second
+        val script = buildString {
+            pairs.forEachIndexed { index, (remote, target) ->
+                if (index > 0) append("; ")
+                append("cat '").append(remote).append("' > '").append(target.absolutePath).append("' 2>/dev/null")
+            }
+            append("; chmod 644 ")
+            pairs.forEach { append("'").append(it.second.absolutePath).append("' ") }
+        }
+        val result = exec(script, timeoutSeconds) ?: run {
+            runCatching { primary.delete() }
+            AppLog.w("RootShell", "批量复制失败: ${pairs.first().first}")
+            return false
+        }
+        // exec 成功（code=0）不代表主库有内容：源不存在时 cat 会写空文件
+        if (!primary.exists() || primary.length() == 0L) {
+            runCatching { primary.delete() }
+            return false
+        }
+        // 空的 WAL/SHM 删掉，交给 SQLite 按主库自身状态打开
+        pairs.drop(1).forEach { (_, target) ->
+            if (!target.exists() || target.length() == 0L) runCatching { target.delete() }
+        }
+        return true
+    }
+
     fun exec(command: String, timeoutSeconds: Long = 6): String? {
         return try {
             val process = ProcessBuilder("su", "-c", command)

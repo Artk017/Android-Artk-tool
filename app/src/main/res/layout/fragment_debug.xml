@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:clipToPadding="false"
+    android:fillViewport="true"
+    android:paddingBottom="96dp"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="16dp">
+
+        <TextView
+            style="@style/Text.PageTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:text="@string/nav_debug" />
+
+        <TextView
+            style="@style/Text.RowDesc"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="18dp"
+            android:text="@string/debug_subtitle" />
+
+        <!-- 文件夹跳转 -->
+        <TextView
+            style="@style/Text.SectionLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginBottom="8dp"
+            android:text="@string/debug_section_folder" />
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/rowFolderQQ"
+                    style="@style/DebugRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <ImageView style="@style/DebugRowIcon" android:src="@drawable/ic_folder" />
+                    <LinearLayout style="@style/DebugRowText">
+                        <TextView style="@style/Text.RowTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/debug_folder_qq" />
+                        <TextView style="@style/Text.RowDesc" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/debug_folder_qq_desc" />
+                    </LinearLayout>
+                    <ImageView style="@style/DebugRowChevron" android:src="@drawable/ic_chevron_right" />
+                </LinearLayout>
+
+                <View style="@style/DebugDivider" />
+
+                <LinearLayout
+                    android:id="@+id/rowFolderTelegram"
+                    style="@style/DebugRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <ImageView style="@style/DebugRowIcon" android:src="@drawable/ic_folder" />
+                    <LinearLayout style="@style/DebugRowText">
+                        <TextView style="@style/Text.RowTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/debug_folder_telegram" />
+                        <TextView style="@style/Text.RowDesc" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/debug_folder_telegram_desc" />
+                    </LinearLayout>
+                    <ImageView style="@style/DebugRowChevron" android:src="@drawable/ic_chevron_right" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- 开发者选项 -->
+        <TextView
+            style="@style/Text.SectionLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="18dp"
+            android:layout_marginBottom="8dp"
+            android:text="@string/debug_section_dev" />
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/rowDeveloperMode"
+                    style="@style/DebugRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <ImageView style="@style/DebugRowIcon" android:src="@drawable/ic_nav_debug" />
+                    <LinearLayout style="@style/DebugRowText">
+                        <TextView style="@style/Text.RowTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/debug_developer_mode" />
+                        <TextView
+                            android:id="@+id/tvDeveloperState"
+                            style="@style/Text.RowDesc"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content" />
+                    </LinearLayout>
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switchDeveloper"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:clickable="false"
+                        android:focusable="false" />
+                </LinearLayout>
+
+                <View style="@style/DebugDivider" />
+
+                <LinearLayout
+                    android:id="@+id/rowUsbDebugging"
+                    style="@style/DebugRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <ImageView style="@style/DebugRowIcon" android:src="@drawable/ic_nav_debug_active" />
+                    <LinearLayout style="@style/DebugRowText">
+                        <TextView style="@style/Text.RowTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/debug_usb_debugging" />
+                        <TextView
+                            android:id="@+id/tvUsbDebugState"
+                            style="@style/Text.RowDesc"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content" />
+                    </LinearLayout>
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switchUsbDebug"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:clickable="false"
+                        android:focusable="false" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- 监控与管理 -->
+        <TextView
+            style="@style/Text.SectionLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="18dp"
+            android:layout_marginBottom="8dp"
+            android:text="@string/debug_section_monitor" />
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/rowPermissionMonitor"
+                    style="@style/DebugRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <ImageView style="@style/DebugRowIcon" android:src="@drawable/ic_nav_settings_active" />
+                    <LinearLayout style="@style/DebugRowText">
+                        <TextView style="@style/Text.RowTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/debug_permission_monitor" />
+                        <TextView style="@style/Text.RowDesc" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/debug_permission_monitor_desc" />
+                    </LinearLayout>
+                    <ImageView style="@style/DebugRowChevron" android:src="@drawable/ic_chevron_right" />
+                </LinearLayout>
+
+                <View style="@style/DebugDivider" />
+
+                <LinearLayout
+                    android:id="@+id/rowProcessManager"
+                    style="@style/DebugRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <ImageView style="@style/DebugRowIcon" android:src="@drawable/ic_nav_grid_active" />
+                    <LinearLayout style="@style/DebugRowText">
+                        <TextView style="@style/Text.RowTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/debug_process_manager" />
+                        <TextView style="@style/Text.RowDesc" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/debug_process_manager_desc" />
+                    </LinearLayout>
+                    <ImageView style="@style/DebugRowChevron" android:src="@drawable/ic_chevron_right" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            style="@style/Text.RowDesc"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:text="@string/debug_footer" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

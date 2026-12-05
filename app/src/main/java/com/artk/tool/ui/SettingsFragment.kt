@@ -32,6 +32,10 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         view.findViewById<View>(R.id.rowUiSettings).setOnClickListener {
             startActivity(Intent(requireContext(), UiSettingsActivity::class.java))
         }
+        // 日志页已从底栏移除，改由这里进入独立页面
+        view.findViewById<View>(R.id.rowViewLogs).setOnClickListener {
+            startActivity(Intent(requireContext(), LogActivity::class.java))
+        }
         view.findViewById<View>(R.id.rowGithub).setOnClickListener {
             openUrl(UpdateChecker.GITHUB_REPO)
         }

@@ -3,7 +3,9 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
+    android:clipToPadding="false"
     android:fillViewport="true"
+    android:paddingBottom="96dp"
     android:scrollbars="none">
 
     <LinearLayout
@@ -11,22 +13,22 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingHorizontal="20dp"
-        android:paddingBottom="28dp">
+        android:paddingTop="16dp">
 
         <TextView
             style="@style/Text.PageTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
             android:layout_marginBottom="18dp"
             android:text="@string/nav_settings" />
 
+        <!-- 更新 -->
         <TextView
             style="@style/Text.SectionLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
             android:layout_marginStart="4dp"
+            android:layout_marginBottom="8dp"
             android:text="@string/settings_section_update" />
 
         <com.google.android.material.card.MaterialCardView
@@ -36,115 +38,32 @@
 
             <LinearLayout
                 android:id="@+id/rowCheckUpdate"
+                style="@style/DebugRow"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_row_ripple"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="20dp">
+                android:layout_height="wrap_content">
 
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@drawable/ic_download" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        style="@style/Text.RowTitle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/action_update" />
-
+                <ImageView style="@style/DebugRowIcon" android:src="@drawable/ic_download" />
+                <LinearLayout style="@style/DebugRowText">
+                    <TextView style="@style/Text.RowTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/action_update" />
                     <TextView
                         android:id="@+id/tvCurrentVersion"
                         style="@style/Text.RowDesc"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp" />
+                        android:layout_height="wrap_content" />
                 </LinearLayout>
-
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@drawable/ic_chevron_right" />
+                <ImageView style="@style/DebugRowChevron" android:src="@drawable/ic_chevron_right" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-
+        <!-- 工具：界面设置 + 查看日志 -->
         <TextView
             style="@style/Text.SectionLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
             android:layout_marginTop="18dp"
             android:layout_marginBottom="8dp"
-            android:layout_marginStart="4dp"
-            android:text="@string/ui_settings_title" />
-
-        <com.google.android.material.card.MaterialCardView
-            style="@style/Widget.Card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-
-            <LinearLayout
-                android:id="@+id/rowUiSettings"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_row_ripple"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="20dp">
-
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@drawable/ic_nav_settings_active" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        style="@style/Text.RowTitle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/ui_settings_entry" />
-
-                    <TextView
-                        style="@style/Text.RowDesc"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/ui_settings_entry_desc" />
-                </LinearLayout>
-
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@drawable/ic_chevron_right" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <TextView
-            style="@style/Text.SectionLabel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
-            android:layout_marginBottom="8dp"
-            android:layout_marginStart="4dp"
-            android:text="@string/settings_section_about" />
+            android:text="@string/settings_section_tools" />
 
         <com.google.android.material.card.MaterialCardView
             style="@style/Widget.Card"
@@ -157,119 +76,128 @@
                 android:orientation="vertical">
 
                 <LinearLayout
-                    android:id="@+id/rowGithub"
+                    android:id="@+id/rowUiSettings"
+                    style="@style/DebugRow"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_row_ripple"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="20dp">
+                    android:layout_height="wrap_content">
 
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/Text.RowTitle"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/settings_github" />
-
-                        <TextView
-                            style="@style/Text.RowDesc"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="@string/settings_github_value" />
+                    <ImageView style="@style/DebugRowIcon" android:src="@drawable/ic_nav_settings_active" />
+                    <LinearLayout style="@style/DebugRowText">
+                        <TextView style="@style/Text.RowTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ui_settings_entry" />
+                        <TextView style="@style/Text.RowDesc" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ui_settings_entry_desc" />
                     </LinearLayout>
-
-                    <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:src="@drawable/ic_chevron_right" />
+                    <ImageView style="@style/DebugRowChevron" android:src="@drawable/ic_chevron_right" />
                 </LinearLayout>
 
-                <View
+                <View style="@style/DebugDivider" />
+
+                <LinearLayout
+                    android:id="@+id/rowViewLogs"
+                    style="@style/DebugRow"
                     android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginStart="20dp"
-                    android:layout_marginEnd="20dp"
-                    android:background="@color/divider" />
+                    android:layout_height="wrap_content">
+
+                    <ImageView style="@style/DebugRowIcon" android:src="@drawable/ic_nav_logs" />
+                    <LinearLayout style="@style/DebugRowText">
+                        <TextView style="@style/Text.RowTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/settings_view_logs" />
+                        <TextView style="@style/Text.RowDesc" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/settings_view_logs_desc" />
+                    </LinearLayout>
+                    <ImageView style="@style/DebugRowChevron" android:src="@drawable/ic_chevron_right" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- 关于：重排版式为 Hero 卡片 + 仓库链接独立卡片 -->
+        <TextView
+            style="@style/Text.SectionLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="18dp"
+            android:layout_marginBottom="8dp"
+            android:text="@string/settings_section_about" />
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="20dp">
+
+                <ImageView
+                    android:layout_width="52dp"
+                    android:layout_height="52dp"
+                    android:src="@mipmap/ic_launcher" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/app_name"
+                        android:textColor="@color/text_primary"
+                        android:textSize="19sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvAboutVersion"
+                        style="@style/Text.RowDesc"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/rowGithub"
+                    style="@style/DebugRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <ImageView style="@style/DebugRowIcon" android:src="@drawable/ic_nav_grid" />
+                    <LinearLayout style="@style/DebugRowText">
+                        <TextView style="@style/Text.RowTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/settings_github" />
+                        <TextView style="@style/Text.RowDesc" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/settings_github_value" />
+                    </LinearLayout>
+                    <ImageView style="@style/DebugRowChevron" android:src="@drawable/ic_chevron_right" />
+                </LinearLayout>
+
+                <View style="@style/DebugDivider" />
 
                 <LinearLayout
                     android:id="@+id/rowGitee"
+                    style="@style/DebugRow"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_row_ripple"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="20dp">
+                    android:layout_height="wrap_content">
 
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/Text.RowTitle"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/settings_gitee" />
-
-                        <TextView
-                            style="@style/Text.RowDesc"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="@string/settings_gitee_value" />
+                    <ImageView style="@style/DebugRowIcon" android:src="@drawable/ic_nav_grid_active" />
+                    <LinearLayout style="@style/DebugRowText">
+                        <TextView style="@style/Text.RowTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/settings_gitee" />
+                        <TextView style="@style/Text.RowDesc" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/settings_gitee_value" />
                     </LinearLayout>
-
-                    <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:src="@drawable/ic_chevron_right" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginStart="20dp"
-                    android:layout_marginEnd="20dp"
-                    android:background="@color/divider" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="20dp">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            style="@style/Text.RowTitle"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/settings_version" />
-
-                        <TextView
-                            android:id="@+id/tvAboutVersion"
-                            style="@style/Text.RowDesc"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp" />
-                    </LinearLayout>
+                    <ImageView style="@style/DebugRowChevron" android:src="@drawable/ic_chevron_right" />
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

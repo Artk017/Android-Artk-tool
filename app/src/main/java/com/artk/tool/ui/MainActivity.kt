@@ -66,12 +66,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** 底栏顺序按用户要求：调试 / 功能 / 主页 / 搜索 / 设置。
+     *  调试与主页、设置一样不受模块总开关限制（gated=false），始终可见。
+     *  日志页已从底栏移除，改由设置页「查看日志」进入。 */
     private val tabs = listOf(
-        BottomTab(R.id.navHome, "首页", R.drawable.ic_nav_home, R.drawable.ic_nav_home_active, gated = false),
+        BottomTab(R.id.navDebug, "调试", R.drawable.ic_nav_debug, R.drawable.ic_nav_debug_active, gated = false),
         BottomTab(R.id.navFeatures, "功能", R.drawable.ic_nav_grid, R.drawable.ic_nav_grid_active, gated = true),
+        BottomTab(R.id.navHome, "主页", R.drawable.ic_nav_home, R.drawable.ic_nav_home_active, gated = false),
         BottomTab(R.id.navSearch, "搜索", R.drawable.ic_nav_search, R.drawable.ic_nav_search_active, gated = true),
-        BottomTab(R.id.navSettings, "设置", R.drawable.ic_nav_settings, R.drawable.ic_nav_settings_active, gated = false),
-        BottomTab(R.id.navLogs, "日志", R.drawable.ic_nav_logs, R.drawable.ic_nav_logs_active, gated = false)
+        BottomTab(R.id.navSettings, "设置", R.drawable.ic_nav_settings, R.drawable.ic_nav_settings_active, gated = false)
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -172,10 +175,10 @@ class MainActivity : AppCompatActivity() {
 
         val fragment = cache.getOrPut(tabId) {
             when (tabId) {
+                R.id.navDebug -> DebugFragment()
                 R.id.navFeatures -> FeaturesFragment()
                 R.id.navSearch -> SearchFragment()
                 R.id.navSettings -> SettingsFragment()
-                R.id.navLogs -> LogFragment()
                 else -> HomeFragment()
             }
         }

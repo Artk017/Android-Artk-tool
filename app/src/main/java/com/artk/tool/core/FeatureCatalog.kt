@@ -87,9 +87,9 @@ object FeatureCatalog {
                     id = "charge_info_notification",
                     title = "通知栏显示充电信息",
                     summary = "充电时常驻通知显示电压、电流、功率、电量与温度，锁屏可见",
-                    hookPoint = "免注入：app 注册 BATTERY_CHANGED + BatteryManager 发布 ongoing 通知",
+                    hookPoint = "SystemUI 进程注册 BATTERY_CHANGED 发锁屏通知 + app 侧通知面板通知",
                     scope = SYSTEM_UI,
-                    feasibility = NO_INJECT,
+                    feasibility = READY,
                     verified = false
                 )
             )

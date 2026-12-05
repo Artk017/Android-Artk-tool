@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import android.util.Log
 import android.view.View
 import android.widget.TextView
+import android.graphics.Typeface
 import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedInterface.ExceptionMode
 import com.artk.tool.entry.ModulePrefs
@@ -56,6 +57,9 @@ object ChargingComponentHook {
 
             val registered = runCatching {
                 xp.hook(target).setExceptionMode(ExceptionMode.PROTECTIVE).intercept { chain ->
+                    // 必须先跑原方法：系统会在 updateChargeAnim 内部把 isShowWattage 重算为 false、
+                    // 把 textLogo 写成 "Normal"。之后我们再覆盖，否则会被原方法冲掉。
+                    val result = chain.proceed()
                     val owner = chain.thisObject
                     val chargeInfo = chain.args.getOrNull(0)
                     val showWattage = ModulePrefs.isEnabled(prefs, FEATURE_WATTAGE)
@@ -66,7 +70,7 @@ object ChargingComponentHook {
                             xp.log(Log.WARN, TAG, "充电 hook 失败: ${e.message}")
                         }
                     }
-                    chain.proceed()
+                    result
                 }
             }
             if (registered.isSuccess) {
@@ -127,8 +131,31 @@ object ChargingComponentHook {
 
         if (text != null) {
             wattLayout?.visibility = View.VISIBLE
-            wattView?.text = text
             wattView?.visibility = View.VISIBLE
+            // 精致的紧凑胶囊：白底 + 深色加粗文字，贴合 LuckyTool 观感
+            wattView?.let { v ->
+                v.text = text
+                v.gravity = android.view.Gravity.CENTER
+                val density = v.resources.displayMetrics.density
+                val padH = (7 * density).toInt()
+                val padV = (2 * density).toInt()
+                v.setPadding(padH, padV, padH, padV)
+                val shape = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                    cornerRadius = 6 * density
+                    setColor(android.graphics.Color.rgb(255, 255, 255))
+                }
+                v.background = shape
+                v.setTextColor(android.graphics.Color.rgb(40, 40, 45))
+                v.textSize = 12f
+                v.typeface = Typeface.DEFAULT_BOLD
+                val lp = v.layoutParams
+                if (lp != null) {
+                    lp.width = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                    lp.height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                    v.layoutParams = lp
+                }
+            }
         }
     }
 

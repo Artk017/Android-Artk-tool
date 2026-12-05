@@ -87,28 +87,65 @@ object ChargeInfoNotificationHook {
     /** 与 LuckyTool 一致：优先 V1_0.ICharger.getService()，否则 ICharger 静态 getService */
     private fun initCharger(classLoader: ClassLoader) {
         for (name in arrayOf(CHARGER_CLASS_V1, CHARGER_CLASS)) {
-            val clazz = runCatching { Class.forName(name, false, classLoader) }.getOrNull() ?: continue
+            // HIDL 接口在系统 framework jar 里，宿主 classLoader 常常看不到，
+            // 依次尝试：宿主 CL → 系统 CL → 线程上下文 CL
+            val clazz = runCatching { Class.forName(name, false, classLoader) }.getOrNull()
+                ?: runCatching { Class.forName(name) }.getOrNull()
+                ?: runCatching {
+                    Class.forName(name, false, Thread.currentThread().contextClassLoader)
+                }.getOrNull()
+                ?: continue
             val service = runCatching {
-                val getService = clazz.getMethod("getService")
-                getService.invoke(null)
-            }.getOrNull()
-            if (service != null) {
-                chargerService = service
-                queryMethodCache = clazz.methods.firstOrNull {
-                    it.name == "queryChargeInfo" && it.parameterTypes.isEmpty()
-                }
-                return
+                clazz.getMethod("getService").invoke(null)
+            }.getOrNull() ?: continue
+            chargerService = service
+            queryMethodCache = clazz.methods.firstOrNull {
+                it.name == "queryChargeInfo" && it.parameterTypes.isEmpty()
             }
+            return
         }
     }
 
     private fun queryProperties(): Properties? {
-        val service = chargerService ?: return null
-        val m = queryMethodCache ?: return null
-        val raw = runCatching { m.invoke(service) as? String }.getOrNull() ?: return null
-        if (raw.isBlank()) return null
-        return Properties().apply { load(StringReader(raw)) }
+        // 首选 LuckyTool 的 HIDL queryChargeInfo
+        val service = chargerService
+        val m = queryMethodCache
+        if (service != null && m != null) {
+            val raw = runCatching { m.invoke(service) as? String }.getOrNull()
+            if (!raw.isNullOrBlank()) return Properties().apply { load(StringReader(raw)) }
+        }
+        // 兜底：解析 dumpsys battery（OPlus 的 Charger voltage/Battery current/PlugType/PhoneTemp）
+        return queryFromDumpsys()
     }
+
+    private fun queryFromDumpsys(): Properties? = runCatching {
+        val proc = Runtime.getRuntime().exec(arrayOf("dumpsys", "battery"))
+        val text = proc.inputStream.bufferedReader().use { it.readText() }
+        val map = mutableMapOf<String, String>()
+        text.lineSequence().forEach { line ->
+            val idx = line.indexOf(':')
+            if (idx > 0) {
+                val key = line.substring(0, idx).trim()
+                val value = line.substring(idx + 1).trim()
+                if (key.isNotEmpty() && value.isNotEmpty()) map[key] = value
+            }
+        }
+        fun f(vararg keys: String): Int = keys.firstNotNullOfOrNull { map[it] }
+            ?.substringBefore(' ')?.toIntOrNull() ?: 0
+        val status = f("status")
+        val plugged = f("PlugType")
+        Properties().apply {
+            setProperty("battery_status", status.toString())
+            setProperty("battery_capacity", f("level").toString())
+            setProperty("battery_voltage_now", (f("Charger voltage") * 1000).toString())
+            setProperty("battery_current_now", (f("Battery current") * 1000).toString())
+            setProperty("battery_temp", f("PhoneTemp").toString())
+            setProperty("chargerAcOnline", if (plugged == 1) "1" else "0")
+            setProperty("chargerUSBOnline", if (plugged == 2 || plugged == 3) "1" else "0")
+            setProperty("chargerWirelessOnline", if (plugged == 4) "1" else "0")
+            setProperty("chargerTechnology", f("ChargerTechnology").toString())
+        }
+    }.getOrNull()
 
     private fun refresh(xp: XposedInterface) {
         val ctx = context ?: return
@@ -148,7 +185,7 @@ object ChargeInfoNotificationHook {
         if (!isMtk) voltage /= 1000.0
 
         val currentMa = getInt(p, "battery_current_now", 0) / 1000
-        val watt = voltage * kotlin.math.abs(currentMa)
+        val watt = voltage * kotlin.math.abs(currentMa) / 1000.0
 
         val tech = resolveTech(
             getInt(p, "chargerTechnology", 1),

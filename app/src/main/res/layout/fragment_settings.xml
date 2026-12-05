@@ -55,49 +55,7 @@
         </com.google.android.material.card.MaterialCardView>
 
 
-        <com.google.android.material.card.MaterialCardView
-            style="@style/Widget.Card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-                <LinearLayout
-                    android:id="@+id/rowUiSettings"
-                    style="@style/DebugRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-
-                    <ImageView style="@style/DebugRowIcon" android:src="@drawable/ic_nav_settings_active" />
-                    <LinearLayout style="@style/DebugRowText">
-                        <TextView style="@style/Text.RowTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ui_settings_entry" />
-                        <TextView style="@style/Text.RowDesc" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ui_settings_entry_desc" />
-                    </LinearLayout>
-                    <ImageView style="@style/DebugRowChevron" android:src="@drawable/ic_chevron_right" />
-                </LinearLayout>
-
-                <View style="@style/DebugDivider" />
-
-                <LinearLayout
-                    android:id="@+id/rowViewLogs"
-                    style="@style/DebugRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-
-                    <ImageView style="@style/DebugRowIcon" android:src="@drawable/ic_nav_logs" />
-                    <LinearLayout style="@style/DebugRowText">
-                        <TextView style="@style/Text.RowTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/settings_view_logs" />
-                        <TextView style="@style/Text.RowDesc" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/settings_view_logs_desc" />
-                    </LinearLayout>
-                    <ImageView style="@style/DebugRowChevron" android:src="@drawable/ic_chevron_right" />
-                </LinearLayout>
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- 外观：主题颜色 / 语言 / 主题风格 -->
+        <!-- 外观：语言 / 主题风格 / 界面设置 / 查看日志 -->
         <TextView
             style="@style/Text.SectionLabel"
             android:layout_width="match_parent"
@@ -145,6 +103,38 @@
                     </LinearLayout>
                     <ImageView style="@style/DebugRowChevron" android:src="@drawable/ic_chevron_right" />
                 </LinearLayout>
+
+                <View style="@style/DebugDivider" />
+                <LinearLayout
+                    android:id="@+id/rowUiSettings"
+                    style="@style/DebugRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <ImageView style="@style/DebugRowIcon" android:src="@drawable/ic_nav_settings_active" />
+                    <LinearLayout style="@style/DebugRowText">
+                        <TextView style="@style/Text.RowTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ui_settings_entry" />
+                        <TextView style="@style/Text.RowDesc" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/ui_settings_entry_desc" />
+                    </LinearLayout>
+                    <ImageView style="@style/DebugRowChevron" android:src="@drawable/ic_chevron_right" />
+                </LinearLayout>
+
+                <View style="@style/DebugDivider" />
+
+                <LinearLayout
+                    android:id="@+id/rowViewLogs"
+                    style="@style/DebugRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <ImageView style="@style/DebugRowIcon" android:src="@drawable/ic_nav_logs" />
+                    <LinearLayout style="@style/DebugRowText">
+                        <TextView style="@style/Text.RowTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/settings_view_logs" />
+                        <TextView style="@style/Text.RowDesc" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/settings_view_logs_desc" />
+                    </LinearLayout>
+                    <ImageView style="@style/DebugRowChevron" android:src="@drawable/ic_chevron_right" />
+                </LinearLayout>
+
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

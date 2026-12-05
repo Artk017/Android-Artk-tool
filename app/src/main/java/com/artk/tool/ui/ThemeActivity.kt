@@ -24,8 +24,13 @@ open class ThemeActivity : AppCompatActivity() {
      * 与 AppCompat 的时序彻底解耦。
      */
     override fun attachBaseContext(newBase: Context) {
+        // 记录本实例创建时的深浅模式：返回前台时据此判断是否需要重建。
+        // 不能用 resources.configuration.uiMode 判断——AppCompatDelegate 会提前把
+        // 后台 Activity 的 configuration 改成目标值（视图仍是旧主题），那个检查永远为「一致」。
+        appliedColorMode = ThemePrefs.colorMode(newBase)
+
         val tag = ThemePrefs.languageTag(newBase)
-        val nightMode = when (ThemePrefs.colorMode(newBase)) {
+        val nightMode = when (appliedColorMode) {
             ThemePrefs.MODE_LIGHT -> Configuration.UI_MODE_NIGHT_NO
             ThemePrefs.MODE_DARK -> Configuration.UI_MODE_NIGHT_YES
             else -> -1
@@ -48,6 +53,9 @@ open class ThemeActivity : AppCompatActivity() {
     /** 本实例创建时使用的主题；onResume 只在此值变化时重建，避免无限 recreate 闪屏。 */
     private var appliedThemeRes: Int = 0
 
+    /** 本实例 attachBaseContext 时采用的深浅模式，用于识别「后台期间偏好被改过」。 */
+    private var appliedColorMode: Int = ThemePrefs.MODE_FOLLOW
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // 确保 locale 通过 AppCompatDelegate 生效（系统配置会覆盖 attachBaseContext）
         applyLocaleCompat(this)
@@ -64,19 +72,8 @@ open class ThemeActivity : AppCompatActivity() {
             recreate()
             return
         }
-        // 后台页面不经过 attachBaseContext 重建，深浅可能与偏好不符，回来时补一次重建
-        if (nightModeMismatch()) recreate()
-    }
-
-    /** 当前 uiMode 与用户选择的深浅是否不一致（跟随系统时永远一致） */
-    private fun nightModeMismatch(): Boolean {
-        val expected = when (ThemePrefs.colorMode(this)) {
-            ThemePrefs.MODE_DARK -> Configuration.UI_MODE_NIGHT_YES
-            ThemePrefs.MODE_LIGHT -> Configuration.UI_MODE_NIGHT_NO
-            else -> return false
-        }
-        val current = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        return current != expected
+        // 深浅变了但本实例还是用旧模式创建的（后台页面不会自己刷新），重建一次
+        if (appliedColorMode != ThemePrefs.colorMode(this)) recreate()
     }
 
     companion object {

@@ -13,7 +13,7 @@ import com.artk.tool.R
 import com.artk.tool.core.Feature
 import com.artk.tool.core.FeatureCatalog
 import com.artk.tool.core.Feasibility
-import com.artk.tool.core.RootChecker
+import com.artk.tool.core.RunGate
 import com.artk.tool.core.ModulePrefs
 import com.artk.tool.core.ScopeProcess
 import com.artk.tool.core.Section
@@ -76,9 +76,7 @@ class CategoryActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.tvCategoryFooter).text = base + extra
     }
 
-    private fun isRootGranted(): Boolean =
-        RootChecker.detectEnvironment(this) != RootChecker.Env.NONE &&
-            ModulePrefs.isRootVerified(this)
+    private fun isRootGranted(): Boolean = RunGate.isReady(this)
 
     private fun showRootRequiredDialog() {
         MaterialAlertDialogBuilder(this)

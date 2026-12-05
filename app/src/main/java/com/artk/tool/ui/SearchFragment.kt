@@ -13,7 +13,7 @@ import com.artk.tool.R
 import com.artk.tool.core.Feature
 import com.artk.tool.core.FeatureCatalog
 import com.artk.tool.core.ModulePrefs
-import com.artk.tool.core.RootChecker
+import com.artk.tool.core.RunGate
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /**
@@ -78,9 +78,7 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
         }
     }
 
-    private fun isRootGranted(): Boolean =
-        RootChecker.detectEnvironment(requireContext()) != RootChecker.Env.NONE &&
-            ModulePrefs.isRootVerified(requireContext())
+    private fun isRootGranted(): Boolean = RunGate.isReady(requireContext())
 
     private fun showRootRequiredDialog() {
         MaterialAlertDialogBuilder(requireContext())

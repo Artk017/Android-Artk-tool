@@ -46,6 +46,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
     private var rootEnv: RootChecker.Env = RootChecker.Env.NONE
     private var rootGranted = false
+    private var moduleActive = false
     private var verifying = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -69,11 +70,12 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
     override fun onResume() {
         super.onResume()
-        // 授权状态可能在本页之外被改变（例如 KernelSU 中手动授权），回来重算一次
+        // root 授权或 LSPosed 激活状态可能在本页之外变化（KernelSU 授权、LSPosed 启用模块），回来重算
         if (!verifying) {
-            val granted = computeGranted()
-            if (granted != rootGranted) {
-                rootGranted = granted
+            val granted = RootChecker.detectEnvironment(requireContext()) != RootChecker.Env.NONE &&
+                ModulePrefs.isRootVerified(requireContext())
+            val active = ModuleStatus.detect().active
+            if (granted != rootGranted || active != moduleActive) {
                 applyRootState()
             }
         }
@@ -92,16 +94,19 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
     private fun applyRootState() {
         rootGranted = computeGranted()
+        moduleActive = ModuleStatus.detect().active
+
         if (rootGranted) {
             cardRoot.visibility = View.GONE
             cardModule.visibility = View.VISIBLE
-            cardMaster.visibility = View.VISIBLE
+            // 运行条件：root 已授权 + LSPosed 已启用本模块，二者缺一不显示总开关
+            cardMaster.visibility = if (rootGranted && moduleActive) View.VISIBLE else View.GONE
             cardDevice.visibility = View.VISIBLE
             cardSupport.visibility = View.VISIBLE
             footer.visibility = View.VISIBLE
 
             bindModuleState()
-            bindMaster()
+            if (moduleActive) bindMaster()
             bindDevice()
             bindSupport()
         } else {
@@ -196,7 +201,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val frameworkLine = if (status.active) {
             "框架版本：LSPosed API ${status.bridgeVersion}"
         } else {
-            "未在 LSPosed 中启用，或作用域未勾选本应用"
+            "未在 LSPosed 中启用。请在 LSPosed 管理器启用「Artk 工具箱」，\n" +
+                "并把 com.artk.tool 一并加入作用域（否则无法自检）"
         }
         detailView.text = buildString {
             appendLine("版本：${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")

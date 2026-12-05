@@ -26,7 +26,8 @@
             android:layout_gravity="center_horizontal"
             android:paddingHorizontal="12dp"
             android:background="@drawable/bg_nav_pill"
-            android:elevation="6dp"
+            android:elevation="0dp"
+            android:outlineProvider="none"
             android:gravity="center"
             android:orientation="horizontal">
 

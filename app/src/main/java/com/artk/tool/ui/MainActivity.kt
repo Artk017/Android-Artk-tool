@@ -10,7 +10,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.artk.tool.R
 import com.artk.tool.core.ModulePrefs
-import com.artk.tool.core.RootChecker
+import com.artk.tool.core.RunGate
 
 /**
  * 主界面：底部液态玻璃胶囊导航（参数取自 LuckyTool 反编译源码）。
@@ -65,9 +65,7 @@ class MainActivity : AppCompatActivity() {
         outState.putInt(KEY_TAB, currentTab)
     }
 
-    private fun isRootGranted(): Boolean =
-        RootChecker.detectEnvironment(this) != RootChecker.Env.NONE &&
-            ModulePrefs.isRootVerified(this)
+    private fun isRootGranted(): Boolean = RunGate.isRootGranted(this)
 
     private fun isTabAvailable(tabId: Int): Boolean {
         val tab = tabs.firstOrNull { it.containerId == tabId } ?: return false

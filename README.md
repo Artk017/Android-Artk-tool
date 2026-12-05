@@ -3,9 +3,8 @@
 面向 **ColorOS / OPlus（OPPO / OnePlus / Realme）** 的 LSPosed 模块。
 核验环境：OnePlus PJZ110（一加 13）/ Android 17 (SDK 37) / OPlusOS V17.0.0。
 
-> 当前版本 **0.2.2**（`versionCode 4`）：底部导航按 LuckyTool 反编译源码复刻（60dp 胶囊 / CircleShape /
-> 48dp item / primary@15% 指示器），并修掉了 ripple 无 mask 导致的"巨大圆圈"。
-> 未授权 root 时界面降级为单页。**尚未挂接任何 Hook 实现**。
+> 当前版本 **0.2.3**（`versionCode 5`）：底栏去掉系统阴影（elevation=0），只保留纯白胶囊；
+> 「模块总开关」改为 **root 授权 + LSPosed 已启用** 双条件显示。仍未挂接任何 Hook 实现。
 
 ## 界面
 
@@ -30,8 +29,8 @@
 - 分类行 = 彩色圆角方形图标（彩色底 + 白色字形）+ 标题 + 功能摘要 + 箭头
 - 开关使用 Material 3 `MaterialSwitch`，开启态为强调色 `#2B7DE9`
 - 底部导航参数直接取自 LuckyTool 反编译源码（`LiquidGlassBottomBarKt`）：
-  高度 **60dp**、`CircleShape`（等价圆角 30dp）、每项 **48×48dp**、选中指示器 `primary@15%` 圆形、
-  阴影 `blur 10 / alpha 0.1~0.2`；胶囊宽度随条目数自适应并居中
+  高度 **60dp**、`CircleShape`（等价圆角 30dp）、每项 **48×48dp**、选中指示器 `primary@15%` 圆形；
+  胶囊宽度随条目数自适应并居中。**不加系统 elevation 阴影**（系统阴影偏灰偏硬，观感与参考差距大）
 - 图标双态：**选中=实心+蓝色，未选中=线框+灰色**
 
 ## Root 权限（重要）
@@ -44,7 +43,8 @@
 | 授权 | 仅当用户点「检测 root 授权（会请求 su）」并在确认弹窗点「立即检测」时，才发起一次 `su -c id`，由 KernelSU / Magisk 弹框，**是否给由你决定** |
 | 未授权 | **界面降级**：底栏只留「首页/设置」，首页只显示 Root 权限卡片（设备信息、模块状态、总开关、支持开发全部隐藏） |
 | 未授权 | 若从其它入口进入功能页，所有开关禁用并提示 |
-| 已授权 | Root 卡片隐藏，设备信息 / 模块状态 / 总开关恢复显示，底栏补齐「功能/搜索」；`root_verified` 记入 SharedPreferences |
+| 已授权 | Root 卡片隐藏，设备信息 / 模块状态恢复，底栏补齐「功能/搜索」；`root_verified` 记入 SharedPreferences |
+| 总开关 | 仅当 **root 已授权 + LSPosed 已启用本模块** 同时满足才显示；缺 LSPosed 激活时该卡片整块隐藏，功能开关也一并禁用 |
 | 卸载 root | 下次进页面探测不到 su 时自动作废历史授权记录 |
 
 > 应用不会在启动、切页、点开关时自行提权；`su` 只由上面那一次显式点击发起。

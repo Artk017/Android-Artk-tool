@@ -5,7 +5,7 @@
     android:background="@drawable/bg_page_glass"
     android:clipToPadding="false"
     android:fillViewport="true"
-    android:paddingBottom="96dp"
+    android:paddingBottom="0dp"
     android:scrollbars="none">
 
     <LinearLayout

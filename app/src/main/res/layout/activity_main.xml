@@ -6,10 +6,12 @@
     android:background="@drawable/bg_page_glass"
     android:fitsSystemWindows="true">
 
+    <!-- Fragment 容器预留底栏高度，任何滚动位置内容都不会被悬浮胶囊遮挡 -->
     <FrameLayout
         android:id="@+id/container"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent"
+        android:paddingBottom="92dp" />
 
     <!-- 右上角重启按钮：与分类页电源按钮同一套圆形样式 -->
     <ImageView

@@ -63,17 +63,8 @@ object FeatureCatalog {
             title = "锁屏 · 充电",
             iconRes = R.drawable.ic_cat_charge,
             colorRes = R.color.cat_charge,
-            subtitle = "SystemUI · 3 项",
+            subtitle = "SystemUI · 2 项",
             features = listOf(
-                Feature(
-                    id = "charge_show_technology",
-                    title = "充电组件显示实际充电技术",
-                    summary = "锁屏充电动画上显示真实充电技术名称",
-                    hookPoint = "FrameChargeLevelAndLogoView.updateChargeAnim(OplusChargeInfo)",
-                    scope = SYSTEM_UI,
-                    feasibility = READY,
-                    verified = true
-                ),
                 Feature(
                     id = "charge_force_wattage",
                     title = "充电组件强制显示瓦数",

@@ -12,21 +12,19 @@ import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 
 /**
- * 锁屏充电组件：显示真实充电技术 + 强制显示瓦数。
+ * 锁屏充电组件：强制显示瓦数。
  *
  * V17 参考结论（_ref/V17-可行性确认.md）：
  *  - 主目标 `com.oplus.charge.view.FrameChargeLevelAndLogoView`（高刷帧充电，字段未变）；
  *  - 兼容目标 `com.oplus.charge.view.ChargeLevelAndLogoView`（普通屏，V17 部分字段改名）；
  *  - 两者都有 `updateChargeAnim(OplusChargeInfo)V`，唯一参数即数据载体；
  *  - textLogo / chargeWattageLayout 只在 Frame 版本存在，普通屏退化为 chargeWattage；
- *  - `updateChargeTechImage` 在 V17 已移除，故「替换绘制样式」不实现。
  *
  * Hook 时机：updateChargeAnim 之后读取 this 上的 TextView，写入文本并确保可见。
  * 开关从 RemotePreferences 现读，改开关无需重启 SystemUI。
  */
 object ChargingComponentHook {
 
-    const val FEATURE_TECH = "charge_show_technology"
     const val FEATURE_WATTAGE = "charge_force_wattage"
 
     private const val TAG = "ArtkTool"
@@ -35,10 +33,6 @@ object ChargingComponentHook {
         "com.oplus.charge.view.FrameChargeLevelAndLogoView",
         "com.oplus.charge.view.ChargeLevelAndLogoView"
     )
-
-    // 技术文本缓存：协议码未取到时沿用上次值，避免闪烁
-    @Volatile
-    private var lastTechText: String? = null
 
     @Volatile
     private var lastWattage: Int = -1
@@ -64,11 +58,10 @@ object ChargingComponentHook {
                 xp.hook(target).setExceptionMode(ExceptionMode.PROTECTIVE).intercept { chain ->
                     val owner = chain.thisObject
                     val chargeInfo = chain.args.getOrNull(0)
-                    val showTech = ModulePrefs.isEnabled(prefs, FEATURE_TECH)
                     val showWattage = ModulePrefs.isEnabled(prefs, FEATURE_WATTAGE)
-                    if (owner != null && (showTech || showWattage) && chargeInfo != null) {
+                    if (owner != null && showWattage && chargeInfo != null) {
                         runCatching {
-                            applyCharging(owner, chargeInfo, showTech, showWattage)
+                            applyCharging(owner, chargeInfo, showWattage)
                         }.onFailure { e ->
                             xp.log(Log.WARN, TAG, "充电 hook 失败: ${e.message}")
                         }
@@ -91,26 +84,7 @@ object ChargingComponentHook {
     }
 
     /** 在 updateChargeAnim 之后改视图：文本 + 可见性。 */
-    private fun applyCharging(owner: Any, chargeInfo: Any, showTech: Boolean, showWattage: Boolean) {
-        if (showTech) {
-            val tech = resolveTechText(chargeInfo)
-            if (tech != null) {
-                lastTechText = tech
-                findField(owner.javaClass, "textLogo", "TextView")?.let { field ->
-                    val view = field.get(owner) as? TextView
-                    view?.text = tech
-                    view?.visibility = View.VISIBLE
-                }
-            } else {
-                // 数据未取到时沿用缓存，避免闪烁成空
-                lastTechText?.let { cached ->
-                    findField(owner.javaClass, "textLogo", "TextView")?.let { field ->
-                        (field.get(owner) as? TextView)?.text = cached
-                    }
-                }
-            }
-        }
-
+    private fun applyCharging(owner: Any, chargeInfo: Any, showWattage: Boolean) {
         if (showWattage) {
             val watt = resolveWattage(chargeInfo)
             if (watt > 0) lastWattage = watt
@@ -130,26 +104,6 @@ object ChargingComponentHook {
                     view?.visibility = View.VISIBLE
                 }
             }
-        }
-    }
-
-    /**
-     * 真实协议：优先 OplusChargeInfo.chargerTechnology 粗分类；
-     * V17 的 ChargeUtil.queryChargeInfo 已移除，细化（PD/QC/PPS/UFCS）不可用时退化到粗分类。
-     */
-    private fun resolveTechText(info: Any): String? {
-        val tech = callInt(info, "getChargerTechnology") ?: return null
-        val wireless = runCatching {
-            val m = findMethod(info.javaClass, "isWirelessCharge") ?: return@runCatching null
-            m.isAccessible = true
-            m.invoke(info) as? Boolean
-        }.getOrNull() ?: false
-
-        return when (tech) {
-            1 -> "Normal"
-            2 -> if (wireless) "AirVOOC" else "VOOC"
-            3 -> if (wireless) "AirVOOC" else "SUPERVOOC"
-            else -> "Normal"
         }
     }
 

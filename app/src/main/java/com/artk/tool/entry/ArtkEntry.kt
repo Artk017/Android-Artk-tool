@@ -57,8 +57,7 @@ class ArtkEntry : XposedModule() {
                     ScrollToTopModeHook.apply(this, param.defaultClassLoader, prefs)
                 RemoveUsbConnectDialogHook.FEATURE_ID ->
                     RemoveUsbConnectDialogHook.apply(this, param.defaultClassLoader, prefs)
-                ChargingComponentHook.FEATURE_TECH, ChargingComponentHook.FEATURE_WATTAGE ->
-                    // 两个开关共用同一 Hook，只注册一次
+                ChargingComponentHook.FEATURE_WATTAGE ->
                     if (!chargingHookApplied) {
                         chargingHookApplied = true
                         ChargingComponentHook.apply(this, param.defaultClassLoader, prefs)

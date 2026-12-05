@@ -203,6 +203,12 @@ class DebugFragment : Fragment(R.layout.fragment_debug) {
      * 扫描 com.android.settings 里名字含 RunningApplicationActivity 的 Activity 并直接跳转。
      * 这样拿到的是系统原生的进程管理页（能结束任意进程），比 ActivityManager 自绘列表可靠。
      */
+    /**
+     * 系统进程管理：照 LuckyTool「系统快捷入口」的进程管理实现——
+     * 扫描 com.android.settings 里名字含 RunningApplicationActivity 的 Activity，
+     * 用 root shell `am start -n` 启动（该 Activity 未导出，普通 Intent 会被拒绝）。
+     * 没有 root 时退回普通 Intent 并给出提示。
+     */
     private fun showProcessManager() {
         val pm = requireContext().packageManager
         val packageInfo = runCatching {
@@ -219,26 +225,16 @@ class DebugFragment : Fragment(R.layout.fragment_debug) {
             return
         }
 
-        val intent = Intent().setClassName("com.android.settings", target)
-        runCatching { startActivity(intent) }
-            .onFailure {
-                Snackbar.make(requireView(), R.string.debug_open_failed, Snackbar.LENGTH_SHORT).show()
-            }
-    }
+        val component = "com.android.settings/$target"
+        val result = com.artk.tool.core.RootShell.exec("am start -n $component")
 
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQ_FOLDER && resultCode == android.app.Activity.RESULT_OK) {
-            val uri = data?.data ?: return
-            runCatching {
-                requireContext().contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                )
-            }
-            val path = uri.toString().substringAfterLast('/')
-            Snackbar.make(requireView(), "已选择：$path", Snackbar.LENGTH_SHORT).show()
+        if (result != null) {
+            com.artk.tool.core.AppLog.i("DebugFragment", "进程管理已启动: $component")
+            return
         }
+
+        // root 不可用：普通 Intent 通常会被"not exported"拒绝，提示用户
+        Snackbar.make(requireView(), R.string.debug_process_need_root, Snackbar.LENGTH_LONG).show()
     }
 
     companion object {

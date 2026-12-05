@@ -153,4 +153,5 @@
     <string name="language">语言</string>
     <string name="debug_open_with_picker">系统文件选择器</string>
     <string name="debug_open_with_manager">用文件管理器打开</string>
+    <string name="debug_process_need_root">进程管理页需要 root 权限启动，请先授予 root</string>
 </resources>

@@ -137,4 +137,5 @@
     <string name="language">Language</string>
     <string name="debug_open_with_picker">系统文件选择器</string>
     <string name="debug_open_with_manager">用文件管理器打开</string>
+    <string name="debug_process_need_root">Process manager requires root. Grant root access first.</string>
 </resources>

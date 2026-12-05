@@ -137,4 +137,5 @@
     <string name="language">語言</string>
     <string name="debug_open_with_picker">系统文件选择器</string>
     <string name="debug_open_with_manager">用文件管理器打开</string>
+    <string name="debug_process_need_root">進程管理頁需要 root 權限啟動，請先授予 root</string>
 </resources>

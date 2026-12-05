@@ -46,23 +46,33 @@
             app:cornerRadius="14dp" />
     </LinearLayout>
 
+    <!-- 分类过滤：全部 / 错误 / 警告 / 各日志来源 -->
     <HorizontalScrollView
+        android:id="@+id/chipScroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:overScrollMode="never"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/chipContainer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingVertical="4dp" />
+    </HorizontalScrollView>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/recyclerLog"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="8dp"
         android:layout_weight="1"
-        android:overScrollMode="never">
-
-        <TextView
-            android:id="@+id/tvLog"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:background="@color/card"
-            android:padding="16dp"
-            android:textColor="@color/text_primary"
-            android:textIsSelectable="true"
-            android:textSize="12sp"
-            android:typeface="monospace" />
-    </HorizontalScrollView>
+        android:background="@color/card"
+        android:clipToPadding="false"
+        android:overScrollMode="never"
+        android:paddingVertical="6dp"
+        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
 
 </LinearLayout>

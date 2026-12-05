@@ -173,16 +173,33 @@ LSPosed 管理器 → 启用模块 → 勾选作用域（`system`、`com.android
 ## 开关存储
 
 - 文件：`/data/data/com.artk.tool/shared_prefs/artk_module_prefs.xml`
-- 键名：`master_enabled`、`feature_<功能 id>`
+- 键名：`master_enabled`、`feature_<功能 id>`；多选模式功能存字符串下标（0=默认/1=禁用/2=移除白名单限制）
 - Hook 侧通过 `XSharedPreferences("com.artk.tool", "artk_module_prefs")` 读取，只读不写
+- 本机（Android 17 / ColorOS / KernelSU）实测 legacy XSharedPreferences 在宿主里 `canRead=false`，
+  必须保留 manifest 的 `xposedsharedprefs=true`（New XSharedPreferences）由 LSPosed 重定向偏好文件。
+  代价是 LSPosed 2.2+ 模块页会显示「使用了已废弃且即将移除的功能」——判定条件就是
+  **legacy 模块声明 nsp + 偏好 xml others 可读**。实测把 xml 改成 600 或删掉 nsp 声明，
+  宿主都会读不到开关值、Hook 全部失效，所以暂时保留该警告；彻底消除需迁移 libxposed API 102
+  （legacy 与 modern 不可混用，属于独立的架构升级）。
+
+## 已实现的 Hook
+
+| 功能 | 宿主 | Hook 点 | 生效 |
+|---|---|---|---|
+| 未连接蓝牙时隐藏图标 | SystemUI | `OplusPhoneStatusBarPolicyExImpl.updateBluetooth$1()` before | 开关即时 |
+| 禁用高音量警告通知 | SystemUI | `OplusPowerUI.start()` after → 注销 `mVolumeReceiver` | 需重启 SystemUI |
+| 点击状态栏返回顶部模式 | system_server | `OplusScrollToTopRusHelper.isInWhiteList()` before 改返回值 | 需重启系统 |
+
+模式选择对话框照 LuckyTool：单选列表、点选即生效并关闭，选项为「默认 / 禁用 / 移除白名单限制」，
+摘要按 `当前模式: X / 需要重启系统` 显示。
 
 ## 路线图
 
 - [x] 21 项功能开关 UI + 持久化
 - [x] 双源更新检查
 - [x] 界面视觉重做（对齐 LuckyTool）
-- [ ] SystemUI 组（1/2/4/6/7/9）Hook 实现
-- [ ] system_server 组（3/8）实现
+- [ ] SystemUI 组（4/6/7/9）Hook 实现
+- [ ] system_server 组（8）实现
 - [ ] 安装器组（10–13）实现
 - [ ] 商店组（16–19）实现
 - [ ] 设置 / 浏览器 / 桌面组（14/15/20/21）

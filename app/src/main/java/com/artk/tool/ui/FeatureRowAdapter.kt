@@ -9,7 +9,6 @@ import com.artk.tool.R
 import com.artk.tool.core.Feasibility
 import com.artk.tool.core.Feature
 import com.artk.tool.core.ModulePrefs
-import com.artk.tool.core.ScopeProcess
 import com.google.android.material.materialswitch.MaterialSwitch
 
 /**
@@ -78,24 +77,17 @@ class FeatureRowAdapter(
             val context = itemView.context
             title.text = feature.title
 
-            val meta = buildString {
-                append(feature.scope.label)
-                append(" · ")
-                append(feature.feasibility.label)
-                if (feature.scope == ScopeProcess.SYSTEM_SERVER) append(" · 需重启系统")
-                if (!feature.verified) append(" · 未核验")
-            }
-
             val feasible = feature.feasibility != Feasibility.NOT_APPLICABLE
             val enabled = feasible && rootGranted
 
             val isMode = feature.isModeFeature
             if (isMode) {
-                // 多选模式功能：隐藏开关，显示当前值，点击弹单选
+                // 多选模式功能：隐藏开关，摘要按 LuckyTool 口径显示「当前模式: X / 需要重启系统」
                 switch.visibility = View.GONE
                 val mode = ModulePrefs.getMode(context, feature.id, "0").toIntOrNull() ?: 0
                 val current = feature.modeOptions.getOrNull(mode) ?: feature.modeOptions.firstOrNull().orEmpty()
-                desc.text = "${feature.summary}\n$meta · 当前：$current"
+                desc.text = "${feature.summary}\n${context.getString(R.string.mode_current)}: $current\n" +
+                    context.getString(R.string.mode_needs_reboot)
             } else {
                 switch.visibility = View.VISIBLE
                 switch.setOnCheckedChangeListener(null)
@@ -103,7 +95,7 @@ class FeatureRowAdapter(
                 switch.isEnabled = enabled
                 switch.alpha = if (enabled) 1f else 0.4f
                 switch.setOnCheckedChangeListener { _, checked -> onToggle(feature, checked) }
-                desc.text = "${feature.summary}\n$meta"
+                desc.text = feature.summary
             }
 
             container.alpha = if (enabled) 1f else 0.55f

@@ -1,6 +1,7 @@
 package com.artk.tool.ui
 
 import android.os.Bundle
+import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -37,14 +38,14 @@ class CategoryActivity : AppCompatActivity() {
             }
 
         findViewById<TextView>(R.id.tvCategoryTitle).text = section.title
-        findViewById<TextView>(R.id.tvCategorySummary).text =
-            section.features.joinToString(" · ") { it.title }
+        // 顶栏摘要与页脚统计小字按用户要求去除
+        findViewById<TextView>(R.id.tvCategorySummary).visibility = View.GONE
+        findViewById<TextView>(R.id.tvCategoryFooter).visibility = View.GONE
 
         adapter = FeatureRowAdapter(
             rootGranted = isRootGranted(),
             onToggle = { feature, checked ->
                 ModulePrefs.setEnabled(this, feature.id, checked)
-                updateFooter()
             },
             onSelectMode = { feature ->
                 ModeDialog.show(this, feature) { value ->
@@ -64,19 +65,6 @@ class CategoryActivity : AppCompatActivity() {
 
         findViewById<ImageView>(R.id.btnBack).setOnClickListener { finish() }
         findViewById<ImageView>(R.id.btnPower).setOnClickListener { showRestartDialog() }
-
-        updateFooter()
-    }
-
-    private fun updateFooter() {
-        val ready = section.features.count { it.feasibility == Feasibility.READY }
-        val probe = section.features.count { it.feasibility == Feasibility.NEEDS_PROBE }
-        val verified = section.features.count { it.verified }
-        val needsRestart = section.features.any { it.scope == ScopeProcess.SYSTEM_SERVER }
-
-        val base = getString(R.string.category_footer_fmt, ready, probe, verified)
-        val extra = if (needsRestart) "\n" + getString(R.string.category_needs_restart) else ""
-        findViewById<TextView>(R.id.tvCategoryFooter).text = base + extra
     }
 
     private fun isRootGranted(): Boolean = RunGate.isReady(this)

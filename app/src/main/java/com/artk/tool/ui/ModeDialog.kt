@@ -7,8 +7,14 @@ import com.artk.tool.core.ModulePrefs
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /**
- * 多选模式功能（feature.isModeFeature）的单选对话框。
- * 选中后回传字符串下标（"0"/"1"/"2"...），与 [Feature.modeOptions] 一一对应。
+ * 多选模式功能（feature.isModeFeature）的单选对话框，交互照 LuckyTool 的
+ * PrefPageBuilder.list / ChoiceDialogFrame：
+ *  - 标题即功能名；
+ *  - 单选列表逐项展示 [Feature.modeOptions]；
+ *  - 点选任意项立即写入并关闭对话框（无二次确认、无「确定」按钮）；
+ *  - 保留「关闭」用于取消（保持当前值不变）。
+ *
+ * 选中值以下标字符串（"0"/"1"/"2"）回传，与 Hook 侧分派一一对应。
  */
 object ModeDialog {
 
@@ -17,10 +23,11 @@ object ModeDialog {
         val options = feature.modeOptions.toTypedArray()
         MaterialAlertDialogBuilder(context)
             .setTitle(feature.title)
-            .setSingleChoiceItems(options, current) { _, which ->
+            .setSingleChoiceItems(options, current) { dialog, which ->
                 onSelected(which.toString())
+                dialog.dismiss()
             }
-            .setPositiveButton(R.string.action_close, null)
+            .setNegativeButton(R.string.action_close, null)
             .show()
     }
 }

@@ -10,9 +10,8 @@ import java.util.concurrent.TimeUnit
  */
 object RootShell {
 
-    /** 执行命令并返回 stdout；失败或超时返回 null。 */
+    /** 执行命令并返回 stdout；失败或超时返回 null。只记录失败，成功不打日志。 */
     fun exec(command: String, timeoutSeconds: Long = 6): String? {
-        AppLog.d("RootShell", "exec: su -c $command")
         return try {
             val process = ProcessBuilder("su", "-c", command)
                 .redirectErrorStream(true)
@@ -25,12 +24,10 @@ object RootShell {
                 return null
             }
             val code = process.exitValue()
-            val preview = output.take(200).replace('\n', ' ')
             if (code == 0) {
-                AppLog.d("RootShell", "exec 成功($code): $preview")
                 output
             } else {
-                AppLog.e("RootShell", "exec 失败(code=$code): $preview")
+                AppLog.e("RootShell", "exec 失败(code=$code): ${output.take(200).replace('\n', ' ')}")
                 null
             }
         } catch (t: Throwable) {
@@ -42,9 +39,9 @@ object RootShell {
     /**
      * 把 root 侧的文件以二进制方式复制到应用私有目录。
      * 走 `cat` + stdout，落盘文件属主是应用自己，后续 SQLite 只读打开不会踩权限。
+     * 只记录失败，成功不打日志。
      */
     fun copyToPrivate(remotePath: String, target: File, timeoutSeconds: Long = 12): Boolean {
-        AppLog.d("RootShell", "copyToPrivate: $remotePath -> ${target.name}")
         return try {
             if (target.exists() && !target.delete()) {
                 AppLog.w("RootShell", "删除旧副本失败: ${target.name}")
@@ -85,7 +82,6 @@ object RootShell {
             val size = target.length()
             val errText = stderr.toString().trim().take(200)
             if (code == 0 && size > 0) {
-                AppLog.d("RootShell", "copy 成功: ${target.name} ($size bytes)")
                 true
             } else {
                 AppLog.e(

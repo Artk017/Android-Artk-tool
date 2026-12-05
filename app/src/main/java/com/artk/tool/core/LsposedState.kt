@@ -70,7 +70,6 @@ object LsposedState {
     }
 
     private fun read(context: Context): State {
-        AppLog.i("LsposedState", "开始检测 LSPosed 配置")
         val probe = RootShell.exec("ls -l $CONFIG_DB")
             ?: return State(detected = false, reason = "读取 LSPosed 配置需要 root 权限")
 

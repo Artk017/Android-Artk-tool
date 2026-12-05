@@ -146,7 +146,6 @@ object ModulePrefs {
             if (!tmp.renameTo(target)) throw IllegalStateException("rename 失败: $tmp → $target")
         }
         target.setReadable(true, false)
-        AppLog.d("ModulePrefs", "偏好已镜像: ${target.absolutePath} (${snapshot.size} 项)")
     }
 
     private fun xmlEscape(s: String): String = s

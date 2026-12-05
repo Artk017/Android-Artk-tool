@@ -36,6 +36,11 @@ object AppLog {
     private fun add(level: String, tag: String, message: String) {
         val entry = Entry(timeFormat.format(Date()), level, tag, message)
         synchronized(entries) {
+            // 连续去重：同级别/来源/内容的日志只记一条（防止轮询类消息刷屏）
+            if (entries.isNotEmpty()) {
+                val last = entries[entries.size - 1]
+                if (last.level == level && last.tag == tag && last.message == message) return
+            }
             entries.add(entry)
             while (entries.size > MAX_ENTRIES) entries.removeAt(0)
         }

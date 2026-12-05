@@ -67,18 +67,13 @@ class FeaturesFragment : Fragment(R.layout.fragment_features) {
             private val divider: View = view.findViewById(R.id.dividerCategory)
 
             fun bind(section: Section, isLast: Boolean) {
-                val context = itemView.context
-                // 图标自带配色（彩色圆角方块 + 白色字形），不要整体染色
+                // 分类行只留图标 + 标题 + 箭头，功能名摘要小字按用户要求去除
                 icon.setImageResource(section.iconRes)
                 title.text = section.title
-                desc.text = buildSummary(section)
+                desc.visibility = View.GONE
                 divider.visibility = if (isLast) View.GONE else View.VISIBLE
                 itemView.setOnClickListener { onClick(section) }
             }
-
-            /** 与 LuckyTool 一致：只列该分类包含的功能名，计数放到页脚 */
-            private fun buildSummary(section: Section): String =
-                section.features.joinToString(" · ") { it.title }
         }
     }
 }

@@ -66,32 +66,45 @@ object ScopeRestart {
         return true
     }
 
-    /** 弹出作用域选择（顶栏快捷按钮），含「一键重启全部」 */
-    fun showPicker(
+    /** 当前待重启的作用域（按枚举顺序，天然去重）。 */
+    fun pendingScopes(): List<ScopeProcess> {
+        val pending = ModulePrefs.getPendingRestart()
+        return ScopeProcess.entries.filter { it.prefKey in pending }
+    }
+
+    /** 顶栏按钮是否该出现——只在有作用域确实需要重启时才显示。 */
+    fun hasPending(): Boolean = ModulePrefs.getPendingRestart().isNotEmpty()
+
+    /**
+     * 顶栏重启入口：只列出**确实需要重启**的作用域，不需要的不出现、也不会被重启。
+     *
+     * 底部「重启」= 一次性重启全部待重启作用域；点列表里某一项 = 只重启那一个。
+     */
+    fun showPending(
         context: Context,
-        scopes: List<ScopeProcess>,
         anchor: android.view.View,
         onDone: () -> Unit = {}
     ) {
-        val pendingCount = ModulePrefs.getPendingRestart().size
-        if (scopes.isEmpty() && pendingCount == 0) {
-            Toast.makeText(context, R.string.scope_restart_none, Toast.LENGTH_SHORT).show()
+        val pending = pendingScopes()
+        if (pending.isEmpty()) {
+            Toast.makeText(context, R.string.scope_restart_none_pending, Toast.LENGTH_SHORT).show()
             return
         }
-        val unique = scopes.distinct()
-        val labels = mutableListOf<String>()
-        if (pendingCount > 0) labels += context.getString(R.string.scope_restart_all, pendingCount)
-        labels += unique.map { it.label }
-
-        ArtkDialog.showItems(context, context.getString(R.string.scope_restart_title),
-            labels.toTypedArray()) { which ->
-            val ok = if (pendingCount > 0 && which == 0) {
-                restartAllPending(context, anchor, onDone)
-            } else {
-                val idx = if (pendingCount > 0) which - 1 else which
-                restart(context, unique[idx], anchor, onDone)
+        ArtkDialog.showItemsWithAction(
+            context = context,
+            title = context.getString(R.string.scope_restart_title),
+            items = pending.map { it.label }.toTypedArray(),
+            actionLabel = context.getString(R.string.scope_restart_now),
+            onAction = {
+                if (!restartAllPending(context, anchor, onDone)) {
+                    Toast.makeText(context, R.string.root_required_title, Toast.LENGTH_SHORT).show()
+                }
+            },
+            onPick = { index ->
+                if (!restart(context, pending[index], anchor, onDone)) {
+                    Toast.makeText(context, R.string.root_required_title, Toast.LENGTH_SHORT).show()
+                }
             }
-            if (!ok) Toast.makeText(context, R.string.root_required_title, Toast.LENGTH_SHORT).show()
-        }
+        )
     }
 }

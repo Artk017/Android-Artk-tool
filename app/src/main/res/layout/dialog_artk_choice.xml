@@ -23,17 +23,38 @@
         android:layout_height="wrap_content"
         android:orientation="vertical" />
 
-    <TextView
-        android:id="@+id/btnDialogClose"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:id="@+id/dialogActions"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="end"
         android:layout_marginTop="10dp"
-        android:background="@drawable/bg_dialog_close"
-        android:paddingHorizontal="15dp"
-        android:paddingVertical="6dp"
-        android:text="@string/action_close"
-        android:textColor="?attr/artkAccent"
-        android:textSize="13sp"
-        android:textStyle="bold" />
+        android:gravity="end"
+        android:orientation="horizontal">
+
+        <!-- 主操作（如「重启」）：默认隐藏，由调用方按需点亮 -->
+        <TextView
+            android:id="@+id/btnDialogAction"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_pill_soft"
+            android:paddingHorizontal="15dp"
+            android:paddingVertical="6dp"
+            android:textColor="?attr/artkAccent"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/btnDialogClose"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_dialog_close"
+            android:paddingHorizontal="15dp"
+            android:paddingVertical="6dp"
+            android:text="@string/action_close"
+            android:textColor="?attr/artkAccent"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 </LinearLayout>

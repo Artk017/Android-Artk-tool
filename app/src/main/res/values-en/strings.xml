@@ -166,7 +166,7 @@
     <string name="scope_restart_none">No scope to restart here</string>
     <string name="scope_restart_hint">Restart the scope to apply</string>
     <string name="scope_restart_action">Restart now</string>
-    <string name="scope_restart_all">Restart all (%1$d)</string>
+    <string name="scope_restart_now">Restart</string>
     <string name="scope_restart_none_pending">No pending scopes</string>
     <string name="update_latest_version">Latest: %1$s</string>
     <string name="update_changelog">Changelog:</string>

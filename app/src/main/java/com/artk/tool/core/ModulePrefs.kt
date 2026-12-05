@@ -189,8 +189,21 @@ object ModulePrefs {
         prefs(context).edit().putBoolean(KEY_MASTER, enabled).apply()
     }
 
-    fun isEnabled(context: Context, id: String): Boolean =
-        isMasterEnabled(context) && prefs(context).getBoolean(KEY_PREFIX + id, false)
+    /**
+     * 功能开关是否开启。
+     * 多选模式功能存的是字符串，误用本方法会抛类转换异常，因此统一兜住并记日志，
+     * 与 [getMode] 的脏数据清理策略保持一致。
+     */
+    fun isEnabled(context: Context, id: String): Boolean {
+        if (!isMasterEnabled(context)) return false
+        val key = KEY_PREFIX + id
+        return try {
+            prefs(context).getBoolean(key, false)
+        } catch (e: ClassCastException) {
+            AppLog.w("ModulePrefs", "键 $key 不是布尔（多为多选模式功能），按未启用处理")
+            false
+        }
+    }
 
     fun setEnabled(context: Context, id: String, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_PREFIX + id, enabled).apply()

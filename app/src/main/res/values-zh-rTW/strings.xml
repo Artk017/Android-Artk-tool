@@ -166,7 +166,7 @@
     <string name="scope_restart_none">本頁沒有需要重啟的作用域</string>
     <string name="scope_restart_hint">該變動需重啟作用域後生效</string>
     <string name="scope_restart_action">立即重啟</string>
-    <string name="scope_restart_all">一鍵重啟全部 (%1$d)</string>
+    <string name="scope_restart_now">重啟</string>
     <string name="scope_restart_none_pending">沒有待重啟的作用域</string>
     <string name="update_latest_version">最新版本：%1$s</string>
     <string name="update_changelog">更新日誌：</string>

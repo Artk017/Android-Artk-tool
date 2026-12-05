@@ -162,11 +162,12 @@ class FeatureRowAdapter(
         private const val TYPE_HEADER = 0
         private const val TYPE_ITEM = 1
 
-        /** 单个功能的状态快照（一次读偏好，供列表复用）。 */
+        /** 单个功能的状态快照（一次读偏好，供列表复用）。
+         *  多选模式功能存的是字符串，不能走 isEnabled 的布尔读取，否则类转换异常。 */
         fun itemOf(context: Context, feature: Feature): Row.Item = Row.Item(
             feature = feature,
-            enabled = ModulePrefs.isEnabled(context, feature.id),
-            mode = ModulePrefs.getMode(context, feature.id, "0"),
+            enabled = if (feature.isModeFeature) false else ModulePrefs.isEnabled(context, feature.id),
+            mode = if (feature.isModeFeature) ModulePrefs.getMode(context, feature.id, "0") else "0",
             pending = feature.needsRestart && ModulePrefs.isRestartPending(feature.scope.prefKey)
         )
 

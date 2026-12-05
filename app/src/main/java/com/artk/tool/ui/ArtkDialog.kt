@@ -175,6 +175,32 @@ object ArtkDialog {
         items: Array<String>,
         onPick: (Int) -> Unit
     ) {
+        showItemsInternal(context, title, items, null, null, onPick)
+    }
+
+    /**
+     * 列表弹窗 + 一个主操作按钮（如「重启」）。
+     * 主按钮排在「关闭」左侧，样式为主题色浅底胶囊；未传 actionLabel 时不显示。
+     */
+    fun showItemsWithAction(
+        context: Context,
+        title: String,
+        items: Array<String>,
+        actionLabel: String,
+        onAction: () -> Unit,
+        onPick: (Int) -> Unit = {}
+    ) {
+        showItemsInternal(context, title, items, actionLabel, onAction, onPick)
+    }
+
+    private fun showItemsInternal(
+        context: Context,
+        title: String,
+        items: Array<String>,
+        actionLabel: String?,
+        onAction: (() -> Unit)?,
+        onPick: (Int) -> Unit
+    ) {
         val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val density = context.resources.displayMetrics.density
         val pad = (10 * density).toInt()
@@ -201,10 +227,16 @@ object ArtkDialog {
                 ).apply { topMargin = if (index == 0) 0 else (4 * density).toInt() }
             )
         }
-        dialogRef = build(context, title, content)
+        dialogRef = build(context, title, content, actionLabel, onAction)
     }
 
-    private fun build(context: Context, title: String, content: View): DialogInterface {
+    private fun build(
+        context: Context,
+        title: String,
+        content: View,
+        actionLabel: String? = null,
+        onAction: (() -> Unit)? = null
+    ): DialogInterface {
         val view = View.inflate(context, R.layout.dialog_artk_choice, null)
         view.findViewById<TextView>(R.id.tvDialogTitle).text = title
         view.findViewById<LinearLayout>(R.id.optionsContainer).addView(
@@ -228,6 +260,23 @@ object ArtkDialog {
         val wanted = dm.widthPixels - (48 * dm.density).toInt()
         dialog.window?.setLayout(Math.min(wanted, maxW), android.view.WindowManager.LayoutParams.WRAP_CONTENT)
         view.findViewById<View>(R.id.btnDialogClose).setOnClickListener { dialog.dismiss() }
+
+        val actionView = view.findViewById<TextView>(R.id.btnDialogAction)
+        if (actionLabel != null && onAction != null) {
+            actionView.text = actionLabel
+            actionView.setTextColor(resolveAttr(context, R.attr.artkAccent, R.color.accent_blue))
+            actionView.background = ContextCompat.getDrawable(context, R.drawable.bg_pill_soft)
+                ?.mutate()?.apply {
+                    setTint(resolveAttr(context, R.attr.artkAccentSoft, R.color.accent_blue_soft))
+                }
+            actionView.visibility = View.VISIBLE
+            actionView.setOnClickListener {
+                onAction()
+                dialog.dismiss()
+            }
+        } else {
+            actionView.visibility = View.GONE
+        }
         return dialog
     }
 

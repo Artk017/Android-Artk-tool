@@ -64,10 +64,8 @@ class CategoryActivity : ThemeActivity() {
                 if (feature.id == ChargeInfoController.FEATURE_ID) {
                     ChargeInfoController.onToggleChanged(this, checked)
                 }
-                if (feature.needsRestart) {
-                    promptRestart(feature)
-                    refreshRows()
-                }
+                if (feature.needsRestart) promptRestart(feature)
+                refreshRows()
             },
             onSelectMode = { feature ->
                 ModeDialog.show(this, feature) { value ->
@@ -88,17 +86,23 @@ class CategoryActivity : ThemeActivity() {
 
         findViewById<ImageView>(R.id.btnBack).setOnClickListener { finish() }
         findViewById<ImageView>(R.id.btnScopeRestart).setOnClickListener {
-            ScopeRestart.showPicker(this, section.features.map { it.scope }, findViewById(R.id.recyclerRows)) {
-                refreshRows()
-            }
+            ScopeRestart.showPending(this, findViewById(R.id.recyclerRows)) { refreshRows() }
         }
         findViewById<ImageView>(R.id.btnPower).setOnClickListener { showRestartDialog() }
+        updateRestartButton()
     }
 
     /** 偏好 / 待重启状态变化后重建快照（列表不再逐行读 Binder） */
     private fun refreshRows() {
         if (!::section.isInitialized || !::adapter.isInitialized) return
         adapter.submit(FeatureRowAdapter.snapshot(this, section.features))
+        updateRestartButton()
+    }
+
+    /** 顶栏重启按钮只在「确实有作用域待重启」时出现，无事可做时不占位 */
+    private fun updateRestartButton() {
+        findViewById<ImageView>(R.id.btnScopeRestart).visibility =
+            if (ScopeRestart.hasPending()) View.VISIBLE else View.GONE
     }
 
     /** 改动注入类功能后提示重启作用域，Snackbar 带「立即重启」动作 */

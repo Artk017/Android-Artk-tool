@@ -44,5 +44,7 @@ data class Feature(
 data class Section(
     val title: String,
     val subtitle: String,
-    val features: List<Feature>
+    val features: List<Feature>,
+    val iconRes: Int = 0,
+    val colorRes: Int = 0
 )

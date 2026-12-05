@@ -1,0 +1,101 @@
+package com.artk.tool.ui
+
+import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.View
+import android.widget.EditText
+import android.widget.TextView
+import androidx.fragment.app.Fragment
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.artk.tool.R
+import com.artk.tool.core.Feature
+import com.artk.tool.core.FeatureCatalog
+import com.artk.tool.core.ModulePrefs
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+
+/**
+ * 搜索页：按标题 / 说明 / 进程 / 状态过滤 21 项功能，结果按分类分组展示，可直接开关。
+ */
+class SearchFragment : Fragment(R.layout.fragment_search) {
+
+    private lateinit var adapter: FeatureRowAdapter
+    private lateinit var hintView: TextView
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        hintView = view.findViewById(R.id.tvSearchHint)
+        adapter = FeatureRowAdapter(
+            onToggle = { feature, checked ->
+                ModulePrefs.setEnabled(requireContext(), feature.id, checked)
+            },
+            onLongPress = { feature -> showDetail(feature) }
+        )
+
+        val recycler = view.findViewById<RecyclerView>(R.id.recyclerSearch)
+        recycler.layoutManager = LinearLayoutManager(requireContext())
+        recycler.adapter = adapter
+
+        val input = view.findViewById<EditText>(R.id.etSearch)
+        input.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                performSearch(s?.toString().orEmpty())
+            }
+        })
+    }
+
+    private fun performSearch(raw: String) {
+        val keyword = raw.trim()
+        if (keyword.isEmpty()) {
+            adapter.submit(emptyList())
+            hintView.visibility = View.VISIBLE
+            hintView.setText(R.string.search_empty_hint)
+            return
+        }
+
+        val rows = mutableListOf<FeatureRowAdapter.Row>()
+        FeatureCatalog.sections.forEach { section ->
+            val matched = section.features.filter { it.matches(keyword) }
+            if (matched.isNotEmpty()) {
+                rows += FeatureRowAdapter.Row.Header(section.title)
+                matched.forEach { rows += FeatureRowAdapter.Row.Item(it) }
+            }
+        }
+
+        adapter.submit(rows)
+        hintView.visibility = View.VISIBLE
+        hintView.text = if (rows.isEmpty()) {
+            getString(R.string.search_no_result)
+        } else {
+            getString(R.string.search_result_fmt, rows.count { it is FeatureRowAdapter.Row.Item })
+        }
+    }
+
+    private fun Feature.matches(keyword: String): Boolean =
+        title.contains(keyword, true) ||
+            summary.contains(keyword, true) ||
+            scope.label.contains(keyword, true) ||
+            scope.packageName.contains(keyword, true) ||
+            feasibility.label.contains(keyword, true) ||
+            hookPoint.contains(keyword, true)
+
+    private fun showDetail(feature: Feature) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(feature.title)
+            .setMessage(
+                buildString {
+                    appendLine(feature.summary)
+                    appendLine()
+                    appendLine("${getString(R.string.detail_scope)}：${feature.scope.label}（${feature.scope.packageName}）")
+                    appendLine("${getString(R.string.detail_status)}：${feature.feasibility.label}")
+                    append(getString(R.string.detail_hook) + "：" + feature.hookPoint)
+                }
+            )
+            .setPositiveButton(R.string.action_close, null)
+            .show()
+    }
+}

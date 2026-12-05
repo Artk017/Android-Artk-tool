@@ -3,8 +3,27 @@
 面向 **ColorOS / OPlus（OPPO / OnePlus / Realme）** 的 LSPosed 模块。
 核验环境：OnePlus PJZ110（一加 13）/ Android 17 (SDK 37) / OPlusOS V17.0.0。
 
-> 当前阶段：**功能开关界面（仅 UI）**。所有开关已可持久化，但尚未挂接任何 Hook 实现。
-> 版本 `0.1.0`，`versionCode 1`。
+> 当前版本 **0.2.0**（`versionCode 2`）：功能开关界面完成视觉重做，交互与 LuckyTool 对齐；
+> 开关已可持久化，但**尚未挂接任何 Hook 实现**。
+
+## 界面
+
+| 首页 | 功能 | 分类详情 |
+|---|---|---|
+| ![首页](docs/screenshots/home.png) | ![功能](docs/screenshots/features.png) | ![分类](docs/screenshots/category.png) |
+
+| 搜索 | 设置 |
+|---|---|
+| ![搜索](docs/screenshots/search.png) | ![设置](docs/screenshots/settings.png) |
+
+设计要点：
+
+- 浅灰背景 `#F3F4F6` + 白色 20dp 圆角卡片，无阴影，靠留白分层
+- 底部悬浮胶囊导航（首页 / 功能 / 搜索 / 设置），选中项蓝色高亮
+- 页面标题 30sp 加粗左对齐；行标题 17sp，说明 12.5sp 灰
+- 状态栏图标强制深色（`windowLightStatusBar=true`），浅色背景下不刺眼也不发虚
+- 分类行 = 彩色圆角方形图标（彩色底 + 白色字形）+ 标题 + 功能摘要 + 箭头
+- 开关使用 Material 3 `MaterialSwitch`，开启态为强调色 `#2B7DE9`
 
 ## 更新通道
 
@@ -13,10 +32,10 @@
 | GitHub | https://github.com/Artk017/Android-Artk-tool |
 | Gitee（国内） | https://gitee.com/artk01337/android-artk-tool |
 
-应用内「检查更新」会同时请求两个平台的 Releases 接口（只读 GET，不携带任何凭据），
+应用内「设置 → 检查更新」会同时请求两个平台的 Releases 接口（只读 GET，不携带任何凭据），
 按语义化版本比较，任一平台更新即提示。两个平台互为备份。
 
-## 功能清单（21 项）
+## 功能清单（21 项 / 8 个分类）
 
 数据来源：`_ref/00-功能清单-总索引.md` 的可行性论证结果。本仓库不含该逆向材料。
 
@@ -39,7 +58,7 @@
 | 15 | 应用详情显示首次安装时间 | 设置 | 可写 |
 | 16 | 移除商店启动页应用推荐 | 软件商店 | 可写 |
 | 17 | 移除更新下载页推荐 | 软件商店 | 待取证 |
-| 18 | 移除“我的”页面推荐 | 软件商店 | 可写 |
+| 18 | 移除「我的」页面推荐 | 软件商店 | 可写 |
 | 19 | 默认展开更新列表 | 软件商店 | 待取证 |
 | 20 | 浏览器简洁模式 | 浏览器 | 免注入 |
 | 21 | 强制启用最近任务内存显示 | 桌面 | 仅模块 |
@@ -53,21 +72,21 @@
 | JDK | 21 | AGP 9 要求 17+ |
 | compileSdk / targetSdk | 37 | 对齐核验机 Android 17 |
 | minSdk | 29 | 覆盖到 ColorOS 11 |
-| UI | Material 3 + RecyclerView | 不用 Compose，规避 AGP 9 内置 Kotlin 的插件冲突 |
+| UI | Material 3 + Fragment + RecyclerView | 不用 Compose，规避 AGP 9 内置 Kotlin 与 compose 插件冲突 |
 | Xposed API | `libs/XposedBridgeAPI-82.jar` | `compileOnly`，**不打包**，运行时由 LSPosed 提供 |
 
 ## 目录结构
 
 ```
 app/src/main/
-├── AndroidManifest.xml          # xposedmodule/xposeddescription/xposedminversion/xposedscope
+├── AndroidManifest.xml          # xposedmodule / xposeddescription / xposedminversion / xposedscope
 ├── assets/xposed_init           # 入口类名：com.artk.tool.entry.ArtkEntry
 ├── java/com/artk/tool/
-│   ├── core/                    # Feature 模型、21 项清单、开关持久化、设备信息
+│   ├── core/                    # Feature 模型、21 项清单、开关持久化、设备信息、模块状态探测
 │   ├── entry/ArtkEntry.kt       # IXposedHookLoadPackage 入口（当前只读开关 + 记日志）
-│   ├── ui/                      # MainActivity + 分组列表 Adapter
-│   └── update/UpdateChecker.kt  # GitHub / Gitee 双源版本检查
-└── res/                         # Material3 主题、布局、图标
+│   ├── ui/                      # MainActivity + 4 个页面 + 分类详情 + 行适配器
+│   └── update/                  # GitHub / Gitee 双源检查 + 对话框
+└── res/                         # Material3 主题、卡片布局、矢量图标、启动图标
 ```
 
 ## 构建
@@ -87,7 +106,12 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb push app-debug.apk /data/local/tmp/ && adb shell su -c 'pm install -r -g /data/local/tmp/app-debug.apk'
 ```
 
-在 LSPosed 管理器中启用模块 → 勾选作用域（`system` / `com.android.systemui` / `com.android.packageinstaller` / `com.android.settings` / `com.heytap.market` / `com.heytap.browser` / `com.android.launcher`）→ 重启对应进程或整机。
+LSPosed 管理器 → 启用模块 → 勾选作用域（`system`、`com.android.systemui`、`com.android.packageinstaller`、
+`com.android.settings`、`com.heytap.market`、`com.heytap.browser`、`com.android.launcher`、`com.artk.tool`）
+→ 重启对应进程或整机。
+
+> 把 `com.artk.tool` 也勾上后，首页会自动从「模块未激活」变为「模块已激活」，
+> 因为该状态是通过本进程能否加载 `XposedBridge` 真实判定的。
 
 ## 开关存储
 
@@ -99,6 +123,7 @@ adb push app-debug.apk /data/local/tmp/ && adb shell su -c 'pm install -r -g /da
 
 - [x] 21 项功能开关 UI + 持久化
 - [x] 双源更新检查
+- [x] 界面视觉重做（对齐 LuckyTool）
 - [ ] SystemUI 组（1/2/4/6/7/9）Hook 实现
 - [ ] system_server 组（3/8）实现
 - [ ] 安装器组（10–13）实现

@@ -1,0 +1,108 @@
+package com.artk.tool.ui
+
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import androidx.recyclerview.widget.RecyclerView
+import com.artk.tool.R
+import com.artk.tool.core.Feasibility
+import com.artk.tool.core.Feature
+import com.artk.tool.core.ModulePrefs
+import com.artk.tool.core.ScopeProcess
+import com.google.android.material.materialswitch.MaterialSwitch
+
+/**
+ * 开关行 / 分组标题两态列表，供分类详情页与搜索结果共用。
+ * 只负责渲染与回调，不执行任何 Hook。
+ */
+class FeatureRowAdapter(
+    private val onToggle: (Feature, Boolean) -> Unit,
+    private val onLongPress: (Feature) -> Unit
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+
+    sealed interface Row {
+        data class Header(val text: String) : Row
+        data class Item(val feature: Feature) : Row
+    }
+
+    private val rows = mutableListOf<Row>()
+
+    fun submit(newRows: List<Row>) {
+        rows.clear()
+        rows.addAll(newRows)
+        notifyDataSetChanged()
+    }
+
+    override fun getItemCount(): Int = rows.size
+
+    override fun getItemViewType(position: Int): Int = when (rows[position]) {
+        is Row.Header -> TYPE_HEADER
+        is Row.Item -> TYPE_ITEM
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val inflater = LayoutInflater.from(parent.context)
+        return if (viewType == TYPE_HEADER) {
+            HeaderHolder(inflater.inflate(R.layout.item_header, parent, false))
+        } else {
+            ItemHolder(inflater.inflate(R.layout.item_switch_row, parent, false))
+        }
+    }
+
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        when (val row = rows[position]) {
+            is Row.Header -> (holder as HeaderHolder).bind(row.text)
+            is Row.Item -> (holder as ItemHolder).bind(row.feature, position == rows.lastIndex)
+        }
+    }
+
+    private class HeaderHolder(view: View) : RecyclerView.ViewHolder(view) {
+        private val text: TextView = view.findViewById(R.id.tvHeader)
+        fun bind(value: String) {
+            text.text = value
+        }
+    }
+
+    private inner class ItemHolder(view: View) : RecyclerView.ViewHolder(view) {
+        private val title: TextView = view.findViewById(R.id.tvTitle)
+        private val desc: TextView = view.findViewById(R.id.tvDesc)
+        private val switch: MaterialSwitch = view.findViewById(R.id.switchFeature)
+        private val divider: View = view.findViewById(R.id.dividerSwitch)
+        private val container: View = view.findViewById(R.id.rowSwitch)
+
+        fun bind(feature: Feature, isLast: Boolean) {
+            val context = itemView.context
+            title.text = feature.title
+
+            val meta = buildString {
+                append(feature.scope.label)
+                append(" · ")
+                append(feature.feasibility.label)
+                if (feature.scope == ScopeProcess.SYSTEM_SERVER) append(" · 需重启系统")
+                if (!feature.verified) append(" · 未核验")
+            }
+            desc.text = "${feature.summary}\n$meta"
+
+            val enabled = feature.feasibility != Feasibility.NOT_APPLICABLE
+            switch.setOnCheckedChangeListener(null)
+            switch.isChecked = ModulePrefs.isEnabled(context, feature.id)
+            switch.isEnabled = enabled
+            switch.alpha = if (enabled) 1f else 0.4f
+            switch.setOnCheckedChangeListener { _, checked -> onToggle(feature, checked) }
+
+            container.alpha = if (enabled) 1f else 0.55f
+            container.setOnClickListener { if (enabled) switch.toggle() }
+            container.setOnLongClickListener {
+                onLongPress(feature)
+                true
+            }
+            divider.visibility = if (isLast) View.GONE else View.VISIBLE
+        }
+    }
+
+    companion object {
+        private const val TYPE_HEADER = 0
+        private const val TYPE_ITEM = 1
+    }
+}

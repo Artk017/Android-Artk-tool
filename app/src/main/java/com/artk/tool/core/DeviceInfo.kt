@@ -3,7 +3,7 @@ package com.artk.tool.core
 import android.os.Build
 
 /**
- * 本机环境快照，用于界面顶部展示与后续按版本路由 Hook 实现。
+ * 本机环境快照，用于首页展示与后续按版本路由 Hook 实现。
  *
  * 参考结论（_ref）：充电功能按 `SDK >= 34` 分支、手电筒按 `SDK >= 37` 分支，
  * 因此版本号必须在运行时读取，不能写死。
@@ -14,7 +14,9 @@ data class DeviceInfo(
     val androidRelease: String,
     val sdkInt: Int,
     val romVersion: String,
-    val abi: String
+    val buildId: String,
+    val abi: String,
+    val fingerprint: String
 ) {
 
     val sdkSupportedForCharging: Boolean get() = sdkInt >= 34
@@ -29,9 +31,11 @@ data class DeviceInfo(
             androidRelease = Build.VERSION.RELEASE ?: "?",
             sdkInt = Build.VERSION.SDK_INT,
             romVersion = readSystemProperty("ro.build.version.oplusrom")
-                ?: readSystemProperty("ro.build.display.id")
+                ?: readSystemProperty("ro.oplus.version")
                 ?: "unknown",
-            abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"
+            buildId = readSystemProperty("ro.build.display.id") ?: Build.DISPLAY ?: "unknown",
+            abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown",
+            fingerprint = Build.FINGERPRINT ?: "unknown"
         )
 
         /**

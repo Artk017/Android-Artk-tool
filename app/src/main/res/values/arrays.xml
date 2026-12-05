@@ -12,5 +12,7 @@
         <item>com.android.launcher</item>
         <item>com.oppo.launcher</item>
         <item>com.oplus.battery</item>
+        <!-- 自身也加入作用域，用于运行时判断模块是否已被注入 -->
+        <item>com.artk.tool</item>
     </string-array>
 </resources>

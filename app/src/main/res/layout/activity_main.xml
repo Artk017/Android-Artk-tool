@@ -1,79 +1,124 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/bg"
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
-    <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/toolbar"
+    <FrameLayout
+        android:id="@+id/container"
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="?attr/colorSurface"
-        app:titleTextColor="?attr/colorOnSurface" />
+        android:layout_height="0dp"
+        android:layout_weight="1" />
 
-    <com.google.android.material.card.MaterialCardView
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="12dp"
-        android:layout_marginBottom="4dp"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="0dp"
-        app:strokeWidth="1dp">
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="10dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="14dp">
-
-            <TextView
-                android:id="@+id/tvDeviceInfo"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textAppearance="?attr/textAppearanceBodySmall"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:text="@string/device_line_placeholder" />
-
-            <TextView
-                android:id="@+id/tvSummary"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:textAppearance="?attr/textAppearanceBodySmall"
-                android:textColor="?attr/colorPrimary"
-                android:text="@string/summary_placeholder" />
+            android:background="@drawable/bg_nav_pill"
+            android:elevation="8dp"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingVertical="8dp">
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:id="@+id/navHome"
+                style="@style/NavItem"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_weight="1">
+
+                <ImageView
+                    android:id="@+id/navHomeIcon"
+                    style="@style/NavIcon"
+                    android:layout_width="23dp"
+                    android:layout_height="23dp"
+                    android:layout_marginBottom="3dp"
+                    android:src="@drawable/ic_nav_home" />
 
                 <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/master_switch"
-                    android:textAppearance="?attr/textAppearanceTitleSmall" />
-
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/switchMaster"
+                    android:id="@+id/navHomeLabel"
+                    style="@style/Text.NavLabel"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
+                    android:layout_height="wrap_content"
+                    android:text="@string/nav_home" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/navFeatures"
+                style="@style/NavItem"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1">
+
+                <ImageView
+                    android:id="@+id/navFeaturesIcon"
+                    style="@style/NavIcon"
+                    android:layout_width="23dp"
+                    android:layout_height="23dp"
+                    android:layout_marginBottom="3dp"
+                    android:src="@drawable/ic_nav_grid" />
+
+                <TextView
+                    android:id="@+id/navFeaturesLabel"
+                    style="@style/Text.NavLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/nav_features" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/navSearch"
+                style="@style/NavItem"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1">
+
+                <ImageView
+                    android:id="@+id/navSearchIcon"
+                    style="@style/NavIcon"
+                    android:layout_width="23dp"
+                    android:layout_height="23dp"
+                    android:layout_marginBottom="3dp"
+                    android:src="@drawable/ic_nav_search" />
+
+                <TextView
+                    android:id="@+id/navSearchLabel"
+                    style="@style/Text.NavLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/nav_search" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/navSettings"
+                style="@style/NavItem"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1">
+
+                <ImageView
+                    android:id="@+id/navSettingsIcon"
+                    style="@style/NavIcon"
+                    android:layout_width="23dp"
+                    android:layout_height="23dp"
+                    android:layout_marginBottom="3dp"
+                    android:src="@drawable/ic_nav_settings" />
+
+                <TextView
+                    android:id="@+id/navSettingsLabel"
+                    style="@style/Text.NavLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/nav_settings" />
             </LinearLayout>
         </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/recycler"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:clipToPadding="false"
-        android:paddingBottom="16dp"
-        android:scrollbars="vertical" />
+    </FrameLayout>
 
 </LinearLayout>

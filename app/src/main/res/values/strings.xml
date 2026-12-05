@@ -3,28 +3,48 @@
     <string name="app_name">Artk 工具箱</string>
     <string name="xposed_description">ColorOS / OPlus 系统功能增强（LSPosed 模块）</string>
 
+    <string name="nav_home">首页</string>
+    <string name="nav_features">功能</string>
+    <string name="nav_search">搜索</string>
+    <string name="nav_settings">设置</string>
+
+    <string name="module_state_checking">正在检测模块状态…</string>
+    <string name="module_active">模块已激活</string>
+    <string name="module_inactive">模块未激活</string>
+    <string name="module_detail_placeholder">—</string>
+
+    <string name="home_model">型号</string>
+    <string name="home_system">系统</string>
+    <string name="home_build">版本</string>
+    <string name="home_more">更多设备信息</string>
+    <string name="home_support">支持开发</string>
+    <string name="home_support_desc">Android Artk Tool · 开源仓库</string>
+    <string name="home_footer">为 ColorOS / OPlus 定制 · 仅供个人设备使用</string>
+    <string name="placeholder_dash">—</string>
+
+    <string name="search_hint">搜索功能 / 进程 / 状态</string>
+    <string name="search_empty_hint">输入关键词开始搜索，例如「充电」「SystemUI」「待取证」</string>
+    <string name="search_no_result">没有匹配的功能</string>
+    <string name="search_result_fmt">找到 %1$d 项</string>
+
     <string name="master_switch">模块总开关</string>
-    <string name="device_line_placeholder">设备信息读取中</string>
-    <string name="summary_placeholder">功能清单加载中</string>
+    <string name="master_switch_desc">关闭后所有功能开关立即失效</string>
+    <string name="master_on">模块总开关已开启</string>
+    <string name="master_off">模块总开关已关闭</string>
 
-    <string name="device_line">%1$s · Android %2$s (API %3$d)</string>
-    <string name="summary_line">共 %1$d 项 · 可写 %2$d · 已核验 %3$d · 已开启 %4$d</string>
+    <string name="settings_section_update">更新</string>
+    <string name="settings_section_about">关于</string>
+    <string name="settings_github">GitHub</string>
+    <string name="settings_github_value">Artk017 / Android-Artk-tool</string>
+    <string name="settings_gitee">Gitee</string>
+    <string name="settings_gitee_value">artk01337 / android-artk-tool</string>
+    <string name="settings_version">版本</string>
+    <string name="settings_footer">模块仅在 LSPosed 作用域内生效，改动开关后需重启对应进程</string>
 
-    <string name="action_search">搜索</string>
-    <string name="action_search_hint">搜索功能 / 进程 / 状态</string>
     <string name="action_update">检查更新</string>
-    <string name="action_about">关于</string>
+    <string name="action_back">返回</string>
+    <string name="action_restart_hint">重启宿主进程</string>
     <string name="action_close">关闭</string>
-
-    <string name="master_on">已开启模块总开关</string>
-    <string name="master_off">已关闭模块总开关</string>
-
-    <string name="detail_scope">作用进程</string>
-    <string name="detail_status">可行等级</string>
-    <string name="detail_verified">真机核验</string>
-    <string name="detail_hook">实现要点：%1$s</string>
-    <string name="verified_yes">已在本机核验</string>
-    <string name="verified_no">尚未核验，需要一次真机取证</string>
 
     <string name="update_title">检查更新</string>
     <string name="update_checking">正在检查 GitHub / Gitee 版本…</string>
@@ -37,8 +57,13 @@
     <string name="update_open_gitee">Gitee</string>
     <string name="update_no_browser">没有可用的浏览器</string>
 
-    <string name="about_title">关于</string>
-    <string name="about_version">版本：%1$s (%2$d)</string>
-    <string name="about_device">设备：%1$s · Android %2$s (API %3$d) · ROM %4$s</string>
-    <string name="about_stage">当前阶段：功能开关界面（仅 UI，未实现 Hook 逻辑）</string>
+    <string name="features_footer_fmt">共 %1$d 项功能 · %2$d 个分类 · %3$d 项可直接实现</string>
+    <string name="category_footer_fmt">可写 %1$d 项 · 待取证 %2$d 项 · 已核验 %3$d 项</string>
+    <string name="category_needs_restart">含 system_server 侧功能，改动后需要重启系统才生效</string>
+
+    <string name="verified_yes">已在本机核验</string>
+    <string name="verified_no">尚未核验</string>
+    <string name="detail_scope">作用进程</string>
+    <string name="detail_status">可行等级</string>
+    <string name="detail_hook">实现要点</string>
 </resources>

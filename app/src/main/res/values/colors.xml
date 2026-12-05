@@ -1,13 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+
+    <color name="bg">#FFF3F4F6</color>
+    <color name="card">#FFFFFFFF</color>
+    <color name="accent">#FF2B7DE9</color>
+    <color name="accent_soft">#FFE8F0FD</color>
+    <color name="text_primary">#FF1B1B1F</color>
+    <color name="text_secondary">#FF8A8A8E</color>
+    <color name="divider">#FFEFF1F3</color>
+    <color name="icon_background">#FFFFFFFF</color>
+    <color name="nav_inactive">#FF9A9AA0</color>
+
+    <color name="cat_statusbar">#FF2B7DE9</color>
+    <color name="cat_charge">#FF34C759</color>
+    <color name="cat_flashlight">#FFFF9F0A</color>
+    <color name="cat_installer">#FF00A6A6</color>
+    <color name="cat_appinfo">#FFAF52DE</color>
+    <color name="cat_market">#FF32ADE6</color>
+    <color name="cat_browser">#FF5B6CFF</color>
+    <color name="cat_launcher">#FFFF6B6B</color>
 
     <color name="status_ready">#FF2E7D32</color>
     <color name="status_probe">#FFF9A825</color>
     <color name="status_disabled">#FF9E9E9E</color>
     <color name="status_no_inject">#FF1565C0</color>
     <color name="status_module_only">#FF6A1B9A</color>
-
-    <color name="chip_background">#22808080</color>
-    <color name="chip_text_scope">#FF616161</color>
 </resources>

@@ -1,5 +1,7 @@
 package com.artk.tool.core
 
+import com.artk.tool.R
+
 import com.artk.tool.core.Feasibility.NEEDS_PROBE
 import com.artk.tool.core.Feasibility.NOT_APPLICABLE
 import com.artk.tool.core.Feasibility.MODULE_ONLY
@@ -24,6 +26,8 @@ object FeatureCatalog {
     val sections: List<Section> = listOf(
         Section(
             title = "状态栏",
+            iconRes = R.drawable.ic_cat_statusbar,
+            colorRes = R.color.cat_statusbar,
             subtitle = "SystemUI / system_server · 3 项",
             features = listOf(
                 Feature(
@@ -57,6 +61,8 @@ object FeatureCatalog {
         ),
         Section(
             title = "锁屏 · 充电",
+            iconRes = R.drawable.ic_cat_charge,
+            colorRes = R.color.cat_charge,
             subtitle = "SystemUI · 3 项",
             features = listOf(
                 Feature(
@@ -90,6 +96,8 @@ object FeatureCatalog {
         ),
         Section(
             title = "手电筒 · 手势",
+            iconRes = R.drawable.ic_cat_flashlight,
+            colorRes = R.color.cat_flashlight,
             subtitle = "SystemUI / system_server · 3 项",
             features = listOf(
                 Feature(
@@ -123,6 +131,8 @@ object FeatureCatalog {
         ),
         Section(
             title = "安装器",
+            iconRes = R.drawable.ic_cat_installer,
+            colorRes = R.color.cat_installer,
             subtitle = "packageinstaller · 4 项",
             features = listOf(
                 Feature(
@@ -165,6 +175,8 @@ object FeatureCatalog {
         ),
         Section(
             title = "应用详情",
+            iconRes = R.drawable.ic_cat_appinfo,
+            colorRes = R.color.cat_appinfo,
             subtitle = "com.android.settings · 2 项",
             features = listOf(
                 Feature(
@@ -189,6 +201,8 @@ object FeatureCatalog {
         ),
         Section(
             title = "软件商店",
+            iconRes = R.drawable.ic_cat_market,
+            colorRes = R.color.cat_market,
             subtitle = "com.heytap.market · 4 项",
             features = listOf(
                 Feature(
@@ -231,6 +245,8 @@ object FeatureCatalog {
         ),
         Section(
             title = "浏览器",
+            iconRes = R.drawable.ic_cat_browser,
+            colorRes = R.color.cat_browser,
             subtitle = "com.heytap.browser · 1 项",
             features = listOf(
                 Feature(
@@ -246,6 +262,8 @@ object FeatureCatalog {
         ),
         Section(
             title = "桌面",
+            iconRes = R.drawable.ic_cat_launcher,
+            colorRes = R.color.cat_launcher,
             subtitle = "launcher · 1 项",
             features = listOf(
                 Feature(

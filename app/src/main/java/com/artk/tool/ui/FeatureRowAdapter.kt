@@ -91,12 +91,23 @@ class FeatureRowAdapter(
 
             val isMode = feature.isModeFeature
             if (isMode) {
-                // 多选模式功能：隐藏开关，摘要按 LuckyTool 口径显示「当前模式: X / 需要重启系统」
+                // 多选模式功能：隐藏开关，摘要显示「当前模式: X」；
+                // 「需要重启」只在真正待重启(pending)时显示，避免永远挂着静态提示。
                 switch.visibility = View.GONE
                 val mode = ModulePrefs.getMode(context, feature.id, "0").toIntOrNull() ?: 0
                 val current = feature.modeOptions.getOrNull(mode) ?: feature.modeOptions.firstOrNull().orEmpty()
-                desc.text = "${feature.summary}\n${context.getString(R.string.mode_current)}: $current\n" +
-                    context.getString(R.string.mode_needs_reboot)
+                val pending = feature.needsRestart && ModulePrefs.isRestartPending(feature.scope.prefKey)
+                desc.text = buildString {
+                    append(feature.summary)
+                    append('\n')
+                    append(context.getString(R.string.mode_current))
+                    append(": ")
+                    append(current)
+                    if (pending) {
+                        append('\n')
+                        append(context.getString(R.string.mode_needs_reboot))
+                    }
+                }
             } else {
                 switch.visibility = View.VISIBLE
                 switch.setOnCheckedChangeListener(null)

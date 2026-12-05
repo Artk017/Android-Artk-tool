@@ -1,7 +1,9 @@
 package com.artk.tool.ui.compose
 
 import android.graphics.BlurMaskFilter
+import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Shader
 import android.os.Build
 import android.view.View
 import androidx.compose.animation.animateColorAsState
@@ -28,8 +30,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Brush
@@ -64,8 +68,8 @@ private val BarPad = 6.dp
 private val BarCorner = 28.dp
 private val IndicatorSize = 40.dp
 
-/** 玻璃模糊半径（dp）。太薄看不出折射，太厚会糊成一片。 */
-private const val BLUR_RADIUS_DP = 26f
+/** 玻璃模糊半径（dp）。偏厚一点才像实心玻璃，太薄会把背景看得太清楚。 */
+private const val BLUR_RADIUS_DP = 38f
 
 /**
  * 液态玻璃胶囊底栏（Compose 自绘，纯图标）。
@@ -128,6 +132,8 @@ fun LiquidGlassBottomBar(
         modifier = modifier
             .scale(barScale)
             .height(BarHeight)
+            // 悬浮投影：玻璃与内容之间要有分离感，否则像贴了一张半透明膜
+            .shadow(elevation = 18.dp, shape = barShape, clip = false)
             .clip(barShape)
     ) {
         // 1) 背景采样 + 高斯模糊：玻璃下面是真的背景，不是一块白色
@@ -144,35 +150,34 @@ fun LiquidGlassBottomBar(
             )
         }
 
-        // 2) 玻璃染色：有真实模糊时压到很低的不透明度，让背景透出来
+        // 2) 玻璃染色：在模糊之上压一层，太透明会显得飘，太厚就看不出背景
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .background(
                     glassTintBrush(
                         tint = colors.accentSoft,
-                        topAlpha = when {
-                            canBlur && isDark -> 0.22f
-                            canBlur -> 0.38f
-                            else -> colors.barTopAlpha
-                        },
-                        bottomAlpha = when {
-                            canBlur && isDark -> 0.06f
-                            canBlur -> 0.13f
-                            else -> colors.barBottomAlpha
-                        }
+                        topAlpha = if (isDark) 0.40f else 0.52f,
+                        bottomAlpha = if (isDark) 0.18f else 0.26f
                     )
                 )
         )
 
-        // 3) 顶部受光高光 + 内侧暗边（玻璃厚度）
+        // 3) 主题染色：accentSoft 太淡，在白卡片上等于白；直接用 accent 低 alpha 叠出可见的色调
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .drawBehind { drawRect(colors.accent, alpha = if (isDark) 0.16f else 0.12f) }
+        )
+
+        // 4) 顶部受光高光 + 边缘折射亮环 + 内侧暗晕（玻璃厚度）
         Box(
             modifier = Modifier
                 .matchParentSize()
                 .glassOverlay(
                     shape = barShape,
                     radius = barCorner,
-                    innerShadeAlpha = if (canBlur) 0.16f else 0.10f,
+                    innerShadeAlpha = 0.20f,
                     borderAlpha = 1.0f
                 )
         )
@@ -235,11 +240,16 @@ fun LiquidGlassBottomBar(
     }
 }
 
-/** 玻璃染色用的竖向渐变：顶部偏白、底部收暗，alpha 很低以保留通透感 */
+/**
+ * 玻璃染色用的竖向渐变。
+ *
+ * 白色只掺一部分、保留主题色——纯白背景页面上，如果玻璃也是纯白，模糊和折射再怎么调
+ * 都只是「白到灰」的细微变化，看不出是玻璃；带一点主题色才和白色卡片拉开层次。
+ */
 private fun glassTintBrush(tint: Color, topAlpha: Float, bottomAlpha: Float): Brush =
     Brush.verticalGradient(
-        0f to blendWhite(tint, 0.72f).copy(alpha = topAlpha),
-        0.42f to blendWhite(tint, 0.52f).copy(alpha = (topAlpha + bottomAlpha) / 2f),
+        0f to blendWhite(tint, 0.34f).copy(alpha = topAlpha),
+        0.42f to blendWhite(tint, 0.22f).copy(alpha = (topAlpha + bottomAlpha) / 2f),
         1f to tint.copy(alpha = bottomAlpha)
     )
 
@@ -260,9 +270,13 @@ private fun Modifier.glassSurface(
     .glassOverlay(shape, radius, innerShadeAlpha, borderAlpha)
 
 /**
- * 只负责「顶部高光描边 + 内侧模糊暗边」，不带背景色。
+ * 只负责「顶部受光高光 + 边缘折射亮环 + 内侧暗晕」，不带背景色。
  * 这样它可以叠在模糊层之上，不影响透光。
- * 用 drawWithCache 缓存 Paint / Path，绘制阶段零分配。
+ *
+ * 三层叠加是「厚玻璃」的关键：
+ *  - 1.2dp 外描边：顶部近乎纯白，模拟受光面；
+ *  - 贴边 2.6dp 折射环：顶部最亮、往下衰减，模拟光在玻璃边缘折射出的亮边；
+ *  - 内侧 7dp 暗晕：往里压暗，模拟玻璃厚度把背景光吸收掉。
  */
 private fun Modifier.glassOverlay(
     shape: RoundedCornerShape,
@@ -271,38 +285,96 @@ private fun Modifier.glassOverlay(
     borderAlpha: Float = 0.95f
 ): Modifier = this
     .border(
-        width = 0.9.dp,
+        width = 1.4.dp,
         brush = Brush.verticalGradient(
             0f to Color.White.copy(alpha = borderAlpha),
-            0.45f to Color.White.copy(alpha = borderAlpha * 0.34f),
-            1f to Color.White.copy(alpha = 0.05f)
+            0.30f to Color.White.copy(alpha = borderAlpha * 0.50f),
+            1f to Color.White.copy(alpha = 0.18f)
         ),
         shape = shape
     )
     .drawWithCache {
+        val w = size.width
+        val h = size.height
         val radiusPx = radius.toPx().coerceAtMost(size.minDimension / 2f)
         val clipPath = Path().apply {
-            addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(radiusPx)))
+            addRoundRect(RoundRect(0f, 0f, w, h, CornerRadius(radiusPx)))
         }
-        val inset = 1.2.dp.toPx()
-        val stroke = 6.dp.toPx()
-        val innerPath = Path().apply {
+
+        // 顶部镜面高光带：玻璃顶面受光反射，覆盖上部约 1/3（再高就整块发白，像塑料）
+        val sheenPaint = Paint().apply {
+            isAntiAlias = true
+            shader = LinearGradient(
+                0f, 0f, 0f, h * 0.36f,
+                intArrayOf(
+                    Color.White.copy(alpha = 0.22f).toArgb(),
+                    Color.White.copy(alpha = 0.07f).toArgb(),
+                    Color.Transparent.toArgb()
+                ),
+                floatArrayOf(0f, 0.45f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
+
+        // 体积感：中心略亮、四周压暗的径向暗角，让玻璃像一块有厚度的凸透镜
+        // —— 纯白背景上也能看出立体，不依赖背景纹理
+        val volumePaint = Paint().apply {
+            isAntiAlias = true
+            shader = android.graphics.RadialGradient(
+                w / 2f, h / 2f, maxOf(w, h) * 0.62f,
+                intArrayOf(
+                    Color.White.copy(alpha = 0.09f).toArgb(),
+                    Color.Transparent.toArgb(),
+                    Color.Black.copy(alpha = 0.13f).toArgb()
+                ),
+                floatArrayOf(0f, 0.58f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
+
+        // 边缘折射亮环：贴边一圈，顶部最亮
+        val rimInset = 1.2.dp.toPx()
+        val rimPath = Path().apply {
             addRoundRect(
                 RoundRect(
-                    inset,
-                    inset,
-                    size.width - inset,
-                    size.height - inset,
-                    CornerRadius((radiusPx - inset).coerceAtLeast(0f))
+                    rimInset, rimInset, w - rimInset, h - rimInset,
+                    CornerRadius((radiusPx - rimInset).coerceAtLeast(0f))
                 )
             )
         }
-        val paint = Paint().apply {
+        val rimPaint = Paint().apply {
             isAntiAlias = true
             style = Paint.Style.STROKE
-            strokeWidth = stroke
+            strokeWidth = 2.6.dp.toPx()
+            shader = LinearGradient(
+                0f, 0f, 0f, h,
+                intArrayOf(
+                    Color.White.copy(alpha = 0.58f).toArgb(),
+                    Color.White.copy(alpha = 0.20f).toArgb(),
+                    Color.White.copy(alpha = 0.06f).toArgb()
+                ),
+                floatArrayOf(0f, 0.42f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            maskFilter = BlurMaskFilter(1.4.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
+        }
+
+        // 内侧暗晕：玻璃厚度
+        val shadeInset = 3.8.dp.toPx()
+        val shadePath = Path().apply {
+            addRoundRect(
+                RoundRect(
+                    shadeInset, shadeInset, w - shadeInset, h - shadeInset,
+                    CornerRadius((radiusPx - shadeInset).coerceAtLeast(0f))
+                )
+            )
+        }
+        val shadePaint = Paint().apply {
+            isAntiAlias = true
+            style = Paint.Style.STROKE
+            strokeWidth = 7.dp.toPx()
             color = Color.Black.copy(alpha = innerShadeAlpha).toArgb()
-            maskFilter = BlurMaskFilter(stroke * 0.7f, BlurMaskFilter.Blur.NORMAL)
+            maskFilter = BlurMaskFilter(5.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
         }
 
         onDrawWithContent {
@@ -310,7 +382,11 @@ private fun Modifier.glassOverlay(
             drawIntoCanvas { canvas ->
                 canvas.save()
                 canvas.clipPath(clipPath)
-                canvas.nativeCanvas.drawPath(innerPath.asAndroidPath(), paint)
+                // 径向暗角 → 顶面镜面反光 → 内侧压暗 → 贴边折射亮环，四层叠出玻璃体积
+                canvas.nativeCanvas.drawRect(0f, 0f, w, h, volumePaint)
+                canvas.nativeCanvas.drawRect(0f, 0f, w, h * 0.36f, sheenPaint)
+                canvas.nativeCanvas.drawPath(shadePath.asAndroidPath(), shadePaint)
+                canvas.nativeCanvas.drawPath(rimPath.asAndroidPath(), rimPaint)
                 canvas.restore()
             }
         }

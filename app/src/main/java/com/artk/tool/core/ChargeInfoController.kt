@@ -104,18 +104,21 @@ object ChargeInfoController {
         val watt = voltage * currentMa / 1000.0
         val tech = resolveTech(0, plugged == "WIRELESS")
 
-        val lines = mutableListOf<String>()
-        lines += "充电中${if (level >= 0) " · $level%" else ""}"
-        if (voltage > 0) lines += "电压：${String.format("%.2f", voltage)} V"
-        if (currentMa > 0) lines += "电流：$currentMa mA"
-        if (watt > 0) lines += "功率：${String.format("%.1f", watt)} W"
-        if (temp > 0) lines += "温度：${String.format("%.1f", temp)} °C"
-        lines += "技术：$tech"
-        lines += "方式：$plugged"
+        // 两行布局：第一行 状态 | 电压 | 温度；第二行 电流 | 功率 | 技术 | 方式
+        val first = mutableListOf<String>()
+        first += "充电中${if (level >= 0) " · $level%" else ""}"
+        if (voltage > 0) first += "电压：${String.format("%.2f", voltage)} V"
+        if (temp > 0) first += "温度：${String.format("%.1f", temp)} °C"
 
-        val text = lines.joinToString("\n")
+        val second = mutableListOf<String>()
+        if (currentMa > 0) second += "电流：$currentMa mA"
+        if (watt > 0) second += "功率：${String.format("%.1f", watt)} W"
+        second += "技术：$tech"
+        second += "方式：$plugged"
+
+        val text = first.joinToString(" | ") + "\n" + second.joinToString(" | ")
         AppLog.d(TAG, text.replace('\n', ' '))
-        post(context, text, lines.firstOrNull().orEmpty())
+        post(context, text, first.joinToString(" | "))
     }
 
     private fun post(context: Context, text: String, titleLine: String) {

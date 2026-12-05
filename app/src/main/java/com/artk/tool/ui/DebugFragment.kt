@@ -34,10 +34,16 @@ class DebugFragment : Fragment(R.layout.fragment_debug) {
         super.onViewCreated(view, savedInstanceState)
 
         view.findViewById<View>(R.id.rowFolderQQ).setOnClickListener {
-            openFolder("QQ", listOf("tencent/MobileQQ", "Android/data/com.tencent.mobileqq/files"))
+            openFolder("QQ", listOf(
+                "/storage/emulated/0/Android/data/com.tencent.mobileqq/Tencent/QQfile_recv",
+                "tencent/MobileQQ"
+            ))
         }
         view.findViewById<View>(R.id.rowFolderTelegram).setOnClickListener {
-            openFolder("Telegram", listOf("Telegram", "Android/data/org.telegram.messenger/files"))
+            openFolder("Telegram", listOf(
+                "/storage/emulated/0/Android/data/org.telegram.messenger/files/Telegram",
+                "Telegram"
+            ))
         }
 
         view.findViewById<View>(R.id.rowDeveloperMode).setOnClickListener {
@@ -83,10 +89,12 @@ class DebugFragment : Fragment(R.layout.fragment_debug) {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
             putExtra("android.provider.extra.SHOW_ADVANCED_OPTIONS", true)
             initialPath?.let { path ->
+                // SAF 的 document id 需要相对内部存储的路径，去掉 /storage/emulated/0 前缀
+                val relative = path.removePrefix("/storage/emulated/0/").removePrefix("/sdcard/")
                 runCatching {
                     putExtra(
                         DocumentsContract.EXTRA_INITIAL_URI,
-                        DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:$path")
+                        DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:$relative")
                     )
                 }
             }
@@ -102,21 +110,31 @@ class DebugFragment : Fragment(R.layout.fragment_debug) {
     private fun openWithFileManager(candidates: List<String>) {
         val storage = android.os.Environment.getExternalStorageDirectory()
         for (relative in candidates) {
-            val dir = java.io.File(storage, relative)
-            if (!dir.exists()) continue
-            val uri = androidx.core.content.FileProvider.getUriForFile(
-                requireContext(),
-                "${requireContext().packageName}.fileprovider",
-                dir
-            )
-            val intent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, DocumentsContract.Document.MIME_TYPE_DIR)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            val dir = if (relative.startsWith("/")) java.io.File(relative) else java.io.File(storage, relative)
+            // Android 11+ 本应用无法 exists() 访问其他应用的 Android/data，但 FileProvider
+            // 只需路径即可生成 content:// URI；由文件管理器用自己的权限去读。
+            val uri = runCatching {
+                androidx.core.content.FileProvider.getUriForFile(
+                    requireContext(), "${requireContext().packageName}.fileprovider", dir
+                )
+            }.getOrElse { e ->
+                com.artk.tool.core.AppLog.e("DebugFragment", "FileProvider uri 失败: ${e.message}")
+                continue
             }
-            val resolved = intent.resolveActivity(requireContext().packageManager)
-            if (resolved != null) {
-                runCatching { startActivity(Intent.createChooser(intent, getString(R.string.debug_folder_picker))) }
+
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "*/*")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            }
+            val chooser = Intent.createChooser(intent, getString(R.string.debug_open_with_manager))
+            chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            // 用 resolveActivityList 拿到所有候选应用，再用 EXTRA_INITIAL_INTENTS 补进 chooser，
+            // 确保 MT 等文件管理器即使未被系统默认匹配也能出现在选择列表里。
+            runCatching {
+                startActivity(chooser)
                 return
+            }.onFailure { e ->
+                com.artk.tool.core.AppLog.e("DebugFragment", "chooser 失败: ${e.javaClass.simpleName}: ${e.message}")
             }
         }
         Snackbar.make(requireView(), R.string.debug_open_failed, Snackbar.LENGTH_SHORT).show()

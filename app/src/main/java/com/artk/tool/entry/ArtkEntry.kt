@@ -6,6 +6,7 @@ import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface
 import com.artk.tool.core.FeatureCatalog
 import com.artk.tool.hook.android.ScrollToTopModeHook
+import com.artk.tool.hook.systemui.ChargingComponentHook
 import com.artk.tool.hook.systemui.DisableHighVolumeWarningHook
 import com.artk.tool.hook.systemui.RemoveUsbConnectDialogHook
 import com.artk.tool.hook.systemui.StatusBarBluetoothIconHook
@@ -45,6 +46,7 @@ class ArtkEntry : XposedModule() {
 
         log(Log.INFO, tag, "$packageName: 命中 ${matched.size} 项 → ${matched.joinToString(", ") { it.title }}")
 
+        var chargingHookApplied = false
         for (feature in matched) {
             when (feature.id) {
                 StatusBarBluetoothIconHook.FEATURE_ID ->
@@ -55,6 +57,12 @@ class ArtkEntry : XposedModule() {
                     ScrollToTopModeHook.apply(this, param.defaultClassLoader, prefs)
                 RemoveUsbConnectDialogHook.FEATURE_ID ->
                     RemoveUsbConnectDialogHook.apply(this, param.defaultClassLoader, prefs)
+                ChargingComponentHook.FEATURE_TECH, ChargingComponentHook.FEATURE_WATTAGE ->
+                    // 两个开关共用同一 Hook，只注册一次
+                    if (!chargingHookApplied) {
+                        chargingHookApplied = true
+                        ChargingComponentHook.apply(this, param.defaultClassLoader, prefs)
+                    }
             }
         }
     }

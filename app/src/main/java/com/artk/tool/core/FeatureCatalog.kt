@@ -3,7 +3,6 @@ package com.artk.tool.core
 import com.artk.tool.R
 
 import com.artk.tool.core.Feasibility.NEEDS_PROBE
-import com.artk.tool.core.Feasibility.NOT_APPLICABLE
 import com.artk.tool.core.Feasibility.MODULE_ONLY
 import com.artk.tool.core.Feasibility.NO_INJECT
 import com.artk.tool.core.Feasibility.READY
@@ -64,7 +63,7 @@ object FeatureCatalog {
             title = "锁屏 · 充电",
             iconRes = R.drawable.ic_cat_charge,
             colorRes = R.color.cat_charge,
-            subtitle = "SystemUI · 3 项",
+            subtitle = "SystemUI · 2 项",
             features = listOf(
                 Feature(
                     id = "charge_show_technology",
@@ -73,15 +72,6 @@ object FeatureCatalog {
                     hookPoint = "FrameChargeLevelAndLogoView.updateChargeAnim(OplusChargeInfo)",
                     scope = SYSTEM_UI,
                     feasibility = READY,
-                    verified = true
-                ),
-                Feature(
-                    id = "charge_custom_tech_style",
-                    title = "替换充电技术绘制样式",
-                    summary = "自定义充电技术文本的绘制样式（V17 已无入口）",
-                    hookPoint = "V17 起 updateChargeTechImage 已移除，UI 不再提供开关",
-                    scope = SYSTEM_UI,
-                    feasibility = NOT_APPLICABLE,
                     verified = true
                 ),
                 Feature(

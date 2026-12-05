@@ -16,7 +16,6 @@
     <string name="module_disabled">模块未启用</string>
     <string name="module_checking">正在检测模块状态…</string>
     <string name="module_unknown">无法读取模块状态</string>
-    <string name="action_open_lsposed">打开 LSPosed</string>
     <string name="module_scopes_fmt">作用域：%1$d 个进程</string>
     <string name="module_missing_scopes_fmt">作用域缺少：%1$s</string>
     <string name="module_enable_hint">请在 LSPosed 管理器中启用「Artk Tool」，并勾选需要作用的进程</string>
@@ -35,8 +34,6 @@
     <string name="search_no_result">没有匹配的功能</string>
     <string name="search_result_fmt">找到 %1$d 项</string>
 
-    <string name="master_switch">模块总开关</string>
-    <string name="master_switch_desc">关闭后所有功能开关立即失效</string>
     <string name="master_on">模块总开关已开启</string>
     <string name="master_off">模块总开关已关闭</string>
 
@@ -86,8 +83,6 @@
     <string name="root_verifying">正在等待授权…</string>
     <string name="root_verify_ok">已获得 root 授权，总开关已解锁</string>
     <string name="root_verify_fail">未获得 root 授权。</string>
-    <string name="master_locked_hint">未获得 root 前不可开启</string>
-    <string name="master_unlocked_hint">关闭后所有功能开关立即失效</string>
     <string name="root_required_title">需要 root 权限</string>
     <string name="root_required_msg">本模块必须运行在已 root 且装了 LSPosed 的设备上。</string>
     <string name="action_verify_now">立即检测</string>

@@ -120,6 +120,14 @@
                         android:text="@string/module_state_checking"
                         android:textColor="@color/accent"
                         android:textStyle="bold" />
+
+                    <!-- 仅当 root 已授权且 LSPosed 已启用本模块时可见 -->
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switchMaster"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:visibility="gone" />
                 </LinearLayout>
 
                 <TextView
@@ -130,65 +138,6 @@
                     android:layout_marginTop="6dp"
                     android:lineSpacingExtra="5dp"
                     android:text="@string/module_detail_placeholder" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnOpenLsposed"
-                    style="@style/Widget.Material3.Button.TonalButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="@string/action_open_lsposed"
-                    android:textAllCaps="false"
-                    android:textColor="@color/accent"
-                    android:visibility="gone"
-                    app:backgroundTint="@color/accent_soft"
-                    app:cornerRadius="14dp" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- 授权后显示：模块总开关 -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardMaster"
-            style="@style/Widget.Card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp">
-
-            <LinearLayout
-                android:id="@+id/rowMaster"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_row_ripple"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="20dp">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        style="@style/Text.RowTitle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/master_switch" />
-
-                    <TextView
-                        android:id="@+id/tvMasterHint"
-                        style="@style/Text.RowDesc"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/master_unlocked_hint" />
-                </LinearLayout>
-
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/switchMaster"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

@@ -15,6 +15,7 @@ import com.artk.tool.core.FeatureCatalog
 import com.artk.tool.core.LsposedState
 import com.artk.tool.core.ModulePrefs
 import com.artk.tool.core.RootChecker
+import com.artk.tool.core.RunGate
 import com.artk.tool.update.UpdateChecker
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -34,7 +35,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
     private lateinit var cardRoot: View
     private lateinit var cardModule: View
-    private lateinit var cardMaster: View
     private lateinit var cardDevice: View
     private lateinit var cardSupport: View
     private lateinit var footer: View
@@ -45,9 +45,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private lateinit var moduleStateView: TextView
     private lateinit var moduleDetailView: TextView
     private lateinit var moduleStateIcon: ImageView
-    private lateinit var openLsposedButton: MaterialButton
     private lateinit var masterSwitch: MaterialSwitch
-    private lateinit var masterHint: TextView
 
     private var rootEnv: RootChecker.Env = RootChecker.Env.NONE
     private var rootGranted = false
@@ -60,7 +58,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
         cardRoot = view.findViewById(R.id.cardRoot)
         cardModule = view.findViewById(R.id.cardModule)
-        cardMaster = view.findViewById(R.id.cardMaster)
         cardDevice = view.findViewById(R.id.cardDevice)
         cardSupport = view.findViewById(R.id.cardSupport)
         footer = view.findViewById(R.id.tvFooter)
@@ -71,15 +68,12 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         moduleStateView = view.findViewById(R.id.tvModuleState)
         moduleDetailView = view.findViewById(R.id.tvModuleDetail)
         moduleStateIcon = view.findViewById(R.id.ivModuleState)
-        openLsposedButton = view.findViewById(R.id.btnOpenLsposed)
         masterSwitch = view.findViewById(R.id.switchMaster)
-        masterHint = view.findViewById(R.id.tvMasterHint)
 
         lspState = LsposedState.cached()
         applyVisibility()
 
         verifyButton.setOnClickListener { confirmVerify() }
-        openLsposedButton.setOnClickListener { openLsposedManager() }
 
         refreshModuleState(force = false)
     }
@@ -107,6 +101,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 checkingModule = false
                 lspState = state
                 applyVisibility()
+                // 通知 MainActivity 重新计算底栏可见项（功能/搜索随总开关联动）
+                RunGate.notifyStateChanged(requireContext().applicationContext)
             }
         }.start()
     }
@@ -125,7 +121,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                     appendLine("版本：${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
                     append("正在读取 LSPosed 配置…")
                 }
-                openLsposedButton.visibility = View.GONE
             }
 
             !state.detected -> {
@@ -136,7 +131,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                     appendLine("版本：${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
                     append(state.reason ?: "未检测到 LSPosed")
                 }
-                openLsposedButton.visibility = View.VISIBLE
             }
 
             state.enabled -> {
@@ -153,7 +147,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                         append("作用域已覆盖主要进程")
                     }
                 }
-                openLsposedButton.visibility = View.VISIBLE
             }
 
             else -> {
@@ -165,28 +158,14 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                     appendLine("LSPosed 已安装，但本模块处于关闭状态")
                     append(getString(R.string.module_enable_hint))
                 }
-                openLsposedButton.visibility = View.VISIBLE
             }
         }
-    }
 
-    private fun openLsposedManager() {
-        val launched = runCatching {
-            packageManagerLaunch("org.lsposed.manager")
-        }.getOrDefault(false)
-
-        if (!launched) {
-            Snackbar.make(requireView(), "未找到 LSPosed 管理器", Snackbar.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun packageManagerLaunch(pkg: String): Boolean {
-        val intent = requireContext().packageManager.getLaunchIntentForPackage(pkg) ?: return false
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        return runCatching {
-            startActivity(intent)
-            true
-        }.getOrDefault(false)
+        // 总开关只在「root 已授权 + LSPosed 已启用本模块」同时成立时显示，
+        // 位置就在模块状态文字右侧。
+        val canShowMaster = rootGranted && state?.enabled == true
+        masterSwitch.visibility = if (canShowMaster) View.VISIBLE else View.GONE
+        if (canShowMaster) bindMaster()
     }
 
     // endregion
@@ -208,7 +187,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         if (!rootGranted) {
             cardRoot.visibility = View.VISIBLE
             cardModule.visibility = View.GONE
-            cardMaster.visibility = View.GONE
             cardDevice.visibility = View.GONE
             cardSupport.visibility = View.GONE
             footer.visibility = View.GONE
@@ -222,12 +200,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         cardSupport.visibility = View.VISIBLE
         footer.visibility = View.VISIBLE
 
-        // 运行条件：root 已授权 + LSPosed 已启用本模块，二者缺一不显示总开关
-        val ready = lspState?.enabled == true
-        cardMaster.visibility = if (ready) View.VISIBLE else View.GONE
-
         bindModuleCard()
-        if (ready) bindMaster()
         bindDevice()
         bindSupport()
     }
@@ -236,18 +209,9 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val context = requireContext()
         masterSwitch.setOnCheckedChangeListener(null)
         masterSwitch.isChecked = ModulePrefs.isMasterEnabled(context)
-        masterHint.setText(
-            if (masterSwitch.isChecked) R.string.master_unlocked_hint else R.string.master_locked_hint
-        )
         masterSwitch.setOnCheckedChangeListener { _, checked ->
             ModulePrefs.setMasterEnabled(context, checked)
-            masterHint.setText(
-                if (checked) R.string.master_unlocked_hint else R.string.master_locked_hint
-            )
             snack(if (checked) R.string.master_on else R.string.master_off)
-        }
-        requireView().findViewById<View>(R.id.rowMaster).setOnClickListener {
-            if (rootGranted) masterSwitch.toggle()
         }
     }
 

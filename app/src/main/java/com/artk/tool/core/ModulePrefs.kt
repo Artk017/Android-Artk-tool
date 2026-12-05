@@ -37,6 +37,10 @@ object ModulePrefs {
     @Volatile
     private var localPrefs: SharedPreferences? = null
 
+    /** Application context，用于服务就绪后做一次性 UI 偏好迁移。 */
+    @Volatile
+    private var appContext: Context? = null
+
     /** libxposed 远端偏好；仅当框架可用且模块已启用时非空。 */
     @Volatile
     private var remotePrefs: SharedPreferences? = null
@@ -59,6 +63,7 @@ object ModulePrefs {
 
     /** 注册服务监听。应在 Application.onCreate 调用一次。 */
     fun init(context: Context) {
+        appContext = context.applicationContext
         localPrefs = context.applicationContext.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
         if (listenerRegistered) return
         listenerRegistered = true
@@ -72,6 +77,8 @@ object ModulePrefs {
                         migrateLocalToRemote(prefs)
                         remotePrefs = prefs
                         rebindListeners(prefs)
+                        // 旧版本的 ui_* 存在这份偏好里，归位到 UI 偏好文件
+                        appContext?.let { ctx -> runCatching { UiPrefs.migrateLegacy(ctx) } }
                         AppLog.i("ModulePrefs", "libxposed 远端偏好已连接")
                         readyCallbacks.forEach { runCatching { it(true) } }
                     } catch (t: Throwable) {

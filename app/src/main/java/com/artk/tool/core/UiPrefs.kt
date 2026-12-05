@@ -80,4 +80,37 @@ object UiPrefs {
     fun setLastTab(context: Context, tabId: Int) {
         prefs(context).edit().putInt(KEY_LAST_TAB, tabId).apply()
     }
+
+    /**
+     * 一次性迁移：旧版本把 `ui_*` 写在模块偏好（RemotePreferences）里，
+     * 迁移后归位到 UI 偏好文件，否则用户调过的底栏弧度/缩放会被重置成默认值。
+     *
+     * 只在远端偏好就绪时执行（旧值很可能在远端）；写入 UI 偏好会触发已注册的
+     * 监听器，界面自动刷新，无需重启。目标文件已有值时直接跳过，幂等。
+     */
+    fun migrateLegacy(context: Context) {
+        if (!ModulePrefs.isRemoteReady) return
+        val target = prefs(context)
+        if (target.contains(KEY_BAR_CORNER) || target.contains(KEY_INDICATOR_CORNER) ||
+            target.contains(KEY_BAR_SCALE)
+        ) {
+            return
+        }
+        val legacy = ModulePrefs.prefs(context)
+        val editor = target.edit()
+        var moved = 0
+        legacy.all.forEach { (key, value) ->
+            if (!key.startsWith("ui_")) return@forEach
+            when (value) {
+                is Int -> editor.putInt(key, value)
+                is Float -> editor.putFloat(key, value)
+                else -> return@forEach
+            }
+            moved++
+        }
+        if (moved > 0) {
+            editor.apply()
+            AppLog.i("UiPrefs", "已从模块偏好迁移 $moved 个界面项")
+        }
+    }
 }

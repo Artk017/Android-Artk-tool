@@ -12,6 +12,14 @@
     <string name="module_active">模块已激活</string>
     <string name="module_inactive">模块未激活</string>
     <string name="module_detail_placeholder">—</string>
+    <string name="module_enabled">模块已启用</string>
+    <string name="module_disabled">模块未启用</string>
+    <string name="module_checking">正在检测模块状态…</string>
+    <string name="module_unknown">无法读取模块状态</string>
+    <string name="action_open_lsposed">打开 LSPosed</string>
+    <string name="module_scopes_fmt">作用域：%1$d 个进程</string>
+    <string name="module_missing_scopes_fmt">作用域缺少：%1$s</string>
+    <string name="module_enable_hint">请在 LSPosed 管理器中启用「Artk Tool」，并勾选需要作用的进程</string>
 
     <string name="home_model">型号</string>
     <string name="home_system">系统</string>

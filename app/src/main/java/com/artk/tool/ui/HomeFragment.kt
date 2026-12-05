@@ -12,8 +12,8 @@ import com.artk.tool.BuildConfig
 import com.artk.tool.R
 import com.artk.tool.core.DeviceInfo
 import com.artk.tool.core.FeatureCatalog
+import com.artk.tool.core.LsposedState
 import com.artk.tool.core.ModulePrefs
-import com.artk.tool.core.ModuleStatus
 import com.artk.tool.core.RootChecker
 import com.artk.tool.update.UpdateChecker
 import com.google.android.material.button.MaterialButton
@@ -24,10 +24,11 @@ import com.google.android.material.snackbar.Snackbar
 /**
  * 首页。
  *
- * 未获得 root 时：整页只保留 Root 权限卡片，设备信息、模块状态、总开关、支持开发全部隐藏。
- * 获得 root 后：Root 卡片自身隐藏，其余内容显示（含模块总开关）。
+ * 模块状态通过读取 LSPosed 配置库判断（`LsposedState`），不再用 XposedBridge 自检——
+ * LSPosed 不允许把模块自身加入作用域，自检必然误报未激活。
  *
- * Root 策略：进页面只做只读探测；只有用户点「检测 root 授权」并二次确认后才发起一次 su。
+ * 未获得 root：整页只保留 Root 权限卡片。
+ * 已获得 root：显示模块状态 / 设备信息 / 支持开发；「模块总开关」仅在模块已启用时出现。
  */
 class HomeFragment : Fragment(R.layout.fragment_home) {
 
@@ -41,13 +42,18 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private lateinit var rootStateView: TextView
     private lateinit var rootDetailView: TextView
     private lateinit var verifyButton: MaterialButton
+    private lateinit var moduleStateView: TextView
+    private lateinit var moduleDetailView: TextView
+    private lateinit var moduleStateIcon: ImageView
+    private lateinit var openLsposedButton: MaterialButton
     private lateinit var masterSwitch: MaterialSwitch
     private lateinit var masterHint: TextView
 
     private var rootEnv: RootChecker.Env = RootChecker.Env.NONE
     private var rootGranted = false
-    private var moduleActive = false
     private var verifying = false
+    private var checkingModule = false
+    private var lspState: LsposedState.State? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -62,28 +68,132 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         rootStateView = view.findViewById(R.id.tvRootState)
         rootDetailView = view.findViewById(R.id.tvRootDetail)
         verifyButton = view.findViewById(R.id.btnVerifyRoot)
+        moduleStateView = view.findViewById(R.id.tvModuleState)
+        moduleDetailView = view.findViewById(R.id.tvModuleDetail)
+        moduleStateIcon = view.findViewById(R.id.ivModuleState)
+        openLsposedButton = view.findViewById(R.id.btnOpenLsposed)
         masterSwitch = view.findViewById(R.id.switchMaster)
         masterHint = view.findViewById(R.id.tvMasterHint)
 
-        applyRootState()
+        lspState = LsposedState.cached()
+        applyVisibility()
+
+        verifyButton.setOnClickListener { confirmVerify() }
+        openLsposedButton.setOnClickListener { openLsposedManager() }
+
+        refreshModuleState(force = false)
     }
 
     override fun onResume() {
         super.onResume()
-        // root 授权或 LSPosed 激活状态可能在本页之外变化（KernelSU 授权、LSPosed 启用模块），回来重算
         if (!verifying) {
-            val granted = RootChecker.detectEnvironment(requireContext()) != RootChecker.Env.NONE &&
-                ModulePrefs.isRootVerified(requireContext())
-            val active = ModuleStatus.detect().active
-            if (granted != rootGranted || active != moduleActive) {
-                applyRootState()
+            applyVisibility()
+            refreshModuleState(force = false)
+        }
+    }
+
+    // region 模块状态（读 LSPosed 配置库）
+
+    private fun refreshModuleState(force: Boolean) {
+        if (checkingModule) return
+        checkingModule = true
+
+        val appContext = requireContext().applicationContext
+        Thread {
+            val state = LsposedState.detect(appContext, force)
+            if (!isAdded) return@Thread
+            activity?.runOnUiThread {
+                if (!isAdded) return@runOnUiThread
+                checkingModule = false
+                lspState = state
+                applyVisibility()
+            }
+        }.start()
+    }
+
+    private fun bindModuleCard() {
+        val state = lspState
+        val accent = ContextCompat.getColor(requireContext(), R.color.accent)
+        val muted = ContextCompat.getColor(requireContext(), R.color.text_secondary)
+
+        when {
+            state == null -> {
+                moduleStateView.setText(R.string.module_checking)
+                moduleStateView.setTextColor(muted)
+                moduleStateIcon.setColorFilter(muted)
+                moduleDetailView.text = buildString {
+                    appendLine("版本：${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+                    append("正在读取 LSPosed 配置…")
+                }
+                openLsposedButton.visibility = View.GONE
+            }
+
+            !state.detected -> {
+                moduleStateView.setText(R.string.module_unknown)
+                moduleStateView.setTextColor(muted)
+                moduleStateIcon.setColorFilter(muted)
+                moduleDetailView.text = buildString {
+                    appendLine("版本：${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+                    append(state.reason ?: "未检测到 LSPosed")
+                }
+                openLsposedButton.visibility = View.VISIBLE
+            }
+
+            state.enabled -> {
+                moduleStateView.setText(R.string.module_enabled)
+                moduleStateView.setTextColor(accent)
+                moduleStateIcon.setColorFilter(accent)
+                moduleDetailView.text = buildString {
+                    appendLine("版本：${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+                    appendLine(getString(R.string.module_scopes_fmt, state.scopeCount))
+                    val missing = state.missingKeyScopes
+                    if (missing.isNotEmpty()) {
+                        append(getString(R.string.module_missing_scopes_fmt, missing.joinToString(" / ")))
+                    } else {
+                        append("作用域已覆盖主要进程")
+                    }
+                }
+                openLsposedButton.visibility = View.VISIBLE
+            }
+
+            else -> {
+                moduleStateView.setText(R.string.module_disabled)
+                moduleStateView.setTextColor(muted)
+                moduleStateIcon.setColorFilter(muted)
+                moduleDetailView.text = buildString {
+                    appendLine("版本：${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+                    appendLine("LSPosed 已安装，但本模块处于关闭状态")
+                    append(getString(R.string.module_enable_hint))
+                }
+                openLsposedButton.visibility = View.VISIBLE
             }
         }
     }
 
-    // region 状态判定与视图切换
+    private fun openLsposedManager() {
+        val launched = runCatching {
+            packageManagerLaunch("org.lsposed.manager")
+        }.getOrDefault(false)
 
-    private fun computeGranted(): Boolean {
+        if (!launched) {
+            Snackbar.make(requireView(), "未找到 LSPosed 管理器", Snackbar.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun packageManagerLaunch(pkg: String): Boolean {
+        val intent = requireContext().packageManager.getLaunchIntentForPackage(pkg) ?: return false
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return runCatching {
+            startActivity(intent)
+            true
+        }.getOrDefault(false)
+    }
+
+    // endregion
+
+    // region Root 与总开关
+
+    private fun computeRootGranted(): Boolean {
         val context = requireContext()
         rootEnv = RootChecker.detectEnvironment(context)
         if (rootEnv == RootChecker.Env.NONE && ModulePrefs.isRootVerified(context)) {
@@ -92,38 +202,54 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         return rootEnv != RootChecker.Env.NONE && ModulePrefs.isRootVerified(context)
     }
 
-    private fun applyRootState() {
-        rootGranted = computeGranted()
-        moduleActive = ModuleStatus.detect().active
+    private fun applyVisibility() {
+        rootGranted = computeRootGranted()
 
-        if (rootGranted) {
-            cardRoot.visibility = View.GONE
-            cardModule.visibility = View.VISIBLE
-            // 运行条件：root 已授权 + LSPosed 已启用本模块，二者缺一不显示总开关
-            cardMaster.visibility = if (rootGranted && moduleActive) View.VISIBLE else View.GONE
-            cardDevice.visibility = View.VISIBLE
-            cardSupport.visibility = View.VISIBLE
-            footer.visibility = View.VISIBLE
-
-            bindModuleState()
-            if (moduleActive) bindMaster()
-            bindDevice()
-            bindSupport()
-        } else {
+        if (!rootGranted) {
             cardRoot.visibility = View.VISIBLE
             cardModule.visibility = View.GONE
             cardMaster.visibility = View.GONE
             cardDevice.visibility = View.GONE
             cardSupport.visibility = View.GONE
             footer.visibility = View.GONE
-
             bindRootCard()
+            return
         }
+
+        cardRoot.visibility = View.GONE
+        cardModule.visibility = View.VISIBLE
+        cardDevice.visibility = View.VISIBLE
+        cardSupport.visibility = View.VISIBLE
+        footer.visibility = View.VISIBLE
+
+        // 运行条件：root 已授权 + LSPosed 已启用本模块，二者缺一不显示总开关
+        val ready = lspState?.enabled == true
+        cardMaster.visibility = if (ready) View.VISIBLE else View.GONE
+
+        bindModuleCard()
+        if (ready) bindMaster()
+        bindDevice()
+        bindSupport()
     }
 
-    // endregion
-
-    // region 未授权：Root 卡片
+    private fun bindMaster() {
+        val context = requireContext()
+        masterSwitch.setOnCheckedChangeListener(null)
+        masterSwitch.isChecked = ModulePrefs.isMasterEnabled(context)
+        masterHint.setText(
+            if (masterSwitch.isChecked) R.string.master_unlocked_hint else R.string.master_locked_hint
+        )
+        masterSwitch.setOnCheckedChangeListener { _, checked ->
+            ModulePrefs.setMasterEnabled(context, checked)
+            masterHint.setText(
+                if (checked) R.string.master_unlocked_hint else R.string.master_locked_hint
+            )
+            snack(if (checked) R.string.master_on else R.string.master_off)
+        }
+        requireView().findViewById<View>(R.id.rowMaster).setOnClickListener {
+            if (rootGranted) masterSwitch.toggle()
+        }
+    }
 
     private fun bindRootCard() {
         val context = requireContext()
@@ -143,7 +269,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
         verifyButton.isEnabled = !verifying
         verifyButton.setText(if (verifying) R.string.root_verifying else R.string.root_verify_button)
-        verifyButton.setOnClickListener { confirmVerify() }
     }
 
     private fun confirmVerify() {
@@ -168,8 +293,9 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 verifying = false
                 ModulePrefs.setRootVerified(requireContext(), granted)
                 if (granted) {
-                    // 授权成功：连同底部导航一起重建，切到完整界面
-                    requireActivity().recreate()
+                    applyVisibility()
+                    refreshModuleState(force = true)
+                    snack(R.string.root_verify_ok)
                 } else {
                     bindRootCard()
                     MaterialAlertDialogBuilder(requireContext())
@@ -184,52 +310,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
 
     // endregion
 
-    // region 已授权：模块状态 / 总开关 / 设备 / 支持
-
-    private fun bindModuleState() {
-        val status = ModuleStatus.detect()
-        val stateView = requireView().findViewById<TextView>(R.id.tvModuleState)
-        val detailView = requireView().findViewById<TextView>(R.id.tvModuleDetail)
-        val iconView = requireView().findViewById<ImageView>(R.id.ivModuleState)
-        val accent = ContextCompat.getColor(requireContext(), R.color.accent)
-        val muted = ContextCompat.getColor(requireContext(), R.color.text_secondary)
-
-        stateView.setText(if (status.active) R.string.module_active else R.string.module_inactive)
-        stateView.setTextColor(if (status.active) accent else muted)
-        iconView.setColorFilter(if (status.active) accent else muted)
-
-        val frameworkLine = if (status.active) {
-            "框架版本：LSPosed API ${status.bridgeVersion}"
-        } else {
-            "未在 LSPosed 中启用。请在 LSPosed 管理器启用「Artk 工具箱」，\n" +
-                "并把 com.artk.tool 一并加入作用域（否则无法自检）"
-        }
-        detailView.text = buildString {
-            appendLine("版本：${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
-            appendLine(frameworkLine)
-            append("作用域：${FeatureCatalog.sections.size} 个分类 / 共 ${FeatureCatalog.totalCount()} 项功能")
-        }
-    }
-
-    private fun bindMaster() {
-        val context = requireContext()
-        masterSwitch.setOnCheckedChangeListener(null)
-        masterSwitch.isChecked = ModulePrefs.isMasterEnabled(context)
-        masterHint.setText(
-            if (masterSwitch.isChecked) R.string.master_unlocked_hint else R.string.master_locked_hint
-        )
-        masterSwitch.setOnCheckedChangeListener { _, checked ->
-            ModulePrefs.setMasterEnabled(context, checked)
-            masterHint.setText(
-                if (checked) R.string.master_unlocked_hint else R.string.master_locked_hint
-            )
-            snack(if (checked) R.string.master_on else R.string.master_off)
-        }
-
-        requireView().findViewById<View>(R.id.rowMaster).setOnClickListener {
-            if (rootGranted) masterSwitch.toggle()
-        }
-    }
+    // region 设备信息与支持
 
     private fun bindDevice() {
         val device = DeviceInfo.read()
@@ -266,8 +347,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         }
     }
 
-    // endregion
-
     private fun openUrl(url: String) {
         runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
     }
@@ -275,4 +354,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private fun snack(resId: Int) {
         Snackbar.make(requireView(), resId, Snackbar.LENGTH_SHORT).show()
     }
+
+    // endregion
 }

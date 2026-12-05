@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import com.artk.tool.R
+import com.artk.tool.core.LsposedState
 import com.artk.tool.core.ModulePrefs
 import com.artk.tool.core.RunGate
 import com.artk.tool.core.UiPrefs
@@ -85,6 +86,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         showTab(selectedTabId)
+
+        // 后台预热：读一次 LSPosed 配置并缓存，功能页/搜索页判断时不再等 su
+        Thread { LsposedState.detect(applicationContext) }.start()
     }
 
     override fun onResume() {

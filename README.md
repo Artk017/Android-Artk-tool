@@ -66,7 +66,8 @@
 | 未授权 | **界面降级**：底栏只留「首页/设置」，首页只显示 Root 权限卡片（设备信息、模块状态、总开关、支持开发全部隐藏） |
 | 未授权 | 若从其它入口进入功能页，所有开关禁用并提示 |
 | 已授权 | Root 卡片隐藏，设备信息 / 模块状态恢复，底栏补齐「功能/搜索」；`root_verified` 记入 SharedPreferences |
-| 总开关 | 仅当 **root 已授权 + LSPosed 已启用本模块** 同时满足才显示；缺 LSPosed 激活时该卡片整块隐藏，功能开关也一并禁用 |
+| 总开关 | 仅当 **root 已授权 + LSPosed 已启用本模块** 同时满足才显示；任一条件不满足时该卡片整块隐藏，功能开关也一并禁用 |
+| 模块状态 | 直接读 LSPosed 配置库判断，**不依赖把模块自身加入作用域**（LSPosed 不允许这么做） |
 | 卸载 root | 下次进页面探测不到 su 时自动作废历史授权记录 |
 
 > 应用不会在启动、切页、点开关时自行提权；`su` 只由上面那一次显式点击发起。
@@ -159,8 +160,10 @@ LSPosed 管理器 → 启用模块 → 勾选作用域（`system`、`com.android
 `com.android.settings`、`com.heytap.market`、`com.heytap.browser`、`com.android.launcher`、`com.artk.tool`）
 → 重启对应进程或整机。
 
-> 把 `com.artk.tool` 也勾上后，首页会自动从「模块未激活」变为「模块已激活」，
-> 因为该状态是通过本进程能否加载 `XposedBridge` 真实判定的。
+> **注意**：LSPosed 的作用域里不能（也不需要）勾选模块自身 `com.artk.tool`。
+> 首页的「模块已启用 / 未启用」改为直接读取 LSPosed 配置库判断：
+> `/data/adb/lspd/config/modules_config.db` 的 `modules_state.enabled` 与 `scope` 表
+> （需 root，读取前在应用私有目录做副本，结果缓存 30 秒）。
 
 ## 开关存储
 

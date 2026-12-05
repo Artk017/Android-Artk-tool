@@ -6,15 +6,15 @@
     android:layout_height="wrap_content"
     android:background="@drawable/bg_dialog_glass"
     android:orientation="vertical"
-    android:padding="22dp">
+    android:padding="16dp">
 
     <TextView
         android:id="@+id/tvDialogTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="16dp"
+        android:layout_marginBottom="11dp"
         android:textColor="?attr/artkText"
-        android:textSize="20sp"
+        android:textSize="17sp"
         android:textStyle="bold" />
 
     <LinearLayout
@@ -28,12 +28,12 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="end"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="10dp"
         android:background="@drawable/bg_dialog_close"
-        android:paddingHorizontal="22dp"
-        android:paddingVertical="9dp"
+        android:paddingHorizontal="15dp"
+        android:paddingVertical="6dp"
         android:text="@string/action_close"
         android:textColor="?attr/artkAccent"
-        android:textSize="15sp"
+        android:textSize="13sp"
         android:textStyle="bold" />
 </LinearLayout>

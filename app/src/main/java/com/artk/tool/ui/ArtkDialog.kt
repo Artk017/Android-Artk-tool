@@ -28,7 +28,7 @@ object ArtkDialog {
     ) {
         val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val density = context.resources.displayMetrics.density
-        val pad = (14 * density).toInt()
+        val pad = (10 * density).toInt()
         val accent = resolveAttr(context, R.attr.artkAccent, R.color.accent_blue)
         val accentSoft = resolveAttr(context, R.attr.artkAccentSoft, R.color.accent_blue_soft)
         val text = resolveAttr(context, R.attr.artkText, R.color.text_primary)
@@ -44,7 +44,7 @@ object ArtkDialog {
 
             val row = TextView(context).apply {
                 this.text = label
-                textSize = 16f
+                textSize = 15f
                 setTextColor(if (selected) accent else text)
                 typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
                 background = ContextCompat.getDrawable(context, R.drawable.bg_dialog_option)?.mutate()?.apply {
@@ -53,7 +53,7 @@ object ArtkDialog {
                 gravity = Gravity.CENTER_VERTICAL
                 compoundDrawablePadding = (12 * density).toInt()
                 setCompoundDrawables(bar, null, null, null)
-                setPadding(pad * 2, pad, pad, pad)
+                setPadding((pad + 3 * density).toInt(), pad, pad, pad)
                 setOnClickListener {
                     onPick(index)
                     dialogRef?.dismiss()
@@ -64,7 +64,7 @@ object ArtkDialog {
                 LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = if (index == 0) 0 else (6 * density).toInt() }
+                ).apply { topMargin = if (index == 0) 0 else (4 * density).toInt() }
             )
         }
 
@@ -77,7 +77,7 @@ object ArtkDialog {
             this.text = message
             textSize = 14.5f
             setTextColor(resolveAttr(context, R.attr.artkText2, R.color.text_secondary))
-            val p = (4 * context.resources.displayMetrics.density).toInt()
+            val p = (2 * context.resources.displayMetrics.density).toInt()
             setPadding(0, 0, 0, p)
         }
         build(context, title, tv)
@@ -92,7 +92,7 @@ object ArtkDialog {
         onConfirm: () -> Unit
     ) {
         val density = context.resources.displayMetrics.density
-        val pad = (14 * density).toInt()
+        val pad = (10 * density).toInt()
         val accent = resolveAttr(context, R.attr.artkAccent, R.color.accent_blue)
         val text = resolveAttr(context, R.attr.artkText, R.color.text_primary)
         val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
@@ -100,13 +100,13 @@ object ArtkDialog {
             this.text = message
             textSize = 14.5f
             setTextColor(resolveAttr(context, R.attr.artkText2, R.color.text_secondary))
-            setPadding(0, 0, 0, (10 * density).toInt())
+            setPadding(0, 0, 0, (8 * density).toInt())
         }
         content.addView(msgView)
         var dialogRef: DialogInterface? = null
         val confirmView = TextView(context).apply {
             this.text = confirmLabel
-            textSize = 16f
+            textSize = 15f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(accent)
             gravity = Gravity.CENTER
@@ -134,17 +134,17 @@ object ArtkDialog {
     ) {
         val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val density = context.resources.displayMetrics.density
-        val pad = (14 * density).toInt()
+        val pad = (10 * density).toInt()
         val text = resolveAttr(context, R.attr.artkText, R.color.text_primary)
 
         var dialogRef: DialogInterface? = null
         items.forEachIndexed { index, label ->
             val row = TextView(context).apply {
                 this.text = label
-                textSize = 16f
+                textSize = 15f
                 setTextColor(text)
                 background = ContextCompat.getDrawable(context, R.drawable.bg_row_ripple)
-                setPadding(pad * 2, pad, pad, pad)
+                setPadding((pad + 3 * density).toInt(), pad, pad, pad)
                 setOnClickListener {
                     onPick(index)
                     dialogRef?.dismiss()
@@ -175,8 +175,15 @@ object ArtkDialog {
             .setView(view)
             .show()
         // 去掉 Material 默认的白色 window 背景，露出自定义玻璃卡片
-        dialog.window?.setDimAmount(0.62f)
+        dialog.window?.setDimAmount(0.55f)
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        // 精致小巧：宽度取屏幕宽 - 48dp，上限 320dp
+        val dm = android.util.DisplayMetrics()
+        @Suppress("DEPRECATION")
+        context.resources.displayMetrics.let { dm.setTo(it) }
+        val maxW = (320 * dm.density).toInt()
+        val wanted = dm.widthPixels - (48 * dm.density).toInt()
+        dialog.window?.setLayout(Math.min(wanted, maxW), android.view.WindowManager.LayoutParams.WRAP_CONTENT)
         view.findViewById<View>(R.id.btnDialogClose).setOnClickListener { dialog.dismiss() }
         return dialog
     }

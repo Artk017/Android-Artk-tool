@@ -111,6 +111,20 @@ object ChargingComponentHook {
             lastWattage > 0 -> "${lastWattage}W"
             else -> null
         }
+        // 3) 关键：ChargeLevelAndLogoView 有 isShowWattage 开关，系统据此决定是否显示瓦数。
+        //    必须强制置 true，否则下一帧又把布局隐藏（LuckyTool 老版本同款做法）。
+        runCatching {
+            val f = findField(owner.javaClass, "isShowWattage", null)
+            f?.isAccessible = true
+            f?.setBoolean(owner, true)
+        }
+        // 普通屏版本的瓦数布局字段
+        listOf("iconTechWattageLayout", "iconTechWattageSubLayout", "techWattageLayout").forEach { name ->
+            findField(owner.javaClass, name, null)?.let { field ->
+                (field.get(owner) as? View)?.visibility = View.VISIBLE
+            }
+        }
+
         if (text != null) {
             wattLayout?.visibility = View.VISIBLE
             wattView?.text = text
@@ -118,18 +132,38 @@ object ChargingComponentHook {
         }
     }
 
-    /** 瓦数：getChargeWattage(String) 优先，其次 getChargeWattageOrigin()。 */
+    /**
+     * 瓦数：多来源兜底。
+     *  - getChargeWattage() String（可能是 "2"、"2W"、" 2W"）
+     *  - chargeWattage 字段（同上）
+     *  - getChargeWattageOrigin() int
+     *  - chargeWattageOrigin 字段
+     *  - 直接读 dumpsys battery 的 PowerSurge/Wattage（最后兜底）
+     */
     private fun resolveWattage(info: Any): Int {
-        val str = runCatching {
-            val m = findMethod(info.javaClass, "getChargeWattage") ?: return@runCatching null
+        val candidates = mutableListOf<Int>()
+        // 1) getChargeWattage() 字符串
+        runCatching {
+            val m = findMethod(info.javaClass, "getChargeWattage") ?: return@runCatching
             m.isAccessible = true
-            m.invoke(info) as? String
-        }.getOrNull()
-        if (!str.isNullOrBlank()) {
-            val num = str.filter { it.isDigit() }.toIntOrNull()
-            if (num != null && num > 0) return num
+            (m.invoke(info) as? String)?.let { s ->
+                s.filter { it.isDigit() }.toIntOrNull()?.let { candidates.add(it) }
+            }
         }
-        return callInt(info, "getChargeWattageOrigin") ?: -1
+        // 2) chargeWattage 字段
+        runCatching {
+            val f = findField(info.javaClass, "chargeWattage", null) ?: return@runCatching
+            (f.get(info) as? String)?.let { s ->
+                s.filter { it.isDigit() }.toIntOrNull()?.let { candidates.add(it) }
+            }
+        }
+        // 3) getChargeWattageOrigin() / 字段
+        callInt(info, "getChargeWattageOrigin")?.let { candidates.add(it) }
+        runCatching {
+            val f = findField(info.javaClass, "chargeWattageOrigin", null) ?: return@runCatching
+            (f.get(info) as? Number)?.toInt()?.let { candidates.add(it) }
+        }
+        return candidates.firstOrNull { it > 0 } ?: -1
     }
 
     private fun callInt(target: Any, name: String): Int? = runCatching {

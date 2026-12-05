@@ -26,10 +26,24 @@ class CategoryActivity : ThemeActivity() {
 
     private lateinit var section: Section
     private lateinit var adapter: FeatureRowAdapter
+    /** 重启作用域后刷新列表，清除黄色"待重启"标题 */
+    private val restartDoneReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
+            if (intent?.action == ScopeRestart.ACTION_RESTART_DONE) {
+                adapter?.notifyDataSetChanged()
+            }
+        }
+    }
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_category)
+        androidx.core.content.ContextCompat.registerReceiver(
+            this, restartDoneReceiver,
+            android.content.IntentFilter(ScopeRestart.ACTION_RESTART_DONE),
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+        )
 
         val title = intent.getStringExtra(EXTRA_SECTION_TITLE).orEmpty()
         section = FeatureCatalog.sections.firstOrNull { it.title == title }
@@ -122,5 +136,10 @@ class CategoryActivity : ThemeActivity() {
 
     companion object {
         const val EXTRA_SECTION_TITLE = "section_title"
+    }
+
+    override fun onDestroy() {
+        runCatching { unregisterReceiver(restartDoneReceiver) }
+        super.onDestroy()
     }
 }

@@ -23,6 +23,14 @@ import com.artk.tool.core.RunGate
 class SearchFragment : Fragment(R.layout.fragment_search) {
 
     private lateinit var adapter: FeatureRowAdapter
+    private val restartDoneReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
+            if (intent?.action == ScopeRestart.ACTION_RESTART_DONE && ::adapter.isInitialized) {
+                adapter.notifyDataSetChanged()
+            }
+        }
+    }
+
     private lateinit var hintView: TextView
 
     private var pendingQuery = ""
@@ -67,6 +75,20 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
                 view.postDelayed(searchDebounce, 180)
             }
         })
+    }
+
+    override fun onStart() {
+        super.onStart()
+        androidx.core.content.ContextCompat.registerReceiver(
+            requireContext(), restartDoneReceiver,
+            android.content.IntentFilter(ScopeRestart.ACTION_RESTART_DONE),
+            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+    }
+
+    override fun onStop() {
+        runCatching { requireContext().unregisterReceiver(restartDoneReceiver) }
+        super.onStop()
     }
 
     override fun onDestroyView() {

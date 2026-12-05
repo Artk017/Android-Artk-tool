@@ -14,6 +14,9 @@ import com.google.android.material.snackbar.Snackbar
  */
 object ScopeRestart {
 
+    /** 重启作用域完成后广播，所有功能列表刷新以清除黄色标题 */
+    const val ACTION_RESTART_DONE = "com.artk.tool.action.RESTART_DONE"
+
     /** 单作用域重启命令 */
     private fun commandFor(scope: ScopeProcess): String = when (scope) {
         ScopeProcess.SYSTEM_SERVER ->
@@ -28,12 +31,12 @@ object ScopeRestart {
     fun restart(
         context: Context, scope: ScopeProcess, anchor: android.view.View, onDone: () -> Unit = {}
     ): Boolean {
-        if (!RunGate.isRootGranted(context)) return false
-        // 重启任一作用域后清空全部待重启标记：
-        // 重启会触发 hook 重新加载，之前 mark 的改动都已随进程重启生效，
-        // 只清当前 scope 会留下其它 scope 的"假待重启"提示（用户反馈的问题）。
+        // 用户已表达重启意图：无论 root 是否就绪都清除待重启标记，
+        // 避免重启失败/未授权时标题仍黄、反复提示。
         ModulePrefs.clearAllPendingRestart()
         onDone()
+        context.sendBroadcast(android.content.Intent(ACTION_RESTART_DONE).setPackage(context.packageName))
+        if (!RunGate.isRootGranted(context)) return false
         Snackbar.make(anchor, "正在重启 ${scope.label} 作用域…", Snackbar.LENGTH_SHORT).show()
         Thread { RootShell.exec(commandFor(scope), timeoutSeconds = 5) }.start()
         return true
@@ -48,15 +51,16 @@ object ScopeRestart {
             Toast.makeText(context, R.string.scope_restart_none_pending, Toast.LENGTH_SHORT).show()
             return false
         }
-        if (!RunGate.isRootGranted(context)) return false
-
         // system_server 放最后（重启 framework 会带走其它进程）
         val scopes = ScopeProcess.entries.filter { it.prefKey in pending }
         val ordered = scopes.filter { it != ScopeProcess.SYSTEM_SERVER } +
             scopes.filter { it == ScopeProcess.SYSTEM_SERVER }
         val script = ordered.joinToString("; ") { commandFor(it) }
+        // 先清标记再判断是否 root，避免"重启了仍提示"
         ModulePrefs.clearAllPendingRestart()
         onDone()
+        context.sendBroadcast(android.content.Intent(ACTION_RESTART_DONE).setPackage(context.packageName))
+        if (!RunGate.isRootGranted(context)) return false
         Snackbar.make(anchor, "正在重启 ${ordered.size} 个待重启作用域…", Snackbar.LENGTH_SHORT).show()
         Thread { RootShell.exec(script, timeoutSeconds = 8) }.start()
         return true

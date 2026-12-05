@@ -102,11 +102,18 @@ fun UiSettingsScreen(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 20.dp)
         ) {
-            PreviewCard(tabs = tabs, barCornerPercent, indicatorCornerPercent, barScalePercent)
+            PreviewCard(
+                tabs = tabs,
+                barCornerPercent = barCornerPercent,
+                indicatorCornerPercent = indicatorCornerPercent,
+                barScalePercent = barScalePercent,
+                modifier = Modifier.weight(1f)
+            )
+
+            Spacer(Modifier.height(14.dp))
 
             // 参数分组卡：三项共用，紧凑排布
             Column(
@@ -117,7 +124,6 @@ fun UiSettingsScreen(
             ) {
                 SliderItem(
                     title = "底栏四角弧度",
-                    hint = "50% 全圆胶囊 · 0% 直角",
                     valueText = "$barCornerPercent%",
                     value = barCornerPercent.toFloat(),
                     valueRange = 0f..50f,
@@ -127,7 +133,6 @@ fun UiSettingsScreen(
                 HorizontalDivider()
                 SliderItem(
                     title = "选中高光四角弧度",
-                    hint = "0% 直角 · 50% 正圆",
                     valueText = "$indicatorCornerPercent%",
                     value = indicatorCornerPercent.toFloat(),
                     valueRange = 0f..50f,
@@ -137,7 +142,6 @@ fun UiSettingsScreen(
                 HorizontalDivider()
                 SliderItem(
                     title = "底栏整体缩放",
-                    hint = "只改变绘制比例，不影响布局占位",
                     valueText = "$barScalePercent%",
                     value = barScalePercent.toFloat(),
                     valueRange = 80f..120f,
@@ -147,16 +151,6 @@ fun UiSettingsScreen(
             }
 
         }
-
-        Text(
-            text = "改动即时生效，返回主界面即可看到效果",
-            color = TextSecondary,
-            fontSize = 12.5.sp,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 10.dp, bottom = 14.dp)
-        )
     }
 }
 
@@ -165,10 +159,11 @@ private fun PreviewCard(
     tabs: List<BottomTab>,
     barCornerPercent: Int,
     indicatorCornerPercent: Int,
-    barScalePercent: Int
+    barScalePercent: Int,
+    modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .background(Card)
@@ -181,23 +176,37 @@ private fun PreviewCard(
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Medium
             )
-            Spacer(Modifier.weight(1f))
-            Text(
-                text = "圆角 $barCornerPercent% · 高光 $indicatorCornerPercent% · 缩放 $barScalePercent%",
-                color = TextSecondary,
-                fontSize = 11.5.sp
-            )
+
         }
 
         // 模拟页面底栏区域，占比更大，能真实反映缩放与圆角
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(196.dp)
+                .weight(1f)
                 .padding(top = 12.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .background(Bg)
         ) {
+            // 模拟页面内容：几条卡片占位，让预览不显得空
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp)
+                    .padding(top = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                repeat(4) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(54.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Card.copy(alpha = 0.72f))
+                    )
+                }
+            }
+
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -220,7 +229,6 @@ private fun PreviewCard(
 @Composable
 private fun SliderItem(
     title: String,
-    hint: String,
     valueText: String,
     value: Float,
     valueRange: ClosedFloatingPointRange<Float>,
@@ -231,13 +239,13 @@ private fun SliderItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
-            .padding(top = 14.dp, bottom = 6.dp)
+            .padding(top = 12.dp, bottom = 8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = title,
                 color = TextPrimary,
-                fontSize = 16.sp,
+                fontSize = 15.sp,
                 modifier = Modifier.weight(1f)
             )
             Text(
@@ -247,12 +255,6 @@ private fun SliderItem(
                 fontWeight = FontWeight.Medium
             )
         }
-        Text(
-            text = hint,
-            color = TextSecondary,
-            fontSize = 12.sp,
-            modifier = Modifier.padding(top = 2.dp)
-        )
         Slider(
             value = value,
             onValueChange = onValueChange,
@@ -260,7 +262,8 @@ private fun SliderItem(
             steps = steps,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 2.dp, bottom = 4.dp),
+                .height(34.dp)
+                .padding(top = 2.dp),
             colors = SliderDefaults.colors(
                 thumbColor = Accent,
                 activeTrackColor = Accent,

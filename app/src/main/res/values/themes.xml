@@ -42,6 +42,7 @@
 
     <style name="Text.NavLabel" parent="">
         <item name="android:textSize">10sp</item>
+        <item name="android:includeFontPadding">false</item>
         <item name="android:textColor">@color/nav_inactive</item>
     </style>
 

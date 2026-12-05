@@ -3,14 +3,19 @@
 面向 **ColorOS / OPlus（OPPO / OnePlus / Realme）** 的 LSPosed 模块。
 核验环境：OnePlus PJZ110（一加 13）/ Android 17 (SDK 37) / OPlusOS V17.0.0。
 
-> 当前版本 **0.2.1**（`versionCode 3`）：界面与底部导航对齐 LuckyTool；新增 Root 权限门禁，
-> 未授权 root 时总开关与所有功能开关均不可操作。**尚未挂接任何 Hook 实现**。
+> 当前版本 **0.2.2**（`versionCode 4`）：底部导航按 LuckyTool 反编译源码复刻（60dp 胶囊 / CircleShape /
+> 48dp item / primary@15% 指示器），并修掉了 ripple 无 mask 导致的"巨大圆圈"。
+> 未授权 root 时界面降级为单页。**尚未挂接任何 Hook 实现**。
 
 ## 界面
 
-| 首页 | 功能 | 分类详情 |
+| 授权后首页 | 功能 | 分类详情 |
 |---|---|---|
 | ![首页](docs/screenshots/home.png) | ![功能](docs/screenshots/features.png) | ![分类](docs/screenshots/category.png) |
+
+| 未授权首页（降级） |
+|---|
+| ![未授权](docs/screenshots/home_no_root.png) |
 
 | 搜索 | 设置 |
 |---|---|
@@ -24,7 +29,10 @@
 - 状态栏图标强制深色（`windowLightStatusBar=true`），浅色背景下不刺眼也不发虚
 - 分类行 = 彩色圆角方形图标（彩色底 + 白色字形）+ 标题 + 功能摘要 + 箭头
 - 开关使用 Material 3 `MaterialSwitch`，开启态为强调色 `#2B7DE9`
-- 底部导航照 LuckyTool 做双态图标：**选中=实心+蓝色，未选中=线框+灰色**，胶囊高约 62dp
+- 底部导航参数直接取自 LuckyTool 反编译源码（`LiquidGlassBottomBarKt`）：
+  高度 **60dp**、`CircleShape`（等价圆角 30dp）、每项 **48×48dp**、选中指示器 `primary@15%` 圆形、
+  阴影 `blur 10 / alpha 0.1~0.2`；胶囊宽度随条目数自适应并居中
+- 图标双态：**选中=实心+蓝色，未选中=线框+灰色**
 
 ## Root 权限（重要）
 
@@ -34,8 +42,9 @@
 |---|---|
 | 进页面 | 只做**只读探测**：查找 `su` 路径 + 查询已安装的 root 管理器包（`<queries>` 声明），**不执行任何命令** |
 | 授权 | 仅当用户点「检测 root 授权（会请求 su）」并在确认弹窗点「立即检测」时，才发起一次 `su -c id`，由 KernelSU / Magisk 弹框，**是否给由你决定** |
-| 未授权 | 首页总开关禁用（灰）+ 点击弹出说明；功能页 / 搜索结果里的所有开关同样禁用并提示 |
-| 已授权 | 总开关解锁；`root_verified` 记入 SharedPreferences，重启仍有效 |
+| 未授权 | **界面降级**：底栏只留「首页/设置」，首页只显示 Root 权限卡片（设备信息、模块状态、总开关、支持开发全部隐藏） |
+| 未授权 | 若从其它入口进入功能页，所有开关禁用并提示 |
+| 已授权 | Root 卡片隐藏，设备信息 / 模块状态 / 总开关恢复显示，底栏补齐「功能/搜索」；`root_verified` 记入 SharedPreferences |
 | 卸载 root | 下次进页面探测不到 su 时自动作废历史授权记录 |
 
 > 应用不会在启动、切页、点开关时自行提权；`su` 只由上面那一次显式点击发起。

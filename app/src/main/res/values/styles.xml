@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+
+    <!-- 每项 48x48dp，居中；按压用圆形 mask，避免出现巨大的圆圈 -->
     <style name="NavItem">
         <item name="android:orientation">vertical</item>
         <item name="android:gravity">center</item>
-        <item name="android:paddingVertical">4dp</item>
-        <item name="android:background">@drawable/bg_row_ripple</item>
+        <item name="android:background">@drawable/bg_nav_item_ripple</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
     </style>
@@ -19,4 +20,5 @@
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
     </style>
+
 </resources>

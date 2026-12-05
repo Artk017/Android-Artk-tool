@@ -12,34 +12,36 @@
         android:layout_height="0dp"
         android:layout_weight="1" />
 
+    <!-- 底部液态玻璃胶囊：高度 60dp、CircleShape 圆角 30dp、距底 8dp(剩余由系统 inset 提供) -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingHorizontal="16dp"
-        android:paddingBottom="10dp">
+        android:paddingBottom="16dp">
 
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:id="@+id/navBar"
+            android:layout_width="wrap_content"
+            android:layout_height="60dp"
+            android:layout_gravity="center_horizontal"
+            android:paddingHorizontal="12dp"
             android:background="@drawable/bg_nav_pill"
-            android:elevation="8dp"
+            android:elevation="6dp"
             android:gravity="center"
-            android:orientation="horizontal"
-            android:paddingVertical="6dp">
+            android:orientation="horizontal">
 
             <LinearLayout
                 android:id="@+id/navHome"
                 style="@style/NavItem"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1">
+                android:layout_width="48dp"
+                android:layout_height="48dp">
 
                 <ImageView
                     android:id="@+id/navHomeIcon"
                     style="@style/NavIcon"
-                    android:layout_width="23dp"
-                    android:layout_height="23dp"
-                    android:layout_marginBottom="3dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginBottom="1dp"
                     android:src="@drawable/ic_nav_home" />
 
                 <TextView
@@ -53,16 +55,15 @@
             <LinearLayout
                 android:id="@+id/navFeatures"
                 style="@style/NavItem"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1">
+                android:layout_width="48dp"
+                android:layout_height="48dp">
 
                 <ImageView
                     android:id="@+id/navFeaturesIcon"
                     style="@style/NavIcon"
-                    android:layout_width="23dp"
-                    android:layout_height="23dp"
-                    android:layout_marginBottom="3dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginBottom="1dp"
                     android:src="@drawable/ic_nav_grid" />
 
                 <TextView
@@ -76,16 +77,15 @@
             <LinearLayout
                 android:id="@+id/navSearch"
                 style="@style/NavItem"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1">
+                android:layout_width="48dp"
+                android:layout_height="48dp">
 
                 <ImageView
                     android:id="@+id/navSearchIcon"
                     style="@style/NavIcon"
-                    android:layout_width="23dp"
-                    android:layout_height="23dp"
-                    android:layout_marginBottom="3dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginBottom="1dp"
                     android:src="@drawable/ic_nav_search" />
 
                 <TextView
@@ -99,16 +99,15 @@
             <LinearLayout
                 android:id="@+id/navSettings"
                 style="@style/NavItem"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1">
+                android:layout_width="48dp"
+                android:layout_height="48dp">
 
                 <ImageView
                     android:id="@+id/navSettingsIcon"
                     style="@style/NavIcon"
-                    android:layout_width="23dp"
-                    android:layout_height="23dp"
-                    android:layout_marginBottom="3dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_marginBottom="1dp"
                     android:src="@drawable/ic_nav_settings" />
 
                 <TextView

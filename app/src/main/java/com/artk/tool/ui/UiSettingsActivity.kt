@@ -57,9 +57,11 @@ class UiSettingsActivity : ThemeActivity() {
                     barScalePercent = barScalePercent,
                     themeColor = themeColor,
                     themeColorLabels = ThemePrefs.COLOR_MODES,
-                    onThemeColorChange = {
-                        themeColor = it
-                        ThemePrefs.setColorMode(this, it)
+                    onThemeColorChange = { mode ->
+                        val changed = mode != themeColor
+                        themeColor = mode
+                        ThemePrefs.setColorMode(this, mode)
+                        if (changed) ensureNightModeApplied()
                     },
                     style = themeStyle,
                     styleLabels = ThemePrefs.STYLES,
@@ -99,5 +101,23 @@ class UiSettingsActivity : ThemeActivity() {
                 )
             }
         }
+    }
+
+    /**
+     * 主题颜色切换后强制重建当前页。
+     *
+     * [ThemeActivity] 为支持界面语言覆盖了 `attachBaseContext`（自建 Configuration），
+     * AppCompat 在这个自定义 context 下只更新了 Activity 的 configuration（窗口背景会变），
+     * **不会重建 Activity**；而 Compose 只在重建时才会用新主题重新组合，
+     * 于是出现「背景变了、卡片与文字还是旧配色」的错乱，退出再进才正常。
+     *
+     * 这里延迟一帧后重建：若 AppCompat 抢先重建，本实例已销毁（isDestroyed 为真）直接跳过，
+     * 不会重复重建；否则由我们补上这次重建。
+     */
+    private fun ensureNightModeApplied() {
+        window.decorView.postDelayed({
+            if (isFinishing || isDestroyed) return@postDelayed
+            recreate()
+        }, 120L)
     }
 }

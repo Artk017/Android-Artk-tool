@@ -1,23 +1,26 @@
 package com.artk.tool.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.view.View
+import android.widget.Toast
 import com.artk.tool.R
+import com.artk.tool.core.RootShell
+import com.artk.tool.core.RunGate
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 
 /**
- * 重启指引弹窗（首页右上角按钮与分类页电源按钮共用）。
+ * 系统重启入口（首页右上角按钮与分类页电源按钮共用）。
  *
- * 应用不主动申请 root，因此重启只给出可操作的指引和命令，
- * 是否执行完全由用户在系统/管理器侧决定。
+ * 「重启」= 整机冷重启（reboot），需二次确认；
+ * 「软重启」= 重启 zygote / system_server，界面重新走开机动画但不断电。
+ *
+ * 应用不会自行提权：只有用户已主动授权 root（root_verified）时才执行命令，
+ * 且命令只由用户点击触发。
  */
 object RestartUi {
 
-    /** 右上角按钮：两个选项，重启需要二次确认，软重启直接进入指引 */
-    fun showOptions(context: Context, packages: List<String>, anchor: View) {
+    fun showOptions(context: Context, anchor: View) {
         MaterialAlertDialogBuilder(context)
             .setTitle(R.string.action_restart_hint)
             .setItems(
@@ -26,45 +29,47 @@ object RestartUi {
                     context.getString(R.string.restart_option_soft)
                 )
             ) { _, which ->
-                if (which == 0) confirmReboot(context, packages, anchor)
-                else showGuide(context, packages, anchor)
+                if (which == 0) confirmReboot(context, anchor)
+                else executeSoftReboot(context, anchor)
             }
             .setNegativeButton(R.string.action_close, null)
             .show()
     }
 
-    private fun confirmReboot(context: Context, packages: List<String>, anchor: View) {
+    private fun confirmReboot(context: Context, anchor: View) {
         MaterialAlertDialogBuilder(context)
             .setTitle(R.string.restart_reboot_confirm_title)
             .setMessage(R.string.restart_reboot_confirm_msg)
             .setPositiveButton(R.string.restart_option_reboot) { _, _ ->
-                showGuide(context, packages, anchor)
+                execute(context, "reboot", anchor, R.string.restart_do_reboot)
             }
             .setNegativeButton(R.string.action_close, null)
             .show()
     }
 
-    /** 与分类页电源按钮完全一致的重启指引 */
-    fun showGuide(context: Context, packages: List<String>, anchor: View) {
-        val command = packages.distinct().joinToString("\n") {
-            "adb shell su -c \"killall $it\""
+    private fun executeSoftReboot(context: Context, anchor: View) {
+        execute(context, "killall zygote", anchor, R.string.restart_do_soft)
+    }
+
+    private fun execute(context: Context, command: String, anchor: View, pendingMsg: Int) {
+        if (!RunGate.isRootGranted(context)) {
+            MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.root_required_title)
+                .setMessage(R.string.root_required_msg)
+                .setPositiveButton(R.string.action_close, null)
+                .show()
+            return
         }
 
-        MaterialAlertDialogBuilder(context)
-            .setTitle(R.string.action_restart_hint)
-            .setMessage(
-                "开关改动后需要让宿主进程重新加载模块。\n\n" +
-                    "本应用不申请 root 权限，请用下面任一方式重启：\n" +
-                    "1) 重启手机（最稳）\n" +
-                    "2) 在 LSPosed 管理器中对本模块点「软重启」\n" +
-                    "3) 电脑执行：\n$command"
-            )
-            .setPositiveButton(R.string.restart_copy_command) { _, _ ->
-                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("artk-restart", command))
-                Snackbar.make(anchor, R.string.restart_copied, Snackbar.LENGTH_SHORT).show()
+        Snackbar.make(anchor, pendingMsg, Snackbar.LENGTH_SHORT).show()
+        Thread {
+            val result = RootShell.exec(command, timeoutSeconds = 4)
+            val appContext = context.applicationContext
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                if (result == null) {
+                    Toast.makeText(appContext, R.string.restart_failed, Toast.LENGTH_SHORT).show()
+                }
             }
-            .setNegativeButton(R.string.action_close, null)
-            .show()
+        }.start()
     }
 }

@@ -102,11 +102,7 @@ class CategoryActivity : AppCompatActivity() {
     }
 
     private fun showRestartDialog() {
-        RestartUi.showGuide(
-            this,
-            section.features.map { it.scope.packageName },
-            findViewById(R.id.recyclerRows)
-        )
+        RestartUi.showOptions(this, findViewById(R.id.recyclerRows))
     }
 
     companion object {

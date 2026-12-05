@@ -21,7 +21,6 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.artk.tool.R
-import com.artk.tool.core.FeatureCatalog
 import com.artk.tool.core.LsposedState
 import com.artk.tool.core.ModulePrefs
 import com.artk.tool.core.RunGate
@@ -115,8 +114,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         findViewById<View>(R.id.btnRestart).setOnClickListener {
-            val packages = FeatureCatalog.allFeatures.map { it.scope.packageName }
-            RestartUi.showOptions(this, packages, findViewById(R.id.container))
+            RestartUi.showOptions(this, findViewById(R.id.container))
         }
 
         showTab(selectedTabId)

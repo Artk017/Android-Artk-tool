@@ -131,7 +131,7 @@ object ChargeInfoController {
             .setOngoing(true)
             .setAutoCancel(false)
             .setOnlyAlertOnce(true)
-            .setPriority(Notification.PRIORITY_LOW)
+            .setPriority(Notification.PRIORITY_DEFAULT)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setCategory(Notification.CATEGORY_STATUS)
             .build()
@@ -147,8 +147,13 @@ object ChargeInfoController {
     private fun createChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
-        if (nm.getNotificationChannel(CHANNEL_ID) != null) return
-        val channel = NotificationChannel(CHANNEL_ID, "充电信息", NotificationManager.IMPORTANCE_LOW).apply {
+        // 渠道的锁屏可见性一旦创建就不可改；旧版本渠道 mLockscreenVisibility=-1000
+        // 会把通知压成锁屏Secret。检测并删除重建（仅一次）。
+        val existing = nm.getNotificationChannel(CHANNEL_ID)
+        // 只按 importance 判断：ColorOS 会把 lockscreenVisibility 固定返回 -1000，
+        // 若把它作为条件会导致每次刷新都删渠道+取消通知，通知反复被清掉。
+        if (existing != null && existing.importance == NotificationManager.IMPORTANCE_DEFAULT) return
+        val channel = NotificationChannel(CHANNEL_ID, "充电信息", NotificationManager.IMPORTANCE_DEFAULT).apply {
             description = "充电时显示电压、电流、功率等信息"
             setShowBadge(false)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC

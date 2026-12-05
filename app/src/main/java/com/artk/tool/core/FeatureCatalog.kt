@@ -100,28 +100,31 @@ object FeatureCatalog {
                     id = "flashlight_auto_screen_off",
                     title = "开关手电筒自动息屏",
                     summary = "打开手电筒后自动熄屏，避免误触",
-                    hookPoint = "OplusFlashlightQuickAffordanceConfig.onTriggered(Expandable) intercept",
+                    hookPoint = "OplusFlashlightQuickAffordanceConfig.onTriggered(Expandable) after → PowerManager.goToSleep",
                     scope = SYSTEM_UI,
                     feasibility = READY,
-                    verified = true
+                    verified = true,
+                    implemented = true
                 ),
                 Feature(
                     id = "flashlight_volume_key",
                     title = "音量键控制手电筒",
                     summary = "息屏状态下长按音量键开关手电筒",
-                    hookPoint = "OplusScreenOffTorchHelper.getInstance(Context) after（oplus-services.jar）",
+                    hookPoint = "OplusScreenOffTorchHelper.getInstance(Context) after → 返回 null 时构造实例",
                     scope = SYSTEM_SERVER,
                     feasibility = READY,
-                    verified = true
+                    verified = true,
+                    implemented = true
                 ),
                 Feature(
                     id = "rotation_button_remove",
                     title = "移除旋转屏幕按钮",
                     summary = "不再弹出自动旋转的悬浮按钮",
-                    hookPoint = "shared.rotation.FloatingRotationButton.updateDimensionResources()",
+                    hookPoint = "shared.rotation.FloatingRotationButton.updateDimensionResources() after → mKeyButtonView GONE",
                     scope = SYSTEM_UI,
                     feasibility = READY,
-                    verified = true
+                    verified = true,
+                    implemented = true
                 )
             )
         ),

@@ -7,6 +7,7 @@ import io.github.libxposed.api.XposedModuleInterface
 import com.artk.tool.core.FeatureCatalog
 import com.artk.tool.hook.android.ScrollToTopModeHook
 import com.artk.tool.hook.systemui.DisableHighVolumeWarningHook
+import com.artk.tool.hook.systemui.RemoveUsbConnectDialogHook
 import com.artk.tool.hook.systemui.StatusBarBluetoothIconHook
 
 /**
@@ -52,6 +53,8 @@ class ArtkEntry : XposedModule() {
                     DisableHighVolumeWarningHook.apply(this, param.defaultClassLoader, prefs)
                 ScrollToTopModeHook.FEATURE_ID ->
                     ScrollToTopModeHook.apply(this, param.defaultClassLoader, prefs)
+                RemoveUsbConnectDialogHook.FEATURE_ID ->
+                    RemoveUsbConnectDialogHook.apply(this, param.defaultClassLoader, prefs)
             }
         }
     }

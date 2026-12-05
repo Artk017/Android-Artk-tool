@@ -262,6 +262,23 @@ object FeatureCatalog {
             )
         ),
         Section(
+            title = "系统",
+            iconRes = R.drawable.ic_cat_statusbar,
+            colorRes = R.color.cat_statusbar,
+            subtitle = "SystemUI · 1 项",
+            features = listOf(
+                Feature(
+                    id = "system_remove_usb_dialog",
+                    title = "移除 USB 连接对话框",
+                    summary = "连接 USB 后不再弹出模式选择框，默认进入文件传输",
+                    hookPoint = "com.oplus.systemui.usb.UsbService.showUsbDialog(boolean) before → 强制 onUsbSelect(1)+changeUsbConfig(1)",
+                    scope = SYSTEM_UI,
+                    feasibility = READY,
+                    verified = false
+                )
+            )
+        ),
+        Section(
             title = "桌面",
             iconRes = R.drawable.ic_cat_launcher,
             colorRes = R.color.cat_launcher,

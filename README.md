@@ -190,6 +190,13 @@ LSPosed 管理器 → 启用模块 → 勾选作用域（`system`、`com.android
 | 未连接蓝牙时隐藏图标 | SystemUI | `OplusPhoneStatusBarPolicyExImpl.updateBluetooth$1()` before | 开关即时 |
 | 禁用高音量警告通知 | SystemUI | `OplusPowerUI.start()` after → 注销 `mVolumeReceiver` | 需重启 SystemUI |
 | 点击状态栏返回顶部模式 | system_server | `OplusScrollToTopRusHelper.isInWhiteList()` before 改返回值 | 需重启系统 |
+| 移除 USB 连接对话框 | SystemUI | `UsbService.showUsbDialog(boolean)` before → 强制 `onUsbSelect(1)`+`changeUsbConfig(1,ctx)` 并短路 | 需重启 SystemUI |
+
+移除 USB 连接对话框移植自 LuckyTool v1.3.5（设置键 `remove_usb_connect_dialog`）：
+插入 USB 后不再弹模式选择框，静默切到文件传输（MTP）；3 秒内重复触发做节流。
+本机 V17 实测类名为 `com.oplus.systemui.usb.UsbService`，`showUsbDialog(boolean)`、
+`mNeedShowUsbDialog`、`onUsbSelect(int)`、`changeUsbConfig(int, Context)` 均存在；
+另有 `onUsbConnected` / `updateUsbNotification` 兜底路径应对版本差异。
 
 模式选择对话框照 LuckyTool：单选列表、点选即生效并关闭，选项为「默认 / 禁用 / 移除白名单限制」，
 摘要按 `当前模式: X / 需要重启系统` 显示。

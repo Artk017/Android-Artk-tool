@@ -11,57 +11,74 @@ import android.view.View
 import androidx.annotation.RequiresApi
 
 /**
- * 液态玻璃的「背景采样层」。
+ * 液态玻璃的「背景采样 + 光学处理」层。
  *
- * Compose 没有 backdrop blur，这里用 View 层解决：在 [onDraw] 里把 [source]（页面内容容器）
- * 原样画进自己的画布，再对整个 View 应用 RenderEffect——得到的就是「透过玻璃看到的背景」。
- * 上层再叠 Compose 的色调、镜面高光与内暗晕，才像真正的液态玻璃。
+ * 实现照搬 KernelSU v3.3.1 的 `LiquidGlassLens`（反编译自 `_ref/KernelSU_v3.3.1_32680-release.apk`，
+ * 类名经 R8 混淆为 or1/nr1，shader 原文保留）：
  *
- * **边缘折射**：用 AGSL（RuntimeShader, API 33+）在 GPU 上把接近边缘的采样坐标向中心收缩，
- * 等效于玻璃边缘把背景放大——这是玻璃与磨砂塑料最本质的区别。
- * 不能靠在 onDraw 里画第二遍实现：重复 `source.draw()` 会破坏 Compose 的绘制状态机，
- * 页面会出现内容重影（实机已验证）。
+ *  - 用圆角矩形 SDF 区分「内部」与「边缘折射带」：内部直接采样不变形，
+ *    只有离边缘 [refractionHeight] 以内才做位移，位移量按 `circleMap` 曲线从边缘向内的 0 收敛；
+ *  - 位移方向 = 圆角矩形的梯度（法线）+ [depthEffect] × 向心方向，所以边缘像凸透镜一样把背景"卷"进来；
+ *  - 色散：沿位移方向按红橙黄绿青蓝紫 7 次采样再合成，边缘出现真实的彩色分解。
  *
- * 低版本 / 着色器编译失败时回退为「纯模糊 + Compose 侧高光」，不影响可用性。
+ * 模糊用 `Shader.TileMode.DECAL`（KernelSU 的 BlurEffect 也是 Decal），**不是 CLAMP**：
+ * CLAMP 会在 View 边界把边缘像素横向拉伸，在 56dp 高的胶囊上下各压出一条假横线。
  *
- * 刷新策略：**120ms 轮询**而不是每帧 invalidate。每帧重放整页 displaylist 会明显掉帧，
- * 而模糊半径较大时背景变化本来就看不出差别。
+ * 纯 AGSL 实现（API 33+），低版本/编译失败自动退化为纯模糊。
  */
 class GlassBackdropView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null
 ) : View(context, attrs) {
 
-    /** 被采样的背景视图，通常是 Activity 的内容容器 */
+    /** 被采样的背景视图（通常是 Activity 的内容容器） */
     var source: View? = null
         set(value) {
             field = value
             invalidate()
         }
 
-    /** 模糊半径（dp），越大玻璃越厚 */
-    var blurRadiusDp: Float = 26f
+    /** 背景高斯模糊半径（dp） */
+    var blurRadiusDp: Float = 24f
         set(value) {
             field = value
-            refreshEffect()
+            rebuildEffect()
         }
 
-    /** 边缘折射带宽度（dp）：这一圈里背景被放大，形成透镜感 */
-    var edgeRefractionDp: Float = 10f
+    /** 边缘折射带宽度（dp）：离边缘多深开始弯折 */
+    var refractionHeightDp: Float = 9f
         set(value) {
             field = value
-            refreshEffect()
+            rebuildEffect()
         }
 
-    /** 边缘放大倍数。太大会像错位，1.05~1.10 才像折射 */
-    var edgeZoom: Float = 1.08f
+    /** 边缘折射强度（dp）：越靠边位移越大 */
+    var refractionAmountDp: Float = 7f
         set(value) {
             field = value
-            refreshEffect()
+            rebuildEffect()
         }
 
-    /** RenderEffect 是否可用（Android 12+） */
-    val blurSupported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    /** 色散强度（0 关闭；0.3~1.0 日常；白色背景上看不出，彩色内容上才有彩虹边） */
+    var dispersion: Float = 0.7f
+        set(value) {
+            field = value
+            rebuildEffect()
+        }
+
+    /** 是否叠加向心方向的位移（1=更"凸透镜"，0=只有法线方向） */
+    var depthEffect: Boolean = true
+        set(value) {
+            field = value
+            rebuildEffect()
+        }
+
+    /** 胶囊圆角半径（px），必须与 Compose 侧的形状一致，否则折射带位置会错 */
+    var cornerRadiusPx: Float = 0f
+        set(value) {
+            field = value
+            rebuildEffect()
+        }
 
     private val sourceLocation = IntArray(2)
     private val selfLocation = IntArray(2)
@@ -77,42 +94,56 @@ class GlassBackdropView @JvmOverloads constructor(
         setWillNotDraw(false)
         isClickable = false
         isFocusable = false
-        refreshEffect()
+        rebuildEffect()
     }
 
-    private fun refreshEffect() {
-        if (!blurSupported) return
-        val px = (blurRadiusDp * resources.displayMetrics.density).coerceAtLeast(1f)
-        val blur = RenderEffect.createBlurEffect(px, px, Shader.TileMode.CLAMP)
-        // 没尺寸时算不出折射（需要 size uniform），先只上模糊，onSizeChanged 再补
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && width > 0 && height > 0) {
-            val refract = runCatching {
-                val shader = RuntimeShader(REFRACT_AGSL).apply {
-                    setFloatUniform("size", width.toFloat(), height.toFloat())
-                    setFloatUniform("edge", edgeRefractionDp * resources.displayMetrics.density)
-                    setFloatUniform("zoom", edgeZoom)
-                }
-                // chain 的 inner 先执行：先折射变形，再整体模糊
-                RenderEffect.createChainEffect(
-                    blur, RenderEffect.createRuntimeShaderEffect(shader, "content")
-                )
-            }.getOrNull()
-            if (refract != null) {
-                setRenderEffect(refract)
-                return
-            }
+    private fun rebuildEffect() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val density = resources.displayMetrics.density
+        val blurPx = (blurRadiusDp * density).coerceAtLeast(0.01f)
+        // Decal：边界外按透明处理，不会把边缘像素拉伸成一条横带
+        val blur = RenderEffect.createBlurEffect(
+            blurPx, blurPx, Shader.TileMode.DECAL
+        )
+
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || width <= 0 || height <= 0) {
+            setRenderEffect(blur)
+            return
         }
-        setRenderEffect(blur)
+
+        val refract = runCatching {
+            val r = cornerRadiusPx.coerceAtMost(minOf(width, height) / 2f)
+            val shader = RuntimeShader(REFRACT_AGSL).apply {
+                setFloatUniform("size", width.toFloat(), height.toFloat())
+                setFloatUniform("offset", 0f, 0f)
+                setFloatUniform("cornerRadii", r, r, r, r)
+                setFloatUniform("refractionHeight", refractionHeightDp * density)
+                // KernelSU 传的是负值：位移方向朝外，视觉上背景被"吸"向边缘
+                setFloatUniform("refractionAmount", -refractionAmountDp * density)
+                setFloatUniform("depthEffect", if (depthEffect) 1f else 0f)
+                setFloatUniform("chromaticAberration", dispersion)
+            }
+            // inner 先执行：先模糊，再对模糊结果做折射（反过来会把折射细节糊掉）
+            val chain = RenderEffect.createChainEffect(
+                RenderEffect.createRuntimeShaderEffect(shader, "content"),
+                blur
+            )
+            chain
+        }.onFailure {
+            android.util.Log.e("ArtkGlass", "折射 shader 失败: ${it.javaClass.simpleName}: ${it.message}")
+        }.getOrNull()
+
+        setRenderEffect(refract ?: blur)
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        refreshEffect()
+        rebuildEffect()
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        if (blurSupported) post(ticker)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) post(ticker)
     }
 
     override fun onDetachedFromWindow() {
@@ -126,13 +157,12 @@ class GlassBackdropView @JvmOverloads constructor(
         src.getLocationOnScreen(sourceLocation)
         getLocationOnScreen(selfLocation)
         canvas.save()
-        // 先裁到自身区域，再把背景按屏幕坐标对齐画进来
         canvas.clipRect(0f, 0f, width.toFloat(), height.toFloat())
         canvas.translate(
             (sourceLocation[0] - selfLocation[0]).toFloat(),
             (sourceLocation[1] - selfLocation[1]).toFloat()
         )
-        // 只画一次：重复 draw 会让 Compose 的内容出现重影
+        // 只画一次：重复 draw 会破坏 Compose 绘制状态机，整页内容重影
         runCatching { src.draw(canvas) }
         canvas.restore()
     }
@@ -140,23 +170,103 @@ class GlassBackdropView @JvmOverloads constructor(
     private companion object {
         const val REFRESH_INTERVAL_MS = 120L
 
-        /**
-         * 边缘折射：靠近边缘时把采样坐标向中心收缩，等效于把背景放大。
-         * edge 是折射带宽度（px），zoom 是边缘处的放大倍数。
-         */
+        /** 原文照搬 KernelSU 的 LiquidGlassLens / LiquidGlassLensDispersion 着色器 */
         const val REFRACT_AGSL = """
             uniform shader content;
+
             uniform float2 size;
-            uniform float edge;
-            uniform float zoom;
+            uniform float2 offset;
+            uniform float4 cornerRadii;
+            uniform float refractionHeight;
+            uniform float refractionAmount;
+            uniform float depthEffect;
+            uniform float chromaticAberration;
+
+            float radiusAt(float2 coord, float4 radii) {
+                if (coord.x >= 0.0) {
+                    if (coord.y <= 0.0) return radii.y;
+                    else return radii.z;
+                } else {
+                    if (coord.y <= 0.0) return radii.x;
+                    else return radii.w;
+                }
+            }
+
+            float sdRoundedRect(float2 coord, float2 halfSize, float radius) {
+                float2 cornerCoord = abs(coord) - (halfSize - float2(radius));
+                float outside = length(max(cornerCoord, 0.0)) - radius;
+                float inside = min(max(cornerCoord.x, cornerCoord.y), 0.0);
+                return outside + inside;
+            }
+
+            float2 gradSdRoundedRect(float2 coord, float2 halfSize, float radius) {
+                float2 cornerCoord = abs(coord) - (halfSize - float2(radius));
+                if (cornerCoord.x >= 0.0 || cornerCoord.y >= 0.0) {
+                    return sign(coord) * normalize(max(cornerCoord, 0.0));
+                } else {
+                    float gradX = step(cornerCoord.y, cornerCoord.x);
+                    return sign(coord) * float2(gradX, 1.0 - gradX);
+                }
+            }
+
+            float circleMap(float x) {
+                return 1.0 - sqrt(1.0 - x * x);
+            }
 
             half4 main(float2 coord) {
-                float2 c = size * 0.5;
-                float2 d = coord - c;
-                float dist = min(size.x * 0.5 - abs(d.x), size.y * 0.5 - abs(d.y));
-                float t = 1.0 - smoothstep(0.0, max(edge, 0.001), dist);
-                float2 src = c + d / (1.0 + (zoom - 1.0) * t);
-                return content.eval(src);
+                float2 halfSize = size * 0.5;
+                float2 centeredCoord = (coord + offset) - halfSize;
+                float radius = radiusAt(centeredCoord, cornerRadii);
+
+                float sd = sdRoundedRect(centeredCoord, halfSize, radius);
+                if (-sd >= refractionHeight) {
+                    return content.eval(coord);
+                }
+                sd = min(sd, 0.0);
+
+                float d = circleMap(1.0 - -sd / refractionHeight) * refractionAmount;
+                float gradRadius = min(radius * 1.5, min(halfSize.x, halfSize.y));
+                float2 grad = normalize(gradSdRoundedRect(centeredCoord, halfSize, gradRadius) + depthEffect * normalize(centeredCoord));
+
+                float2 refractedCoord = coord + d * grad;
+                float dispersionIntensity = chromaticAberration * ((centeredCoord.x * centeredCoord.y) / (halfSize.x * halfSize.y));
+                float2 dispersedCoord = d * grad * dispersionIntensity;
+
+                half4 color = half4(0.0);
+
+                half4 red = content.eval(refractedCoord + dispersedCoord);
+                color.r += red.r / 3.5;
+                color.a += red.a / 7.0;
+
+                half4 orange = content.eval(refractedCoord + dispersedCoord * (2.0 / 3.0));
+                color.r += orange.r / 3.5;
+                color.g += orange.g / 7.0;
+                color.a += orange.a / 7.0;
+
+                half4 yellow = content.eval(refractedCoord + dispersedCoord * (1.0 / 3.0));
+                color.r += yellow.r / 3.5;
+                color.g += yellow.g / 3.5;
+                color.a += yellow.a / 7.0;
+
+                half4 green = content.eval(refractedCoord);
+                color.g += green.g / 3.5;
+                color.a += green.a / 7.0;
+
+                half4 cyan = content.eval(refractedCoord - dispersedCoord * (1.0 / 3.0));
+                color.g += cyan.g / 3.5;
+                color.b += cyan.b / 3.0;
+                color.a += cyan.a / 7.0;
+
+                half4 blue = content.eval(refractedCoord - dispersedCoord * (2.0 / 3.0));
+                color.b += blue.b / 3.0;
+                color.a += blue.a / 7.0;
+
+                half4 purple = content.eval(refractedCoord - dispersedCoord);
+                color.r += purple.r / 7.0;
+                color.b += purple.b / 3.0;
+                color.a += purple.a / 7.0;
+
+                return color;
             }
         """
     }

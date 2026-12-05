@@ -113,6 +113,9 @@ class MainActivity : ThemeActivity() {
             ?: UiPrefs.lastTab(this, R.id.navHome)
         selectedTabId = if (isTabAvailable(restored)) restored else R.id.navHome
 
+        // 注意：必须在 apply 作用域之外取，否则 findViewById 会解析成 ComposeView 自己的，
+        // 只会在它自己的子树里找，永远拿不到同级的 container（玻璃层因此一直是 null、从未创建）
+        val backdropView = findViewById<View>(R.id.container)
         findViewById<ComposeView>(R.id.navCompose).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
@@ -127,7 +130,7 @@ class MainActivity : ThemeActivity() {
                             barScale = barScale,
                             onSelect = { showTab(it) },
                             // 采样页面内容做真实背景模糊（液态玻璃的透光来源）
-                            backdropSource = findViewById(R.id.container)
+                            backdropSource = backdropView
                         )
                     }
                 }

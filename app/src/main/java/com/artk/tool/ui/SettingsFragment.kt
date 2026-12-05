@@ -14,7 +14,7 @@ import com.artk.tool.update.UpdateUi
 import com.google.android.material.snackbar.Snackbar
 
 /**
- * 设置页：更新、工具（界面设置 / 查看日志）、外观（主题颜色 / 语言 / 主题风格）、
+ * 设置页：更新、工具（界面设置 / 查看日志）、外观（语言 / 主题风格）、
  * 关于与支持开发。
  */
 class SettingsFragment : Fragment(R.layout.fragment_settings) {
@@ -39,17 +39,6 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             startActivity(Intent(requireContext(), LogActivity::class.java))
         }
 
-        view.findViewById<View>(R.id.rowThemeColor).setOnClickListener {
-            singleChoice(
-                R.string.theme_color,
-                ThemePrefs.COLOR_MODES,
-                ThemePrefs.colorMode(requireContext())
-            ) { which ->
-                ThemePrefs.setColorMode(requireContext(), which)
-                bindThemeLabels()
-                requireActivity().recreate()
-            }
-        }
         view.findViewById<View>(R.id.rowLanguage).setOnClickListener {
             singleChoice(
                 R.string.language,
@@ -87,8 +76,6 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
     private fun bindThemeLabels() {
         val c = requireContext()
-        view?.findViewById<TextView>(R.id.tvThemeColor)?.text =
-            ThemePrefs.COLOR_MODES.getOrNull(ThemePrefs.colorMode(c)).orEmpty()
         view?.findViewById<TextView>(R.id.tvLanguage)?.text =
             ThemePrefs.LANGUAGES.getOrNull(ThemePrefs.language(c)).orEmpty()
         view?.findViewById<TextView>(R.id.tvThemeStyle)?.text =

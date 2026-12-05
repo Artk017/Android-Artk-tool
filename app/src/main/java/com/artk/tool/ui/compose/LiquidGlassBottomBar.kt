@@ -108,7 +108,7 @@ fun LiquidGlassBottomBar(
         modifier = modifier
             .scale(barScale)
             .height(BarHeight)
-            .glassSurface(shape = barShape, radius = barCorner, topAlpha = colors.barTopAlpha, bottomAlpha = colors.barBottomAlpha)
+            .glassSurface(shape = barShape, radius = barCorner, topAlpha = colors.barTopAlpha, bottomAlpha = colors.barBottomAlpha, tint = colors.accentSoft)
     ) {
         // 选中高光：同材质玻璃，方形带弧
         Box(
@@ -125,6 +125,7 @@ fun LiquidGlassBottomBar(
                     radius = IndicatorSize * (effectiveIndicatorPercent / 100f),
                     topAlpha = colors.barTopAlpha,
                     bottomAlpha = colors.barBottomAlpha,
+                    tint = colors.accent,
                     innerShadeAlpha = 0.14f,
                     borderAlpha = 1.0f
                 )
@@ -176,21 +177,22 @@ private fun Modifier.glassSurface(
     radius: Dp,
     topAlpha: Float,
     bottomAlpha: Float,
+    tint: Color = Color.White,
     innerShadeAlpha: Float = 0.10f,
     borderAlpha: Float = 0.95f
 ): Modifier = this
     .clip(shape)
     .background(
         Brush.verticalGradient(
-            0f to Color.White.copy(alpha = topAlpha),
-            0.38f to Color.White.copy(alpha = (topAlpha + bottomAlpha) / 2f),
-            1f to Color.White.copy(alpha = bottomAlpha)
+            0f to blendWhite(tint, 0.72f).copy(alpha = topAlpha),
+            0.38f to blendWhite(tint, 0.55f).copy(alpha = (topAlpha + bottomAlpha) / 2f),
+            1f to tint.copy(alpha = bottomAlpha)
         )
     )
     .border(
         width = 0.9.dp,
         brush = Brush.verticalGradient(
-            0f to Color.White.copy(alpha = borderAlpha),
+            0f to blendWhite(tint, 0.5f).copy(alpha = borderAlpha),
             0.5f to Color.White.copy(alpha = borderAlpha * 0.34f),
             1f to Color.White.copy(alpha = 0.05f)
         ),
@@ -233,3 +235,11 @@ private fun Modifier.glassSurface(
             }
         }
     }
+
+/** 与白色按比例混合，保留玻璃通透同时带入主题色调 */
+private fun blendWhite(color: Color, whiteRatio: Float): Color = Color(
+    red = color.red + (1f - color.red) * whiteRatio,
+    green = color.green + (1f - color.green) * whiteRatio,
+    blue = color.blue + (1f - color.blue) * whiteRatio,
+    alpha = color.alpha
+)

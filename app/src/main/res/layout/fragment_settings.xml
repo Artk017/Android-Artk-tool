@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_page_glass"
-    android:clipToPadding="false"
+    android:clipToPadding="true"
     android:fillViewport="true"
     android:paddingBottom="96dp"
     android:scrollbars="none">
@@ -55,15 +55,6 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- 工具：界面设置 + 查看日志 -->
-        <TextView
-            style="@style/Text.SectionLabel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_marginTop="18dp"
-            android:layout_marginBottom="8dp"
-            android:text="@string/settings_section_tools" />
 
         <com.google.android.material.card.MaterialCardView
             style="@style/Widget.Card"
@@ -127,20 +118,6 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <LinearLayout
-                    android:id="@+id/rowThemeColor"
-                    style="@style/DebugRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-                    <ImageView style="@style/DebugRowIcon" android:src="@drawable/ic_nav_settings" />
-                    <LinearLayout style="@style/DebugRowText">
-                        <TextView style="@style/Text.RowTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/theme_color" />
-                        <TextView android:id="@+id/tvThemeColor" style="@style/Text.RowDesc" android:layout_width="match_parent" android:layout_height="wrap_content" />
-                    </LinearLayout>
-                    <ImageView style="@style/DebugRowChevron" android:src="@drawable/ic_chevron_right" />
-                </LinearLayout>
-
-                <View style="@style/DebugDivider" />
 
                 <LinearLayout
                     android:id="@+id/rowLanguage"

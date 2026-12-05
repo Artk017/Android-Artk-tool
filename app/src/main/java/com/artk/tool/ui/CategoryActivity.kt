@@ -8,6 +8,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.artk.tool.R
 import com.artk.tool.core.Feature
+import com.artk.tool.core.ChargeInfoController
 import com.artk.tool.core.FeatureCatalog
 import com.artk.tool.core.Feasibility
 import com.artk.tool.core.RunGate
@@ -45,6 +46,9 @@ class CategoryActivity : ThemeActivity() {
             rootGranted = isRootGranted(),
             onToggle = { feature, checked ->
                 ModulePrefs.setEnabled(this, feature.id, checked)
+                if (feature.id == "charge_info_notification") {
+                    ChargeInfoController.onToggleChanged(this, checked)
+                }
             },
             onSelectMode = { feature ->
                 ModeDialog.show(this, feature) { value ->

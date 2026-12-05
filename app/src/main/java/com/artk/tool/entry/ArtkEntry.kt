@@ -6,7 +6,6 @@ import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface
 import com.artk.tool.core.FeatureCatalog
 import com.artk.tool.hook.android.ScrollToTopModeHook
-import com.artk.tool.hook.systemui.ChargeInfoNotificationHook
 import com.artk.tool.hook.systemui.ChargingComponentHook
 import com.artk.tool.hook.systemui.DisableHighVolumeWarningHook
 import com.artk.tool.hook.systemui.RemoveUsbConnectDialogHook
@@ -58,8 +57,6 @@ class ArtkEntry : XposedModule() {
                     ScrollToTopModeHook.apply(this, param.defaultClassLoader, prefs)
                 RemoveUsbConnectDialogHook.FEATURE_ID ->
                     RemoveUsbConnectDialogHook.apply(this, param.defaultClassLoader, prefs)
-                ChargeInfoNotificationHook.FEATURE_ID ->
-                    ChargeInfoNotificationHook.apply(this, param.defaultClassLoader, prefs)
                 ChargingComponentHook.FEATURE_TECH, ChargingComponentHook.FEATURE_WATTAGE ->
                     // 两个开关共用同一 Hook，只注册一次
                     if (!chargingHookApplied) {

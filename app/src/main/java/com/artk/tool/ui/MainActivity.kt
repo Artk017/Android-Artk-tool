@@ -23,6 +23,7 @@ import com.artk.tool.R
 import com.artk.tool.core.LsposedState
 import com.artk.tool.core.ModulePrefs
 import com.artk.tool.core.RunGate
+import com.artk.tool.core.ScopeRestart
 import com.artk.tool.core.UiPrefs
 import com.artk.tool.ui.compose.BottomTab
 import com.artk.tool.ui.compose.LiquidGlassBottomBar
@@ -62,10 +63,13 @@ class MainActivity : ThemeActivity() {
         if (key == ModulePrefs.KEY_MASTER || key == ModulePrefs.KEY_ROOT_VERIFIED) refreshGate()
     }
 
-    /** LSPosed 状态在后台读取完成后由 HomeFragment 广播过来 */
+    /** LSPosed 状态 / 作用域重启在后台完成后由广播刷新 */
     private val stateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action == RunGate.ACTION_STATE_CHANGED) refreshGate()
+            when (intent?.action) {
+                RunGate.ACTION_STATE_CHANGED -> refreshGate()
+                ScopeRestart.ACTION_RESTART_DONE -> updateScopeRestartButton()
+            }
         }
     }
 
@@ -96,7 +100,10 @@ class MainActivity : ThemeActivity() {
         ContextCompat.registerReceiver(
             this,
             stateReceiver,
-            IntentFilter(RunGate.ACTION_STATE_CHANGED),
+            IntentFilter().apply {
+                addAction(RunGate.ACTION_STATE_CHANGED)
+                addAction(ScopeRestart.ACTION_RESTART_DONE)
+            },
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
 
@@ -129,6 +136,12 @@ class MainActivity : ThemeActivity() {
             RestartUi.showOptions(this, findViewById(R.id.container))
         }
 
+        // 作用域重启与电源重启并列放在右上角，按需显示
+        findViewById<View>(R.id.btnScopeRestart).setOnClickListener {
+            ScopeRestart.showPending(this, findViewById(R.id.container)) { updateScopeRestartButton() }
+        }
+        updateScopeRestartButton()
+
         showTab(selectedTabId)
         initialized = true
 
@@ -140,6 +153,7 @@ class MainActivity : ThemeActivity() {
         super.onResume()
         refreshGate()
         prewarmLsposedState()
+        updateScopeRestartButton()
     }
 
     override fun onDestroy() {
@@ -172,8 +186,13 @@ class MainActivity : ThemeActivity() {
         if (initialized && !isTabAvailable(currentTab)) showTab(R.id.navHome)
     }
 
-    private fun isTabAvailable(tabId: Int): Boolean {
-        val tab = tabs.firstOrNull { it.id == tabId } ?: return false
+    /** 右上角「重启作用域」按钮：与电源按钮并列，仅在确有作用域待重启时出现 */
+    private fun updateScopeRestartButton() {
+        findViewById<View>(R.id.btnScopeRestart).visibility =
+            if (ScopeRestart.hasPending(this)) View.VISIBLE else View.GONE
+    }
+
+    private fun isTabAvailable(tabId: Int): Boolean {        val tab = tabs.firstOrNull { it.id == tabId } ?: return false
         return featuresEnabled || !tab.gated
     }
 

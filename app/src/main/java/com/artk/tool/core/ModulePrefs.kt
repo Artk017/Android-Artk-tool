@@ -33,6 +33,9 @@ object ModulePrefs {
 
     private const val KEY_PREFIX = "feature_"
 
+    /** 已生效基线的存储文件（app 侧私有，不进 RemotePreferences）。 */
+    private const val STATE_FILE = "artk_state_prefs"
+
     /** 本地缓存（服务未连上时兜底，保证 UI 不卡顿）。 */
     @Volatile
     private var localPrefs: SharedPreferences? = null
@@ -190,12 +193,10 @@ object ModulePrefs {
     }
 
     /**
-     * 功能开关是否开启。
-     * 多选模式功能存的是字符串，误用本方法会抛类转换异常，因此统一兜住并记日志，
-     * 与 [getMode] 的脏数据清理策略保持一致。
+     * 功能自身开关值，**不含**主开关。
+     * 值比对必须用它：关掉总开关只让功能不生效，并不代表配置变了，不该整页标黄。
      */
-    fun isEnabled(context: Context, id: String): Boolean {
-        if (!isMasterEnabled(context)) return false
+    fun rawEnabled(context: Context, id: String): Boolean {
         val key = KEY_PREFIX + id
         return try {
             prefs(context).getBoolean(key, false)
@@ -204,6 +205,9 @@ object ModulePrefs {
             false
         }
     }
+
+    fun isEnabled(context: Context, id: String): Boolean =
+        isMasterEnabled(context) && rawEnabled(context, id)
 
     fun setEnabled(context: Context, id: String, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_PREFIX + id, enabled).apply()
@@ -228,21 +232,91 @@ object ModulePrefs {
         prefs(context).edit().putString(KEY_PREFIX + id, value).apply()
     }
 
+    // region 已生效基线：精确判定「哪个功能真的需要重启」
+
+    /** 功能的当前配置值：布尔功能 "1"/"0"，多选模式功能为下标字符串。 */
+    private fun valueOf(feature: Feature, all: Map<String, Any?>): String =
+        if (feature.isModeFeature) {
+            (all[KEY_PREFIX + feature.id] as? String) ?: "0"
+        } else {
+            if (all[KEY_PREFIX + feature.id] as? Boolean == true) "1" else "0"
+        }
+
+    /** 当前值 vs 宿主已生效值。 */
+    data class FeatureState(val value: String, val applied: String) {
+        val dirty: Boolean get() = value != applied
+
+        /** 开关本身是否为开（不含主开关，主开关的影响在调用方单独叠加）。 */
+        val on: Boolean get() = value == "1"
+    }
+
     /**
-     * 待重启标记：内存态。app 进程随整机/软重启被杀，标记自然清空，
-     * 避免持久化到 RemotePreferences 导致重启后标题仍黄。
+     * 批量读取功能状态：一次远端偏好快照 + 一次本地基线快照。
+     *
+     * 基线缺失（首次运行 / 升级）时以当前值落盘为基线，避免一上来全部标黄。
+     * 只有 [Feature.needsRestart] 为真的功能参与判定（未接入、免注入的天然不黄）。
+     *
+     * 这样「改 A 而 B 同作用域也变黄」「改回原值仍黄」都不会再出现——
+     * 判定只看该功能自己的值，与「哪个页面点过开关」无关。
      */
-    private val pendingRestart = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+    fun readStates(context: Context, features: List<Feature>): Map<String, FeatureState> {
+        val all = runCatching { prefs(context).all }.getOrDefault(emptyMap())
+        val sp = statePrefs(context)
+        val applied = runCatching { sp.all }.getOrDefault(emptyMap())
 
-    fun markPendingRestart(scopeKey: String) { pendingRestart.add(scopeKey) }
+        val out = HashMap<String, FeatureState>(features.size)
+        val fresh = LinkedHashMap<String, String>()
+        features.forEach { feature ->
+            val value = valueOf(feature, all)
+            val key = appliedKey(feature.id)
+            val base = applied[key] as? String ?: run {
+                if (feature.needsRestart) fresh[key] = value
+                value
+            }
+            out[feature.id] = FeatureState(value, if (feature.needsRestart) base else value)
+        }
+        if (fresh.isNotEmpty()) {
+            val editor = sp.edit()
+            fresh.forEach { (k, v) -> editor.putString(k, v) }
+            editor.apply()
+        }
+        return out
+    }
 
-    fun isRestartPending(scopeKey: String): Boolean = scopeKey in pendingRestart
+    /** 该功能是否需要重启作用域才生效。 */
+    fun isDirty(context: Context, feature: Feature): Boolean {
+        if (!feature.needsRestart) return false
+        return readStates(context, listOf(feature))[feature.id]?.dirty == true
+    }
 
-    fun getPendingRestart(): Set<String> = synchronized(pendingRestart) { pendingRestart.toSet() }
+    /** 是否还有任何功能没生效。 */
+    fun hasDirty(context: Context): Boolean = dirtyScopes(context).isNotEmpty()
 
-    fun clearPendingRestart(scopeKey: String) { pendingRestart.remove(scopeKey) }
+    /** 真正需要重启的作用域（按功能值差异推导，不是「本页改过什么」）。 */
+    fun dirtyScopes(context: Context): List<ScopeProcess> {
+        val states = readStates(context, FeatureCatalog.allFeatures)
+        val scopes = FeatureCatalog.allFeatures
+            .filter { it.needsRestart && states[it.id]?.dirty == true }
+            .mapTo(mutableSetOf()) { it.scope }
+        if (scopes.isEmpty()) return emptyList()
+        return ScopeProcess.entries.filter { it in scopes }
+    }
 
-    fun clearAllPendingRestart() { pendingRestart.clear() }
+    /** 重启某作用域之后调用：把这些功能的当前值记为「已生效」。 */
+    fun markApplied(context: Context, features: List<Feature>) {
+        if (features.isEmpty()) return
+        val all = runCatching { prefs(context).all }.getOrDefault(emptyMap())
+        val editor = statePrefs(context).edit()
+        features.forEach { editor.putString(appliedKey(it.id), valueOf(it, all)) }
+        editor.apply()
+    }
+
+    private fun statePrefs(context: Context): SharedPreferences =
+        context.applicationContext.getSharedPreferences(STATE_FILE, Context.MODE_PRIVATE)
+
+    private fun appliedKey(id: String) = "applied_$id"
+
+    // endregion
 
     fun enabledIds(context: Context): Set<String> {
         if (!isMasterEnabled(context)) return emptySet()

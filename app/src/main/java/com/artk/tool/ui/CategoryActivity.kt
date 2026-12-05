@@ -26,6 +26,8 @@ class CategoryActivity : ThemeActivity() {
 
     private lateinit var section: Section
     private lateinit var adapter: FeatureRowAdapter
+    /** 当前的重启提示条，改回原值时用于撤掉残留提示 */
+    private var restartSnackbar: Snackbar? = null
     /** 重启作用域后刷新列表，清除黄色"待重启"标题 */
     private val restartDoneReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
@@ -101,14 +103,17 @@ class CategoryActivity : ThemeActivity() {
 
     /** 顶栏重启按钮只在「确实有作用域待重启」时出现，无事可做时不占位 */
     private fun updateRestartButton() {
+        val pending = ScopeRestart.hasPending(this)
         findViewById<ImageView>(R.id.btnScopeRestart).visibility =
-            if (ScopeRestart.hasPending()) View.VISIBLE else View.GONE
+            if (pending) View.VISIBLE else View.GONE
+        if (!pending) restartSnackbar?.dismiss()
     }
 
-    /** 改动注入类功能后提示重启作用域，Snackbar 带「立即重启」动作 */
+    /** 改动注入类功能后提示重启作用域；已改回原值则不提示，并撤掉残留提示条 */
     private fun promptRestart(feature: Feature) {
-        ModulePrefs.markPendingRestart(feature.scope.prefKey)
-        Snackbar.make(
+        if (!ModulePrefs.isDirty(this, feature)) return
+        restartSnackbar?.dismiss()
+        restartSnackbar = Snackbar.make(
             findViewById(R.id.recyclerRows),
             getString(R.string.scope_restart_hint),
             Snackbar.LENGTH_LONG
@@ -116,7 +121,8 @@ class CategoryActivity : ThemeActivity() {
             ScopeRestart.restart(this, feature.scope, findViewById(R.id.recyclerRows)) {
                 refreshRows()
             }
-        }.show()
+        }
+        restartSnackbar?.show()
     }
 
     private fun isRootGranted(): Boolean = RunGate.isReady(this)

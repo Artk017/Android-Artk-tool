@@ -24,6 +24,8 @@ import com.artk.tool.core.RunGate
 class SearchFragment : Fragment(R.layout.fragment_search) {
 
     private lateinit var adapter: FeatureRowAdapter
+    /** 当前的重启提示条，改回原值时用于撤掉残留提示 */
+    private var restartSnackbar: Snackbar? = null
     private val restartDoneReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
             if (intent?.action == ScopeRestart.ACTION_RESTART_DONE && ::adapter.isInitialized) {
@@ -113,7 +115,7 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
             val matched = section.features.filter { it.matches(keyword) }
             if (matched.isNotEmpty()) {
                 rows += FeatureRowAdapter.Row.Header(section.title)
-                matched.forEach { rows += FeatureRowAdapter.itemOf(requireContext(), it) }
+                rows += FeatureRowAdapter.snapshot(requireContext(), matched)
             }
         }
 
@@ -130,17 +132,21 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
     private fun refreshResults() {
         if (!isAdded) return
         performSearch(pendingQuery)
+        if (!ScopeRestart.hasPending(requireContext())) restartSnackbar?.dismiss()
     }
 
     private fun promptRestart(feature: com.artk.tool.core.Feature) {
-        ModulePrefs.markPendingRestart(feature.scope.prefKey)
+        if (!ModulePrefs.isDirty(requireContext(), feature)) return
         val view = view ?: return
-        Snackbar.make(view.findViewById(R.id.recyclerSearch), getString(R.string.scope_restart_hint), Snackbar.LENGTH_LONG)
+        restartSnackbar?.dismiss()
+        restartSnackbar = Snackbar.make(view.findViewById(R.id.recyclerSearch),
+            getString(R.string.scope_restart_hint), Snackbar.LENGTH_LONG)
             .setAction(R.string.scope_restart_action) {
                 ScopeRestart.restart(requireContext(), feature.scope, view.findViewById(R.id.recyclerSearch)) {
                     refreshResults()
                 }
-            }.show()
+            }
+        restartSnackbar?.show()
     }
 
     private fun isRootGranted(): Boolean = RunGate.isReady(requireContext())

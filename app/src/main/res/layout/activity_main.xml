@@ -23,6 +23,19 @@
         android:contentDescription="@string/action_restart_hint"
         android:src="@drawable/ic_restart" />
 
+    <!-- 待重启作用域的快捷入口：与重启按钮并列，仅在确有作用域待重启时显示 -->
+    <ImageView
+        android:id="@+id/btnScopeRestart"
+        style="@style/TopCircleButton"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="68dp"
+        android:contentDescription="@string/scope_restart_title"
+        android:src="@drawable/ic_refresh"
+        android:visibility="gone" />
+
     <!-- 底栏容器透明、贴底；ComposeView 内 56dp 胶囊在 76dp 容器里居中，预留 120% 缩放空间 -->
     <FrameLayout
         android:layout_width="match_parent"

@@ -162,16 +162,24 @@ class FeatureRowAdapter(
         private const val TYPE_HEADER = 0
         private const val TYPE_ITEM = 1
 
-        /** 单个功能的状态快照（一次读偏好，供列表复用）。
-         *  多选模式功能存的是字符串，不能走 isEnabled 的布尔读取，否则类转换异常。 */
-        fun itemOf(context: Context, feature: Feature): Row.Item = Row.Item(
-            feature = feature,
-            enabled = if (feature.isModeFeature) false else ModulePrefs.isEnabled(context, feature.id),
-            mode = if (feature.isModeFeature) ModulePrefs.getMode(context, feature.id, "0") else "0",
-            pending = feature.needsRestart && ModulePrefs.isRestartPending(feature.scope.prefKey)
-        )
+        /** 批量构建：一次读远端偏好 + 一次读本地基线，滚动时不再逐行访问 Binder。
+         *  多选模式功能存的是字符串，不能走布尔读取，否则类转换异常。 */
+        fun snapshot(context: Context, features: List<Feature>): List<Row.Item> {
+            val master = ModulePrefs.isMasterEnabled(context)
+            val states = ModulePrefs.readStates(context, features)
+            return features.map { feature ->
+                val state = states[feature.id]
+                Row.Item(
+                    feature = feature,
+                    enabled = if (feature.isModeFeature) false else master && state?.on == true,
+                    mode = state?.value ?: "0",
+                    pending = state?.dirty == true
+                )
+            }
+        }
 
-        fun snapshot(context: Context, features: List<Feature>): List<Row.Item> =
-            features.map { itemOf(context, it) }
+        /** 单个功能（搜索结果等零散场景） */
+        fun itemOf(context: Context, feature: Feature): Row.Item =
+            snapshot(context, listOf(feature)).first()
     }
 }

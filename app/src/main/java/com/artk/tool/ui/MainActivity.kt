@@ -91,6 +91,7 @@ class MainActivity : AppCompatActivity() {
         }
         if (tabId != currentTab || supportFragmentManager.fragments.isEmpty()) {
             supportFragmentManager.beginTransaction()
+                .setCustomAnimations(R.anim.frag_in, R.anim.frag_out)
                 .replace(R.id.container, fragment)
                 .commit()
         }

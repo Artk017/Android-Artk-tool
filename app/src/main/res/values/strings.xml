@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Artk 工具箱</string>
+    <string name="app_name">Artk Tool</string>
     <string name="xposed_description">Artk Tool 模块</string>
 
     <string name="nav_home">首页</string>

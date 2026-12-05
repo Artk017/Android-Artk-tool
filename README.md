@@ -3,9 +3,9 @@
 面向 **ColorOS / OPlus（OPPO / OnePlus / Realme）** 的 LSPosed 模块。
 核验环境：OnePlus PJZ110（一加 13）/ Android 17 (SDK 37) / OPlusOS V17.0.0。
 
-> 当前版本 **0.3.0**（`versionCode 6`）：底栏改为 **Compose 实现**（自绘液态玻璃：竖向白渐变 +
-> 顶部高光描边 + 极淡柔和投影），结构参数与 LuckyTool 源码一致；「模块总开关」需 root 授权 + LSPosed 已启用
-> 双条件。仍未挂接任何 Hook 实现。
+> 当前版本 **0.3.1**（`versionCode 7`）：底栏为 **纯图标液态玻璃胶囊**，宽度随项数自适应；
+> 切换页面有淡入位移 + 指示器液态滑动 / 横向拉伸 / 图标果冻回弹。
+> 「模块总开关」需 root 授权 + LSPosed 已启用双条件。仍未挂接任何 Hook 实现。
 
 ## 界面
 
@@ -29,11 +29,11 @@
 - 状态栏图标强制深色（`windowLightStatusBar=true`），浅色背景下不刺眼也不发虚
 - 分类行 = 彩色圆角方形图标（彩色底 + 白色字形）+ 标题 + 功能摘要 + 箭头
 - 开关使用 Material 3 `MaterialSwitch`，开启态为强调色 `#2B7DE9`
-- 底部导航为 **Compose 组件**（`ui/compose/LiquidGlassBottomBar.kt`），参数取自 LuckyTool 反编译源码
-  `LiquidGlassBottomBarKt`：高度 **60dp**、圆角 30dp（CircleShape）、每项 **48×48dp**、图标 22dp、标签 10sp、
-  选中指示器 `primary@15%` 圆形（颜色过渡动画）、**全宽 + 内容居中**（对应源码 `(maxWidth - n*48 - 8)/2` 留白算法）
-- 玻璃质感 = 竖向白色渐变（0.92→0.70）+ 顶部高光描边（0.8dp 渐变）+ 极淡 ambient/spot 阴影，
-  **不使用 Android elevation 系统阴影**（偏灰偏硬）；背景为纯色时不启用 backdrop blur（模糊纯色无收益）
+- 底部导航为 **Compose 组件**（`ui/compose/LiquidGlassBottomBar.kt`）：**纯图标、无文字**，
+  高度 **56dp**、圆角 28dp、每项 **44×44dp**、图标 23dp，胶囊宽度随可见项数自适应（不铺满屏幕）
+- 玻璃质感三层：竖向半透明白渐变（0.88→0.42）、顶部镜面高光描边（0.9dp 渐变）、内侧模糊暗边（模拟玻璃厚度）
+- 动效：指示器 `spring(dampingRatio 0.45, StiffnessLow)` 滑动带轻微过冲；切换瞬间横向拉伸再回落；
+  按下图标 `scale 0.80` 弹簧回弹；页面切换用 `setCustomAnimations` 淡入 + 3% 位移
 - 图标双态：**选中=实心+蓝色，未选中=线框+灰色**
 
 ## Root 权限（重要）

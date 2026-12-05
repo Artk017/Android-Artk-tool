@@ -49,6 +49,12 @@
     <string name="action_update">检查更新</string>
     <string name="action_back">返回</string>
     <string name="action_restart_hint">重启宿主进程</string>
+    <string name="restart_option_reboot">重启</string>
+    <string name="restart_option_soft">软重启</string>
+    <string name="restart_reboot_confirm_title">确认重启</string>
+    <string name="restart_reboot_confirm_msg">重启会中断当前所有操作，确定继续吗？</string>
+    <string name="restart_copy_command">复制命令</string>
+    <string name="restart_copied">命令已复制</string>
     <string name="action_close">关闭</string>
 
     <string name="update_title">检查更新</string>

@@ -1,8 +1,5 @@
 package com.artk.tool.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.os.Bundle
 import android.widget.ImageView
 import android.widget.TextView
@@ -18,7 +15,6 @@ import com.artk.tool.core.ModulePrefs
 import com.artk.tool.core.ScopeProcess
 import com.artk.tool.core.Section
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.snackbar.Snackbar
 
 /**
  * 分类详情页：一个分类下的全部功能开关。
@@ -106,25 +102,11 @@ class CategoryActivity : AppCompatActivity() {
     }
 
     private fun showRestartDialog() {
-        val processes = section.features.map { it.scope.packageName }.distinct()
-        val command = processes.joinToString("\n") { "adb shell su -c \"killall $it\"" }
-
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.action_restart_hint)
-            .setMessage(
-                "开关改动后需要让宿主进程重新加载模块。\n\n" +
-                    "本应用不申请 root 权限，请用下面任一方式重启：\n" +
-                    "1) 重启手机（最稳）\n" +
-                    "2) 在 LSPosed 管理器中对本模块点「软重启」\n" +
-                    "3) 电脑执行：\n$command"
-            )
-            .setPositiveButton("复制命令") { _, _ ->
-                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("artk-restart", command))
-                Snackbar.make(findViewById(R.id.recyclerRows), "命令已复制", Snackbar.LENGTH_SHORT).show()
-            }
-            .setNegativeButton(R.string.action_close, null)
-            .show()
+        RestartUi.showGuide(
+            this,
+            section.features.map { it.scope.packageName },
+            findViewById(R.id.recyclerRows)
+        )
     }
 
     companion object {

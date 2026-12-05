@@ -6,7 +6,6 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import com.artk.tool.BuildConfig
 import com.artk.tool.R
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /**
  * 更新检查的界面层：后台线程取版本，回主线程弹窗。
@@ -33,13 +32,14 @@ object UpdateUi {
 
     private fun show(activity: Activity, releases: List<ReleaseInfo>) {
         if (releases.isEmpty()) {
-            MaterialAlertDialogBuilder(activity)
-                .setTitle(R.string.update_title)
-                .setMessage(R.string.update_failed)
-                .setPositiveButton(R.string.update_open_github) { _, _ -> open(activity, UpdateChecker.GITHUB_REPO) }
-                .setNeutralButton(R.string.update_open_gitee) { _, _ -> open(activity, UpdateChecker.GITEE_REPO) }
-                .setNegativeButton(R.string.action_close, null)
-                .show()
+            com.artk.tool.ui.ArtkDialog.showItems(activity,
+                activity.getString(R.string.update_title),
+                arrayOf(activity.getString(R.string.update_failed),
+                    activity.getString(R.string.update_open_github),
+                    activity.getString(R.string.update_open_gitee))) { which ->
+                if (which == 1) open(activity, UpdateChecker.GITHUB_REPO)
+                else if (which == 2) open(activity, UpdateChecker.GITEE_REPO)
+            }
             return
         }
 
@@ -64,17 +64,13 @@ object UpdateUi {
             )
         }
 
-        MaterialAlertDialogBuilder(activity)
-            .setTitle(R.string.update_title)
-            .setMessage(message)
-            .setPositiveButton(R.string.update_open_github) { _, _ ->
-                open(activity, releases.firstOrNull { it.source == "GitHub" }?.pageUrl ?: UpdateChecker.GITHUB_REPO)
-            }
-            .setNeutralButton(R.string.update_open_gitee) { _, _ ->
-                open(activity, releases.firstOrNull { it.source == "Gitee" }?.pageUrl ?: UpdateChecker.GITEE_REPO)
-            }
-            .setNegativeButton(R.string.action_close, null)
-            .show()
+        com.artk.tool.ui.ArtkDialog.showItems(activity,
+            activity.getString(R.string.update_title),
+            arrayOf(message, activity.getString(R.string.update_open_github),
+                activity.getString(R.string.update_open_gitee))) { which ->
+            if (which == 1) open(activity, releases.firstOrNull { it.source == "GitHub" }?.pageUrl ?: UpdateChecker.GITHUB_REPO)
+            else if (which == 2) open(activity, releases.firstOrNull { it.source == "Gitee" }?.pageUrl ?: UpdateChecker.GITEE_REPO)
+        }
     }
 
     private fun open(activity: Activity, url: String) {

@@ -182,15 +182,12 @@ class DebugFragment : Fragment(R.layout.fragment_debug) {
             val cmd = PermissionMonitorController.adbCommand()
             val cm = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
             val tip = "app 无写入系统设置的权限，请用电脑执行以下命令（无需 root）：\n\n$cmd"
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.permission_monitor_adb_title)
-                .setMessage(tip)
-                .setPositiveButton(R.string.permission_monitor_copy) { _, _ ->
-                    cm.setPrimaryClip(android.content.ClipData.newPlainText("adb", cmd))
-                    Snackbar.make(requireView(), R.string.permission_monitor_copied, Snackbar.LENGTH_SHORT).show()
-                }
-                .setNegativeButton(R.string.action_close, null)
-                .show()
+            ArtkDialog.showConfirm(requireContext(),
+                getString(R.string.permission_monitor_adb_title), tip,
+                getString(R.string.permission_monitor_copy)) {
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("adb", cmd))
+                Snackbar.make(requireView(), R.string.permission_monitor_copied, Snackbar.LENGTH_SHORT).show()
+            }
         }
     }
 

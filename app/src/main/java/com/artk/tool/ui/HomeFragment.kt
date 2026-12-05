@@ -18,7 +18,6 @@ import com.artk.tool.core.RootChecker
 import com.artk.tool.core.RunGate
 import com.artk.tool.update.UpdateChecker
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.snackbar.Snackbar
 
@@ -232,12 +231,9 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     }
 
     private fun confirmVerify() {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.root_required_title)
-            .setMessage(R.string.root_required_msg)
-            .setPositiveButton(R.string.action_verify_now) { _, _ -> startVerify() }
-            .setNegativeButton(R.string.action_later, null)
-            .show()
+        ArtkDialog.showConfirm(requireContext(),
+            getString(R.string.root_required_title), getString(R.string.root_required_msg),
+            getString(R.string.action_verify_now)) { startVerify() }
     }
 
     private fun startVerify() {
@@ -258,11 +254,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                     snack(R.string.root_verify_ok)
                 } else {
                     bindRootCard()
-                    MaterialAlertDialogBuilder(requireContext())
-                        .setTitle(R.string.root_required_title)
-                        .setMessage(R.string.root_verify_fail)
-                        .setPositiveButton(R.string.action_close, null)
-                        .show()
+                    ArtkDialog.showMessage(requireContext(),
+                        getString(R.string.root_required_title), getString(R.string.root_verify_fail))
                 }
             }
         }.start()

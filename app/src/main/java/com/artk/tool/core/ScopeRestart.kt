@@ -3,7 +3,7 @@ package com.artk.tool.core
 import android.content.Context
 import android.widget.Toast
 import com.artk.tool.R
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.artk.tool.ui.ArtkDialog
 import com.google.android.material.snackbar.Snackbar
 
 /**
@@ -25,6 +25,7 @@ object ScopeRestart {
             ScopeProcess.SYSTEM_UI -> "killall com.android.systemui"
             else -> "am force-stop ${scope.packageName}"
         }
+        ModulePrefs.clearPendingRestart(context, scope.prefKey)
         Snackbar.make(anchor, "正在重启 ${scope.label} 作用域…", Snackbar.LENGTH_SHORT).show()
         Thread {
             RootShell.exec(command, timeoutSeconds = 5)
@@ -39,15 +40,11 @@ object ScopeRestart {
             return
         }
         val unique = scopes.distinct()
-        val items = unique.map { "${it.label} (${it.packageName})" }.toTypedArray()
-        MaterialAlertDialogBuilder(context)
-            .setTitle(R.string.scope_restart_title)
-            .setItems(items) { _, which ->
-                if (!restart(context, unique[which], anchor)) {
-                    Toast.makeText(context, R.string.root_required_title, Toast.LENGTH_SHORT).show()
-                }
+        val items = unique.map { it.label }.toTypedArray()
+        ArtkDialog.showItems(context, context.getString(R.string.scope_restart_title), items) { which ->
+            if (!restart(context, unique[which], anchor)) {
+                Toast.makeText(context, R.string.root_required_title, Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton(R.string.action_close, null)
-            .show()
+        }
     }
 }

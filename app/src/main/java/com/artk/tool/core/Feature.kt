@@ -19,7 +19,9 @@ enum class ScopeProcess(val packageName: String, val label: String) {
     SETTINGS("com.android.settings", "设置"),
     MARKET("com.heytap.market", "软件商店"),
     BROWSER("com.heytap.browser", "浏览器"),
-    LAUNCHER("com.android.launcher", "桌面")
+    LAUNCHER("com.android.launcher", "桌面");
+
+    val prefKey: String get() = packageName
 }
 
 /**

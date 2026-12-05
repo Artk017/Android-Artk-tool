@@ -6,7 +6,6 @@ import android.widget.Toast
 import com.artk.tool.R
 import com.artk.tool.core.RootShell
 import com.artk.tool.core.RunGate
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 
 /**
@@ -21,36 +20,34 @@ import com.google.android.material.snackbar.Snackbar
 object RestartUi {
 
     fun showOptions(context: Context, anchor: View) {
-        MaterialAlertDialogBuilder(context)
-            .setTitle(R.string.action_restart_hint)
-            .setItems(
-                arrayOf(
-                    context.getString(R.string.restart_option_reboot),
-                    context.getString(R.string.restart_option_soft)
-                )
-            ) { _, which ->
-                if (which == 0) confirmReboot(context, anchor)
-                else executeSoftReboot(context, anchor)
-            }
-            .setNegativeButton(R.string.action_close, null)
-            .show()
+        ArtkDialog.showItems(
+            context,
+            context.getString(R.string.action_restart_hint),
+            arrayOf(
+                context.getString(R.string.restart_option_reboot),
+                context.getString(R.string.restart_option_soft)
+            )
+        ) { which ->
+            if (which == 0) confirmReboot(context, anchor)
+            else executeSoftReboot(context, anchor)
+        }
     }
 
     private fun confirmReboot(context: Context, anchor: View) {
-        MaterialAlertDialogBuilder(context)
-            .setTitle(R.string.restart_reboot_confirm_title)
-            .setMessage(R.string.restart_reboot_confirm_msg)
-            .setPositiveButton(R.string.restart_option_reboot) { _, _ ->
-                // 与 KernelSU 一致：先走 svc power reboot，失败再回退 reboot
-                execute(
-                    context,
-                    "/system/bin/svc power reboot || /system/bin/reboot",
-                    anchor,
-                    R.string.restart_do_reboot
-                )
-            }
-            .setNegativeButton(R.string.action_close, null)
-            .show()
+        ArtkDialog.showConfirm(
+            context,
+            context.getString(R.string.restart_reboot_confirm_title),
+            context.getString(R.string.restart_reboot_confirm_msg),
+            context.getString(R.string.restart_option_reboot)
+        ) {
+            // 与 KernelSU 一致：先走 svc power reboot，失败再回退 reboot
+            execute(
+                context,
+                "/system/bin/svc power reboot || /system/bin/reboot",
+                anchor,
+                R.string.restart_do_reboot
+            )
+        }
     }
 
     private fun executeSoftReboot(context: Context, anchor: View) {
@@ -65,11 +62,9 @@ object RestartUi {
 
     private fun execute(context: Context, command: String, anchor: View, pendingMsg: Int) {
         if (!RunGate.isRootGranted(context)) {
-            MaterialAlertDialogBuilder(context)
-                .setTitle(R.string.root_required_title)
-                .setMessage(R.string.root_required_msg)
-                .setPositiveButton(R.string.action_close, null)
-                .show()
+            ArtkDialog.showMessage(context,
+                context.getString(R.string.root_required_title),
+                context.getString(R.string.root_required_msg))
             return
         }
 

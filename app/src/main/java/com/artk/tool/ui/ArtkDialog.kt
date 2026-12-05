@@ -83,6 +83,48 @@ object ArtkDialog {
         build(context, title, tv)
     }
 
+    /** 确认弹窗（标题 + 正文 + 确认/关闭），玻璃风格，替代系统 MaterialAlertDialog */
+    fun showConfirm(
+        context: Context,
+        title: String,
+        message: String,
+        confirmLabel: String,
+        onConfirm: () -> Unit
+    ) {
+        val density = context.resources.displayMetrics.density
+        val pad = (14 * density).toInt()
+        val accent = resolveAttr(context, R.attr.artkAccent, R.color.accent_blue)
+        val text = resolveAttr(context, R.attr.artkText, R.color.text_primary)
+        val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val msgView = TextView(context).apply {
+            this.text = message
+            textSize = 14.5f
+            setTextColor(resolveAttr(context, R.attr.artkText2, R.color.text_secondary))
+            setPadding(0, 0, 0, (10 * density).toInt())
+        }
+        content.addView(msgView)
+        var dialogRef: DialogInterface? = null
+        val confirmView = TextView(context).apply {
+            this.text = confirmLabel
+            textSize = 16f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(accent)
+            gravity = Gravity.CENTER
+            background = ContextCompat.getDrawable(context, R.drawable.bg_dialog_option)?.mutate()?.apply {
+                setTint(resolveAttr(context, R.attr.artkAccentSoft, R.color.accent_blue_soft))
+            }
+            setPadding(pad, pad, pad, pad)
+            setOnClickListener {
+                onConfirm()
+                dialogRef?.dismiss()
+            }
+        }
+        content.addView(confirmView, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = (4 * density).toInt() })
+        dialogRef = build(context, title, content)
+    }
+
     /** 列表弹窗（无选中态，点按即执行） */
     fun showItems(
         context: Context,

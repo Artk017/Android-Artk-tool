@@ -78,9 +78,10 @@ class FeatureRowAdapter(
         fun bind(feature: Feature, isLast: Boolean) {
             val context = itemView.context
             title.text = feature.title
-            // 注入类功能改动后需重启作用域，标题用黄色提示
+            // 仅当「待重启」状态时才标黄：改动了注入类功能但还没重启对应作用域
+            val pending = feature.needsRestart && ModulePrefs.isRestartPending(context, feature.scope.prefKey)
             title.setTextColor(
-                if (feature.needsRestart)
+                if (pending)
                     ContextCompat.getColor(context, R.color.status_probe)
                 else ContextCompat.getColor(context, R.color.text_primary)
             )

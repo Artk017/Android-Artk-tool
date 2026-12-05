@@ -27,6 +27,7 @@ object ModulePrefs {
     const val KEY_ROOT_VERIFIED = "root_verified"
 
     private const val KEY_PREFIX = "feature_"
+    private const val KEY_PENDING_RESTART = "pending_restart_scopes"
 
     /** 本地缓存（服务未连上时兜底，保证 UI 不卡顿）。 */
     @Volatile
@@ -162,6 +163,29 @@ object ModulePrefs {
 
     fun setMode(context: Context, id: String, value: String) {
         prefs(context).edit().putString(KEY_PREFIX + id, value).apply()
+    }
+
+    /** 标记某作用域改动后待重启 */
+    fun markPendingRestart(context: Context, scopeKey: String) {
+        val set = getPendingRestart(context).toMutableSet()
+        set.add(scopeKey)
+        prefs(context).edit().putStringSet(KEY_PENDING_RESTART, set).apply()
+    }
+
+    /** 某作用域是否待重启 */
+    fun isRestartPending(context: Context, scopeKey: String): Boolean =
+        getPendingRestart(context).contains(scopeKey)
+
+    fun getPendingRestart(context: Context): Set<String> =
+        runCatching {
+            prefs(context).getStringSet(KEY_PENDING_RESTART, emptySet()) ?: emptySet()
+        }.getOrDefault(emptySet())
+
+    /** 清除某作用域的待重启标记 */
+    fun clearPendingRestart(context: Context, scopeKey: String) {
+        val set = getPendingRestart(context).toMutableSet()
+        set.remove(scopeKey)
+        prefs(context).edit().putStringSet(KEY_PENDING_RESTART, set).apply()
     }
 
     fun enabledIds(context: Context): Set<String> {

@@ -17,7 +17,6 @@ import com.google.android.material.snackbar.Snackbar
 import com.artk.tool.core.ModulePrefs
 import com.artk.tool.core.ScopeProcess
 import com.artk.tool.core.Section
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /**
  * 分类详情页：一个分类下的全部功能开关。
@@ -51,7 +50,10 @@ class CategoryActivity : ThemeActivity() {
                 if (feature.id == "charge_info_notification") {
                     ChargeInfoController.onToggleChanged(this, checked)
                 }
-                if (feature.needsRestart) promptRestart(feature)
+                if (feature.needsRestart) {
+                    promptRestart(feature)
+                    adapter.notifyDataSetChanged()
+                }
             },
             onSelectMode = { feature ->
                 ModeDialog.show(this, feature) { value ->
@@ -79,6 +81,7 @@ class CategoryActivity : ThemeActivity() {
 
     /** 改动注入类功能后提示重启作用域，Snackbar 带「立即重启」动作 */
     private fun promptRestart(feature: Feature) {
+        ModulePrefs.markPendingRestart(this, feature.scope.prefKey)
         Snackbar.make(
             findViewById(R.id.recyclerRows),
             getString(R.string.scope_restart_hint),
@@ -91,17 +94,12 @@ class CategoryActivity : ThemeActivity() {
     private fun isRootGranted(): Boolean = RunGate.isReady(this)
 
     private fun showRootRequiredDialog() {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.root_required_title)
-            .setMessage(R.string.root_required_msg)
-            .setPositiveButton(R.string.action_close, null)
-            .show()
+        ArtkDialog.showMessage(this,
+            getString(R.string.root_required_title), getString(R.string.root_required_msg))
     }
 
     private fun showDetail(feature: Feature) {
-        MaterialAlertDialogBuilder(this)
-            .setTitle(feature.title)
-            .setMessage(
+        ArtkDialog.showMessage(this, feature.title,
                 buildString {
                     appendLine(feature.summary)
                     appendLine()
@@ -111,9 +109,7 @@ class CategoryActivity : ThemeActivity() {
                     appendLine()
                     append(if (feature.verified) getString(R.string.verified_yes) else getString(R.string.verified_no))
                 }
-            )
-            .setPositiveButton(R.string.action_close, null)
-            .show()
+        )
     }
 
     private fun showRestartDialog() {

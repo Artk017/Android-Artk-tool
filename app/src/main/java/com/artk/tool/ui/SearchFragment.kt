@@ -16,7 +16,6 @@ import com.artk.tool.core.ModulePrefs
 import com.artk.tool.core.ScopeRestart
 import com.google.android.material.snackbar.Snackbar
 import com.artk.tool.core.RunGate
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /**
  * 搜索页：按标题 / 说明 / 进程 / 状态过滤 21 项功能，结果按分类分组展示，可直接开关。
@@ -37,7 +36,10 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
             rootGranted = isRootGranted(),
             onToggle = { feature, checked ->
                 ModulePrefs.setEnabled(requireContext(), feature.id, checked)
-                if (feature.needsRestart) promptRestart(feature)
+                if (feature.needsRestart) {
+                    promptRestart(feature)
+                    adapter.notifyDataSetChanged()
+                }
             },
             onSelectMode = { feature ->
                 ModeDialog.show(requireContext(), feature) { value ->
@@ -100,6 +102,7 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
     }
 
     private fun promptRestart(feature: com.artk.tool.core.Feature) {
+        ModulePrefs.markPendingRestart(requireContext(), feature.scope.prefKey)
         val view = view ?: return
         Snackbar.make(view.findViewById(R.id.recyclerSearch), getString(R.string.scope_restart_hint), Snackbar.LENGTH_LONG)
             .setAction(R.string.scope_restart_action) {
@@ -110,11 +113,8 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
     private fun isRootGranted(): Boolean = RunGate.isReady(requireContext())
 
     private fun showRootRequiredDialog() {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.root_required_title)
-            .setMessage(R.string.root_required_msg)
-            .setPositiveButton(R.string.action_close, null)
-            .show()
+        ArtkDialog.showMessage(requireContext(),
+            getString(R.string.root_required_title), getString(R.string.root_required_msg))
     }
 
     private fun Feature.matches(keyword: String): Boolean =
@@ -126,9 +126,7 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
             hookPoint.contains(keyword, true)
 
     private fun showDetail(feature: Feature) {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(feature.title)
-            .setMessage(
+        ArtkDialog.showMessage(requireContext(), feature.title,
                 buildString {
                     appendLine(feature.summary)
                     appendLine()
@@ -136,8 +134,6 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
                     appendLine("${getString(R.string.detail_status)}：${feature.feasibility.label}")
                     append(getString(R.string.detail_hook) + "：" + feature.hookPoint)
                 }
-            )
-            .setPositiveButton(R.string.action_close, null)
-            .show()
+        )
     }
 }

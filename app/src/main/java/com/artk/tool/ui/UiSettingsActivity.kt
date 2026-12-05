@@ -27,9 +27,11 @@ import com.google.android.material.slider.Slider
  */
 class UiSettingsActivity : AppCompatActivity() {
 
+    private var barCornerPercent by mutableIntStateOf(UiPrefs.DEFAULT_BAR_CORNER)
     private var cornerPercent by mutableIntStateOf(UiPrefs.DEFAULT_CORNER)
     private var barScale by mutableStateOf(UiPrefs.DEFAULT_SCALE)
 
+    private lateinit var barCornerValue: TextView
     private lateinit var cornerValue: TextView
     private lateinit var scaleValue: TextView
 
@@ -44,11 +46,13 @@ class UiSettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_ui_settings)
 
+        barCornerPercent = UiPrefs.barCornerPercent(this)
         cornerPercent = UiPrefs.cornerPercent(this)
         barScale = UiPrefs.barScale(this)
 
         findViewById<ImageView>(R.id.btnBack).setOnClickListener { finish() }
 
+        barCornerValue = findViewById(R.id.tvBarCornerValue)
         cornerValue = findViewById(R.id.tvCornerValue)
         scaleValue = findViewById(R.id.tvScaleValue)
 
@@ -62,11 +66,22 @@ class UiSettingsActivity : AppCompatActivity() {
                         granted = true,
                         selectedId = R.id.navHome,
                         indicatorCornerPercent = cornerPercent,
+                        barCornerPercent = barCornerPercent,
                         barScale = barScale,
                         onSelect = {}
                     )
                     }
                 }
+            }
+        }
+
+        findViewById<Slider>(R.id.sliderBarCorner).apply {
+            value = barCornerPercent.toFloat()
+            addOnChangeListener { _, value, fromUser ->
+                if (!fromUser) return@addOnChangeListener
+                barCornerPercent = value.toInt()
+                UiPrefs.setBarCornerPercent(this@UiSettingsActivity, barCornerPercent)
+                renderLabels()
             }
         }
 
@@ -94,6 +109,7 @@ class UiSettingsActivity : AppCompatActivity() {
     }
 
     private fun renderLabels() {
+        barCornerValue.text = "$barCornerPercent%"
         cornerValue.text = "$cornerPercent%"
         scaleValue.text = "${(barScale * 100).toInt()}%"
     }

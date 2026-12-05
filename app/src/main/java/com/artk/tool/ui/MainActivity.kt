@@ -33,6 +33,7 @@ class MainActivity : AppCompatActivity() {
 
     private var selectedTabId by mutableStateOf(R.id.navHome)
     private var rootGranted by mutableStateOf(false)
+    private var barCornerPercent by mutableStateOf(UiPrefs.DEFAULT_BAR_CORNER)
     private var indicatorCorner by mutableStateOf(UiPrefs.DEFAULT_CORNER)
     private var barScale by mutableStateOf(UiPrefs.DEFAULT_SCALE)
 
@@ -41,6 +42,7 @@ class MainActivity : AppCompatActivity() {
         when (key) {
             UiPrefs.KEY_INDICATOR_CORNER -> indicatorCorner = UiPrefs.cornerPercent(this)
             UiPrefs.KEY_BAR_SCALE -> barScale = UiPrefs.barScale(this)
+            UiPrefs.KEY_BAR_CORNER -> barCornerPercent = UiPrefs.barCornerPercent(this)
         }
     }
 
@@ -56,6 +58,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         rootGranted = RunGate.isRootGranted(this)
+        barCornerPercent = UiPrefs.barCornerPercent(this)
         indicatorCorner = UiPrefs.cornerPercent(this)
         barScale = UiPrefs.barScale(this)
         ModulePrefs.prefs(this).registerOnSharedPreferenceChangeListener(uiPrefsListener)
@@ -72,6 +75,7 @@ class MainActivity : AppCompatActivity() {
                         granted = rootGranted,
                         selectedId = selectedTabId,
                         indicatorCornerPercent = indicatorCorner,
+                        barCornerPercent = barCornerPercent,
                         barScale = barScale,
                         onSelect = { showTab(it) }
                     )

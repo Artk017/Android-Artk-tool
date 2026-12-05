@@ -13,8 +13,12 @@ object UiPrefs {
     /** 底栏整体缩放：1.0 为原始大小 */
     const val KEY_BAR_SCALE = "ui_bar_scale"
 
+    /** 底栏整体四角弧度（相对高度 56dp 的百分比）：50 = 全圆胶囊，0 = 直角 */
+    const val KEY_BAR_CORNER = "ui_bar_corner"
+
     const val DEFAULT_CORNER = 32
     const val DEFAULT_SCALE = 1.0f
+    const val DEFAULT_BAR_CORNER = 50
 
     fun cornerPercent(context: Context): Int =
         ModulePrefs.prefs(context).getInt(KEY_INDICATOR_CORNER, DEFAULT_CORNER).coerceIn(0, 50)
@@ -22,6 +26,15 @@ object UiPrefs {
     fun setCornerPercent(context: Context, percent: Int) {
         ModulePrefs.prefs(context).edit()
             .putInt(KEY_INDICATOR_CORNER, percent.coerceIn(0, 50))
+            .apply()
+    }
+
+    fun barCornerPercent(context: Context): Int =
+        ModulePrefs.prefs(context).getInt(KEY_BAR_CORNER, DEFAULT_BAR_CORNER).coerceIn(0, 50)
+
+    fun setBarCornerPercent(context: Context, percent: Int) {
+        ModulePrefs.prefs(context).edit()
+            .putInt(KEY_BAR_CORNER, percent.coerceIn(0, 50))
             .apply()
     }
 

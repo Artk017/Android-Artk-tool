@@ -76,6 +76,7 @@ fun LiquidGlassBottomBar(
     granted: Boolean,
     selectedId: Int,
     indicatorCornerPercent: Int,
+    barCornerPercent: Int,
     barScale: Float,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier
@@ -84,7 +85,8 @@ fun LiquidGlassBottomBar(
     if (visible.isEmpty()) return
 
     val selectedIndex = visible.indexOfFirst { it.id == selectedId }.coerceAtLeast(0)
-    val barShape = RoundedCornerShape(BarCorner)
+    val barCorner = BarHeight * (barCornerPercent.coerceIn(0, 50) / 100f)
+    val barShape = RoundedCornerShape(barCorner)
 
     val indicatorX by animateDpAsState(
         targetValue = BarPad + ItemSize * selectedIndex + (ItemSize - IndicatorSize) / 2,
@@ -101,7 +103,7 @@ fun LiquidGlassBottomBar(
         modifier = modifier
             .scale(barScale)
             .height(BarHeight)
-            .glassSurface(shape = barShape, radius = BarCorner, topAlpha = 0.88f, bottomAlpha = 0.44f)
+            .glassSurface(shape = barShape, radius = barCorner, topAlpha = 0.88f, bottomAlpha = 0.44f)
     ) {
         // 选中高光：同材质玻璃，方形带弧
         Box(

@@ -89,6 +89,8 @@
     <string name="ui_settings_entry">界面设置</string>
     <string name="ui_settings_entry_desc">底栏高光弧度、整体缩放</string>
     <string name="ui_settings_preview">实时预览</string>
+    <string name="ui_settings_bar_corner">底栏四角弧度</string>
+    <string name="ui_settings_bar_corner_desc">50% 为全圆胶囊，0% 为直角矩形</string>
     <string name="ui_settings_corner">底栏选中高光四角弧度</string>
     <string name="ui_settings_corner_desc">0% 为直角，50% 为正圆；默认 32%</string>
     <string name="ui_settings_scale">底栏整体缩放</string>

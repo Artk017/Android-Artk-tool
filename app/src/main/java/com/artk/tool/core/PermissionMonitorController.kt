@@ -22,31 +22,39 @@ object PermissionMonitorController {
         Settings.Secure.getInt(context.contentResolver, KEY_SYSTEM_OPT, 0) == 1
     }.getOrDefault(false)
 
-    /** 让开关显示：优先 app 直写，失败则借 root 写 */
-    fun showSwitch(context: Context): Result<Unit> {
+    /** 让开关显示：等价于 [setSwitchVisible] 传 true */
+    fun showSwitch(context: Context): Result<Unit> = setSwitchVisible(context, true)
+
+    /**
+     * 设置开关显示状态（写 1 / 0）：先 app 直写，失败再借 root 写。
+     * 写完都回读校验，避免「写成功但系统没吃到」的假成功。
+     */
+    fun setSwitchVisible(context: Context, visible: Boolean): Result<Unit> {
+        val target = if (visible) 1 else 0
         // 1) app 直写（部分 ROM 允许）
         val direct = runCatching {
-            Settings.Secure.putInt(context.contentResolver, KEY_SYSTEM_OPT, 1)
-            Settings.Secure.getInt(context.contentResolver, KEY_SYSTEM_OPT, 0) == 1
+            Settings.Secure.putInt(context.contentResolver, KEY_SYSTEM_OPT, target)
+            Settings.Secure.getInt(context.contentResolver, KEY_SYSTEM_OPT, -1) == target
         }.getOrDefault(false)
         if (direct) {
-            AppLog.i("PermissionMonitor", "app 直写 system_opt_enable=1 成功")
+            AppLog.i("PermissionMonitor", "app 直写 system_opt_enable=$target 成功")
             return Result.success(Unit)
         }
         // 2) 借 root 写（设备已 root 时无需用户操作）
-        val rootOut = RootShell.exec("settings put secure $KEY_SYSTEM_OPT 1")
+        val rootOut = RootShell.exec("settings put secure $KEY_SYSTEM_OPT $target")
         val ok = runCatching {
-            Settings.Secure.getInt(context.contentResolver, KEY_SYSTEM_OPT, 0) == 1
+            Settings.Secure.getInt(context.contentResolver, KEY_SYSTEM_OPT, -1) == target
         }.getOrDefault(false)
         if (rootOut != null && ok) {
-            AppLog.i("PermissionMonitor", "root 写 system_opt_enable=1 成功")
+            AppLog.i("PermissionMonitor", "root 写 system_opt_enable=$target 成功")
             return Result.success(Unit)
         }
-        val ex = IllegalStateException("app 与 root 均写入失败")
+        val ex = IllegalStateException("app 与 root 均写入失败（target=$target）")
         AppLog.e("PermissionMonitor", ex.message ?: "")
         return Result.failure(ex)
     }
 
-    /** adb 备用命令（app 无 WRITE_SECURE_SETTINGS 权限时用） */
-    fun adbCommand(): String = "adb shell settings put secure $KEY_SYSTEM_OPT 1"
+    /** adb 备用命令（app 无 WRITE_SECURE_SETTINGS 权限且没有 root 时用） */
+    fun adbCommand(visible: Boolean = true): String =
+        "adb shell settings put secure $KEY_SYSTEM_OPT ${if (visible) 1 else 0}"
 }

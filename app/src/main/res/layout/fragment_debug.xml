@@ -180,7 +180,12 @@
                         <TextView style="@style/Text.RowTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/debug_permission_monitor" />
                         <TextView style="@style/Text.RowDesc" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/debug_permission_monitor_desc" />
                     </LinearLayout>
-                    <ImageView style="@style/DebugRowChevron" android:src="@drawable/ic_chevron_right" />
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switchPermissionMonitor"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:clickable="false"
+                        android:focusable="false" />
                 </LinearLayout>
 
                 <View style="@style/DebugDivider" />

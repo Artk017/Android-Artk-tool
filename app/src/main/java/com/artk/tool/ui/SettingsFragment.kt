@@ -50,17 +50,6 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
                 view.post { ThemeActivity.applyLanguage(requireContext()) }
             }
         }
-        view.findViewById<View>(R.id.rowThemeStyle).setOnClickListener {
-            singleChoice(
-                R.string.theme_style,
-                ThemePrefs.STYLES,
-                ThemePrefs.style(requireContext())
-            ) { which ->
-                ThemePrefs.setStyle(requireContext(), which)
-                bindThemeLabels()
-                requireActivity().recreate()
-            }
-        }
 
         view.findViewById<View>(R.id.rowGithub).setOnClickListener {
             openUrl(UpdateChecker.GITHUB_REPO)
@@ -78,8 +67,6 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         val c = requireContext()
         view?.findViewById<TextView>(R.id.tvLanguage)?.text =
             ThemePrefs.LANGUAGES.getOrNull(ThemePrefs.language(c)).orEmpty()
-        view?.findViewById<TextView>(R.id.tvThemeStyle)?.text =
-            ThemePrefs.STYLES.getOrNull(ThemePrefs.style(c)).orEmpty()
     }
 
     /** 液态玻璃单选弹窗 */

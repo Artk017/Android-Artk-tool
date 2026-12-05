@@ -30,6 +30,10 @@ class DebugFragment : Fragment(R.layout.fragment_debug) {
 
     private val devSwitch: MaterialSwitch by lazy { requireView().findViewById(R.id.switchDeveloper) }
     private val usbSwitch: MaterialSwitch by lazy { requireView().findViewById(R.id.switchUsbDebug) }
+    private val permSwitch: MaterialSwitch by lazy { requireView().findViewById(R.id.switchPermissionMonitor) }
+
+    /** 程序化刷新开关状态时，避免触发 OnCheckedChangeListener 造成重复写入 */
+    private var bindingPermissionSwitch = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -55,7 +59,11 @@ class DebugFragment : Fragment(R.layout.fragment_debug) {
         }
 
         view.findViewById<View>(R.id.rowPermissionMonitor).setOnClickListener {
-            showPermissionSwitch()
+            permSwitch.toggle()
+        }
+        permSwitch.setOnCheckedChangeListener { _, checked ->
+            if (bindingPermissionSwitch) return@setOnCheckedChangeListener
+            applyPermissionSwitch(checked)
         }
         view.findViewById<View>(R.id.rowProcessManager).setOnClickListener {
             showProcessManager()
@@ -171,23 +179,38 @@ class DebugFragment : Fragment(R.layout.fragment_debug) {
         view?.findViewById<TextView>(R.id.tvUsbDebugState)?.setText(
             if (usbOn) R.string.debug_state_on else R.string.debug_state_off
         )
+        bindPermissionSwitch()
     }
 
-    /** 显示权限监控开关：写 system_opt_enable=1，失败给出 adb 命令 */
-    private fun showPermissionSwitch() {
-        val result = PermissionMonitorController.showSwitch(requireContext())
+    private fun bindPermissionSwitch() {
+        bindingPermissionSwitch = true
+        permSwitch.isChecked = PermissionMonitorController.isSwitchVisible(requireContext())
+        bindingPermissionSwitch = false
+    }
+
+    /**
+     * 切换「显示权限监控开关」：写 system_opt_enable=1/0。
+     * 写入失败（既不能直写也没有 root）时回滚开关状态，并给出可复制的 adb 命令。
+     */
+    private fun applyPermissionSwitch(visible: Boolean) {
+        val result = PermissionMonitorController.setSwitchVisible(requireContext(), visible)
         if (result.isSuccess) {
-            Snackbar.make(requireView(), R.string.permission_monitor_shown, Snackbar.LENGTH_SHORT).show()
-        } else {
-            val cmd = PermissionMonitorController.adbCommand()
-            val cm = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-            val tip = "app 无写入系统设置的权限，请用电脑执行以下命令（无需 root）：\n\n$cmd"
-            ArtkDialog.showConfirm(requireContext(),
-                getString(R.string.permission_monitor_adb_title), tip,
-                getString(R.string.permission_monitor_copy)) {
-                cm.setPrimaryClip(android.content.ClipData.newPlainText("adb", cmd))
-                Snackbar.make(requireView(), R.string.permission_monitor_copied, Snackbar.LENGTH_SHORT).show()
-            }
+            Snackbar.make(
+                requireView(),
+                if (visible) R.string.permission_monitor_shown else R.string.permission_monitor_hidden,
+                Snackbar.LENGTH_SHORT
+            ).show()
+            return
+        }
+        bindPermissionSwitch()
+        val cmd = PermissionMonitorController.adbCommand(visible)
+        val cm = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        val tip = "app 无写入系统设置的权限，请用电脑执行以下命令（无需 root）：\n\n$cmd"
+        ArtkDialog.showConfirm(requireContext(),
+            getString(R.string.permission_monitor_adb_title), tip,
+            getString(R.string.permission_monitor_copy)) {
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("adb", cmd))
+            Snackbar.make(requireView(), R.string.permission_monitor_copied, Snackbar.LENGTH_SHORT).show()
         }
     }
 

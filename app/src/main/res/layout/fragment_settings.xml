@@ -89,21 +89,6 @@
                 </LinearLayout>
 
                 <View style="@style/DebugDivider" />
-
-                <LinearLayout
-                    android:id="@+id/rowThemeStyle"
-                    style="@style/DebugRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-                    <ImageView style="@style/DebugRowIcon" android:src="@drawable/ic_nav_grid_active" />
-                    <LinearLayout style="@style/DebugRowText">
-                        <TextView style="@style/Text.RowTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/theme_style" />
-                        <TextView android:id="@+id/tvThemeStyle" style="@style/Text.RowDesc" android:layout_width="match_parent" android:layout_height="wrap_content" />
-                    </LinearLayout>
-                    <ImageView style="@style/DebugRowChevron" android:src="@drawable/ic_chevron_right" />
-                </LinearLayout>
-
-                <View style="@style/DebugDivider" />
                 <LinearLayout
                     android:id="@+id/rowUiSettings"
                     style="@style/DebugRow"

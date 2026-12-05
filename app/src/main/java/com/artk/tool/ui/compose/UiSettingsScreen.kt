@@ -1,11 +1,13 @@
 package com.artk.tool.ui.compose
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,20 +30,31 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import kotlin.math.roundToInt
 import com.artk.tool.R
 
+/** 主题风格 → 代表色，顺序必须与 ThemePrefs.STYLES 一致。 */
+private val STYLE_COLOR_RES = intArrayOf(
+    R.color.accent_blue,
+    R.color.accent_green,
+    R.color.accent_orange,
+    R.color.accent_purple,
+    R.color.accent_rose,
+    R.color.accent_graphite
+)
 
 /**
  * 界面设置页（Compose）。
  *
- * 布局思路：把空间集中给"实时预览"，参数区做成一张紧凑的分组卡（三项共用一张卡、内部分隔线），
- * 避免旧版"一项一张大卡"导致的大量空白。顶栏右侧放「重置」，不额外占一行。
+ * 布局：两段式分组——「外观」管主题颜色与主题风格，「底栏」管实时预览与三个尺寸参数。
+ * 整页可滚动，预览卡固定高度，避免旧版用 weight 撑满时把参数区挤到底部、也没有多余空白。
  */
 @Composable
 fun UiSettingsScreen(
@@ -55,6 +68,9 @@ fun UiSettingsScreen(
     themeColor: Int,
     themeColorLabels: Array<String>,
     onThemeColorChange: (Int) -> Unit,
+    style: Int,
+    styleLabels: Array<String>,
+    onStyleChange: (Int) -> Unit,
     onReset: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -100,66 +116,35 @@ fun UiSettingsScreen(
         Column(
             modifier = Modifier
                 .weight(1f)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 20.dp)
         ) {
-            // 主题颜色：跟随系统 / 浅色 / 深色
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(colors.card)
-                    .padding(horizontal = 20.dp, vertical = 14.dp)
-            ) {
-                Text(
-                    text = "主题颜色",
-                    color = colors.text,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    themeColorLabels.forEachIndexed { index, label ->
-                        val selected = index == themeColor
-                        Text(
-                            text = label,
-                            color = if (selected) colors.card else colors.text2,
-                            fontSize = 13.sp,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(if (selected) colors.accent else colors.bg)
-                                .clickableNoRipple { onThemeColorChange(index) }
-                                .padding(horizontal = 14.dp, vertical = 8.dp)
-                        )
-                    }
-                }
+            SectionHeader("外观")
+            GroupCard {
+                ThemeColorPicker(themeColor, themeColorLabels, onThemeColorChange)
+                HorizontalDivider()
+                StylePicker(styleLabels, style, onStyleChange)
             }
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(18.dp))
 
-            PreviewCard(
-                tabs = tabs,
-                barCornerPercent = barCornerPercent,
-                indicatorCornerPercent = indicatorCornerPercent,
-                barScalePercent = barScalePercent,
-                modifier = Modifier.weight(1f)
-            )
-
-            Spacer(Modifier.height(14.dp))
-
-            // 参数分组卡：三项共用，紧凑排布
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(colors.card)
-            ) {
+            SectionHeader("底栏")
+            GroupCard {
+                PreviewCard(
+                    tabs = tabs,
+                    barCornerPercent = barCornerPercent,
+                    indicatorCornerPercent = indicatorCornerPercent,
+                    barScalePercent = barScalePercent,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(210.dp)
+                )
+                HorizontalDivider()
                 SliderItem(
                     title = "底栏四角弧度",
                     valueText = "$barCornerPercent%",
                     value = barCornerPercent.toFloat(),
                     valueRange = 0f..50f,
-                    steps = 0,
                     onValueChange = { onBarCornerChange(it.roundToInt()) }
                 )
                 HorizontalDivider()
@@ -168,7 +153,6 @@ fun UiSettingsScreen(
                     valueText = "$indicatorCornerPercent%",
                     value = indicatorCornerPercent.toFloat(),
                     valueRange = 0f..50f,
-                    steps = 0,
                     onValueChange = { onIndicatorCornerChange(it.roundToInt()) }
                 )
                 HorizontalDivider()
@@ -177,12 +161,158 @@ fun UiSettingsScreen(
                     valueText = "$barScalePercent%",
                     value = barScalePercent.toFloat(),
                     valueRange = 80f..120f,
-                    steps = 0,
                     onValueChange = { onScaleChange(it.roundToInt()) }
                 )
             }
 
+            Text(
+                text = "底栏参数实时生效；切换主题风格会重新加载界面",
+                color = colors.text2,
+                fontSize = 12.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 14.dp, bottom = 28.dp)
+            )
         }
+    }
+}
+
+@Composable
+private fun SectionHeader(text: String) {
+    val colors = artkColors()
+    Text(
+        text = text,
+        color = colors.text2,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Medium,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 6.dp, bottom = 8.dp)
+    )
+}
+
+@Composable
+private fun GroupCard(content: @Composable ColumnScope.() -> Unit) {
+    val colors = artkColors()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(colors.card),
+        content = content
+    )
+}
+
+/** 主题颜色：跟随系统 / 浅色 / 深色 */
+@Composable
+private fun ThemeColorPicker(current: Int, labels: Array<String>, onSelect: (Int) -> Unit) {
+    val colors = artkColors()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 16.dp)
+    ) {
+        Text("主题颜色", color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            labels.forEachIndexed { index, label ->
+                val selected = index == current
+                Text(
+                    text = label,
+                    color = if (selected) colors.card else colors.text2,
+                    fontSize = 13.sp,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (selected) colors.accent else colors.bg)
+                        .clickableNoRipple { onSelect(index) }
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                )
+            }
+        }
+    }
+}
+
+/** 主题风格：6 套强调色，色点直观展示，两行三列 */
+@Composable
+private fun StylePicker(labels: Array<String>, current: Int, onSelect: (Int) -> Unit) {
+    val colors = artkColors()
+    val context = LocalContext.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 16.dp)
+    ) {
+        Text("主题风格", color = colors.text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.height(12.dp))
+        labels.mapIndexed { index, label -> index to label }
+            .chunked(3)
+            .forEachIndexed { rowIndex, rowItems ->
+                if (rowIndex > 0) Spacer(Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    rowItems.forEach { (index, label) ->
+                        StyleDotItem(
+                            label = label,
+                            dotColor = Color(
+                                ContextCompat.getColor(
+                                    context,
+                                    STYLE_COLOR_RES[index.coerceIn(0, STYLE_COLOR_RES.lastIndex)]
+                                )
+                            ),
+                            selected = index == current,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onSelect(index) }
+                        )
+                    }
+                    // 补齐空位，保持每列等宽
+                    repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+    }
+}
+
+@Composable
+private fun StyleDotItem(
+    label: String,
+    dotColor: Color,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val colors = artkColors()
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .clickableNoRipple(onClick)
+            .padding(vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .background(dotColor)
+            )
+            if (selected) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .border(2.dp, colors.accent, CircleShape)
+                )
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = label,
+            color = if (selected) colors.accent else colors.text2,
+            fontSize = 12.sp,
+            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal
+        )
     }
 }
 
@@ -197,22 +327,18 @@ private fun PreviewCard(
     val colors = artkColors()
     Column(
         modifier = modifier
-            .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .background(colors.card)
             .padding(16.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "实时预览",
-                color = colors.text,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium
-            )
+        Text(
+            text = "实时预览",
+            color = colors.text,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium
+        )
 
-        }
-
-        // 模拟页面底栏区域，占比更大，能真实反映缩放与圆角
+        // 模拟页面底栏区域，能真实反映缩放与圆角
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -229,11 +355,11 @@ private fun PreviewCard(
                     .padding(top = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                repeat(4) {
+                repeat(2) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(54.dp)
+                            .height(52.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(colors.card.copy(alpha = 0.72f))
                     )
@@ -265,7 +391,6 @@ private fun SliderItem(
     valueText: String,
     value: Float,
     valueRange: ClosedFloatingPointRange<Float>,
-    steps: Int,
     onValueChange: (Float) -> Unit
 ) {
     val colors = artkColors()
@@ -293,7 +418,7 @@ private fun SliderItem(
             value = value,
             onValueChange = onValueChange,
             valueRange = valueRange,
-            steps = steps,
+            steps = 0,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(34.dp)

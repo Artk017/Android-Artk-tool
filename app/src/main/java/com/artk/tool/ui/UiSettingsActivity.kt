@@ -25,6 +25,7 @@ class UiSettingsActivity : ThemeActivity() {
     private var indicatorCornerPercent by mutableIntStateOf(UiPrefs.DEFAULT_CORNER)
     private var barScalePercent by mutableIntStateOf((UiPrefs.DEFAULT_SCALE * 100).toInt())
     private var themeColor by mutableIntStateOf(ThemePrefs.MODE_FOLLOW)
+    private var themeStyle by mutableIntStateOf(ThemePrefs.STYLE_BLUE)
 
     private val previewTabs = listOf(
         BottomTab(R.id.navHome, "首页", R.drawable.ic_nav_home, R.drawable.ic_nav_home_active, gated = false),
@@ -40,6 +41,7 @@ class UiSettingsActivity : ThemeActivity() {
         indicatorCornerPercent = UiPrefs.cornerPercent(this)
         barScalePercent = (UiPrefs.barScale(this) * 100).toInt()
         themeColor = ThemePrefs.colorMode(this)
+        themeStyle = ThemePrefs.style(this)
 
         val root = ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -58,6 +60,14 @@ class UiSettingsActivity : ThemeActivity() {
                     onThemeColorChange = {
                         themeColor = it
                         ThemePrefs.setColorMode(this, it)
+                    },
+                    style = themeStyle,
+                    styleLabels = ThemePrefs.STYLES,
+                    onStyleChange = {
+                        themeStyle = it
+                        ThemePrefs.setStyle(this, it)
+                        // 风格决定 XML 主题资源，必须重建界面才能生效
+                        recreate()
                     },
                     onBarCornerChange = {
                         barCornerPercent = it
@@ -78,6 +88,12 @@ class UiSettingsActivity : ThemeActivity() {
                         UiPrefs.setBarCornerPercent(this, barCornerPercent)
                         UiPrefs.setCornerPercent(this, indicatorCornerPercent)
                         UiPrefs.setBarScale(this, barScalePercent / 100f)
+                        // 主题风格一并回到默认（科技蓝）
+                        if (themeStyle != ThemePrefs.STYLE_BLUE) {
+                            themeStyle = ThemePrefs.STYLE_BLUE
+                            ThemePrefs.setStyle(this, themeStyle)
+                            recreate()
+                        }
                     },
                     onBack = { finish() }
                 )

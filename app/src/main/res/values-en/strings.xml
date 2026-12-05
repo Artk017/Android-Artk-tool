@@ -125,7 +125,7 @@
     <string name="action_later">稍后</string>
     <string name="ui_settings_title">界面设置</string>
     <string name="ui_settings_entry">界面设置</string>
-    <string name="ui_settings_entry_desc">底栏高光弧度、整体缩放</string>
+    <string name="ui_settings_entry_desc">Theme style, bar corners and scale</string>
     <string name="ui_settings_preview">实时预览</string>
     <string name="ui_settings_bar_corner">底栏四角弧度</string>
     <string name="ui_settings_bar_corner_desc">50% 为全圆胶囊，0% 为直角矩形</string>
@@ -162,6 +162,7 @@
     <string name="permission_monitor_copy">Copy command</string>
     <string name="permission_monitor_copied">Command copied</string>
     <string name="permission_monitor_shown">Shown, check Developer options</string>
+    <string name="permission_monitor_hidden">Permission monitor switch hidden</string>
     <string name="scope_restart_title">Restart scope</string>
     <string name="scope_restart_none">No scope to restart here</string>
     <string name="scope_restart_hint">Restart the scope to apply</string>

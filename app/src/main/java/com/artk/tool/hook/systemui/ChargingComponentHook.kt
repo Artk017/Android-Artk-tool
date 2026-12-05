@@ -83,27 +83,38 @@ object ChargingComponentHook {
         return anyHooked
     }
 
-    /** 在 updateChargeAnim 之后改视图：文本 + 可见性。 */
+    /** 在 updateChargeAnim 之后改视图：瓦数 + 去掉丑陋的 "Normal" 技术名。 */
     private fun applyCharging(owner: Any, chargeInfo: Any, showWattage: Boolean) {
-        if (showWattage) {
-            val watt = resolveWattage(chargeInfo)
-            if (watt > 0) lastWattage = watt
-            val text = when {
-                watt > 0 -> "${watt}W"
-                lastWattage > 0 -> "${lastWattage}W"
-                else -> null
-            }
-            if (text != null) {
-                // 瓦数布局（Frame 版）：先让它可见，避免下一帧又被隐藏
-                findField(owner.javaClass, "chargeWattageLayout", null)?.let { field ->
-                    (field.get(owner) as? View)?.visibility = View.VISIBLE
-                }
-                findField(owner.javaClass, "chargeWattage", "TextView")?.let { field ->
-                    val view = field.get(owner) as? TextView
-                    view?.text = text
-                    view?.visibility = View.VISIBLE
+        if (!showWattage) return
+
+        // 1) 把 textLogo 的 "Normal"/"VOOC" 等技术名替换成 "%"，对齐 LuckyTool 观感
+        findField(owner.javaClass, "textLogo", "TextView")?.let { field ->
+            (field.get(owner) as? TextView)?.let { logo ->
+                if (logo.text?.toString()?.isNotBlank() == true) {
+                    logo.text = "%"
                 }
             }
+        }
+
+        // 2) 瓦数：优先用系统 updateChargeAnim 已算好的文本，自己的解析只作兜底。
+        //    系统算出 " 2W" 但可能因"不支持显示"把布局设为 GONE，这里只负责强制显示。
+        val wattLayout = findField(owner.javaClass, "chargeWattageLayout", null)
+            ?.get(owner) as? View
+        val wattView = findField(owner.javaClass, "chargeWattage", "TextView")
+            ?.get(owner) as? TextView
+        val systemText = wattView?.text?.toString().orEmpty()
+        val watt = resolveWattage(chargeInfo)
+        if (watt > 0) lastWattage = watt
+        val text = when {
+            systemText.contains("W") -> systemText.trim()
+            watt > 0 -> "${watt}W"
+            lastWattage > 0 -> "${lastWattage}W"
+            else -> null
+        }
+        if (text != null) {
+            wattLayout?.visibility = View.VISIBLE
+            wattView?.text = text
+            wattView?.visibility = View.VISIBLE
         }
     }
 

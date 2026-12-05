@@ -1,9 +1,11 @@
 package com.artk.tool.ui
 
+import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.artk.tool.R
 import com.artk.tool.core.Feasibility
@@ -76,6 +78,12 @@ class FeatureRowAdapter(
         fun bind(feature: Feature, isLast: Boolean) {
             val context = itemView.context
             title.text = feature.title
+            // 注入类功能改动后需重启作用域，标题用黄色提示
+            title.setTextColor(
+                if (feature.needsRestart)
+                    ContextCompat.getColor(context, R.color.status_probe)
+                else ContextCompat.getColor(context, R.color.text_primary)
+            )
 
             val feasible = feature.feasibility != Feasibility.NOT_APPLICABLE
             val enabled = feasible && rootGranted

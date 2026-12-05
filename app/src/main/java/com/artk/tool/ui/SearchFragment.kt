@@ -13,6 +13,8 @@ import com.artk.tool.R
 import com.artk.tool.core.Feature
 import com.artk.tool.core.FeatureCatalog
 import com.artk.tool.core.ModulePrefs
+import com.artk.tool.core.ScopeRestart
+import com.google.android.material.snackbar.Snackbar
 import com.artk.tool.core.RunGate
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
@@ -35,11 +37,13 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
             rootGranted = isRootGranted(),
             onToggle = { feature, checked ->
                 ModulePrefs.setEnabled(requireContext(), feature.id, checked)
+                if (feature.needsRestart) promptRestart(feature)
             },
             onSelectMode = { feature ->
                 ModeDialog.show(requireContext(), feature) { value ->
                     ModulePrefs.setMode(requireContext(), feature.id, value)
                     adapter.notifyDataSetChanged()
+                    if (feature.needsRestart) promptRestart(feature)
                 }
             },
             onLongPress = { feature -> showDetail(feature) },
@@ -93,6 +97,14 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
         } else {
             getString(R.string.search_result_fmt, rows.count { it is FeatureRowAdapter.Row.Item })
         }
+    }
+
+    private fun promptRestart(feature: com.artk.tool.core.Feature) {
+        val view = view ?: return
+        Snackbar.make(view.findViewById(R.id.recyclerSearch), getString(R.string.scope_restart_hint), Snackbar.LENGTH_LONG)
+            .setAction(R.string.scope_restart_action) {
+                ScopeRestart.restart(requireContext(), feature.scope, view.findViewById(R.id.recyclerSearch))
+            }.show()
     }
 
     private fun isRootGranted(): Boolean = RunGate.isReady(requireContext())

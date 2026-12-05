@@ -159,4 +159,8 @@
     <string name="permission_monitor_copy">Copy command</string>
     <string name="permission_monitor_copied">Command copied</string>
     <string name="permission_monitor_shown">Shown, check Developer options</string>
+    <string name="scope_restart_title">Restart scope</string>
+    <string name="scope_restart_none">No scope to restart here</string>
+    <string name="scope_restart_hint">Restart the scope to apply</string>
+    <string name="scope_restart_action">Restart now</string>
 </resources>

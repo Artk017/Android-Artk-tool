@@ -44,6 +44,9 @@ data class Feature(
     val modeOptions: List<String> = emptyList()
 ) {
     val isModeFeature: Boolean get() = modeOptions.isNotEmpty()
+
+    /** 注入类功能改动后需重启作用域进程才生效；免注入功能即时生效。 */
+    val needsRestart: Boolean get() = feasibility != Feasibility.NO_INJECT
 }
 
 data class Section(

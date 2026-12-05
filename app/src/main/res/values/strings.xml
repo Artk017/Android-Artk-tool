@@ -175,4 +175,8 @@
     <string name="permission_monitor_copy">复制命令</string>
     <string name="permission_monitor_copied">命令已复制</string>
     <string name="permission_monitor_shown">已显示，请到开发者选项查看</string>
+    <string name="scope_restart_title">重启作用域</string>
+    <string name="scope_restart_none">本页没有需要重启的作用域</string>
+    <string name="scope_restart_hint">该改动需重启作用域后生效</string>
+    <string name="scope_restart_action">立即重启</string>
 </resources>

@@ -26,6 +26,7 @@ class FeaturesFragment : Fragment(R.layout.fragment_features) {
         super.onViewCreated(view, savedInstanceState)
 
         val recycler = view.findViewById<RecyclerView>(R.id.recyclerCategories)
+        recycler.setHasFixedSize(true)
         recycler.layoutManager = LinearLayoutManager(requireContext())
         recycler.adapter = CategoryAdapter(FeatureCatalog.sections) { section ->
             startActivity(

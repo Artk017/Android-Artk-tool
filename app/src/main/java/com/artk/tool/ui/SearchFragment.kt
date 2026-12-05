@@ -24,6 +24,9 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
     private lateinit var adapter: FeatureRowAdapter
     private lateinit var hintView: TextView
 
+    private var pendingQuery = ""
+    private val searchDebounce = Runnable { performSearch(pendingQuery) }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
@@ -38,6 +41,7 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
         )
 
         val recycler = view.findViewById<RecyclerView>(R.id.recyclerSearch)
+        recycler.setHasFixedSize(true)
         recycler.layoutManager = LinearLayoutManager(requireContext())
         recycler.adapter = adapter
 
@@ -46,9 +50,16 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
             override fun afterTextChanged(s: Editable?) {
-                performSearch(s?.toString().orEmpty())
+                pendingQuery = s?.toString().orEmpty()
+                view.removeCallbacks(searchDebounce)
+                view.postDelayed(searchDebounce, 180)
             }
         })
+    }
+
+    override fun onDestroyView() {
+        view?.removeCallbacks(searchDebounce)
+        super.onDestroyView()
     }
 
     private fun performSearch(raw: String) {

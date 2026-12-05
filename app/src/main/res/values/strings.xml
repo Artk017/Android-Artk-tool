@@ -84,4 +84,14 @@
     <string name="root_required_msg">本模块必须运行在已 root 且装了 LSPosed 的设备上。</string>
     <string name="action_verify_now">立即检测</string>
     <string name="action_later">稍后</string>
+
+    <string name="ui_settings_title">界面设置</string>
+    <string name="ui_settings_entry">界面设置</string>
+    <string name="ui_settings_entry_desc">底栏高光弧度、整体缩放</string>
+    <string name="ui_settings_preview">实时预览</string>
+    <string name="ui_settings_corner">底栏选中高光四角弧度</string>
+    <string name="ui_settings_corner_desc">0% 为直角，50% 为正圆；默认 32%</string>
+    <string name="ui_settings_scale">底栏整体缩放</string>
+    <string name="ui_settings_scale_desc">80% ~ 120%，只影响显示比例，不改变布局占位</string>
+    <string name="ui_settings_hint">改动立即生效，返回即可看到效果</string>
 </resources>

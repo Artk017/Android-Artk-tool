@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -27,7 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
@@ -39,6 +38,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** 底栏一项。gated = true 表示未获得 root 时隐藏。 */
@@ -57,22 +57,26 @@ private val ItemSize = 44.dp
 private val BarHeight = 56.dp
 private val BarPad = 6.dp
 private val BarCorner = 28.dp
+private val IndicatorSize = 40.dp
 
 /**
- * 液态玻璃胶囊底栏（Compose 自绘，只显示图标）。
+ * 液态玻璃胶囊底栏（Compose 自绘，纯图标）。
  *
- * 玻璃三项构成：竖向半透明白渐变、顶部镜面高光描边、内侧模糊暗边（厚度感）。
- * 动效：
- *  - 指示器位移用 spring(dampingRatio≈0.45) → 到位轻微过冲（液态惯性）
- *  - 切换瞬间指示器横向拉伸再回落（被"甩"出去的液体感）
- *  - 按下图标 scale 0.82 → 弹簧回弹（果冻）
- * 宽度随可见项数自适应（不铺满）。
+ * 选中高光不再使用蓝色实心圆，而是与底栏同一套玻璃材质：
+ * 半透明白渐变 + 顶部高光描边 + 内侧模糊暗边，形状为带弧度的方形（squircle），
+ * 弧度由 [indicatorCornerPercent] 控制（0=直角，50=正圆）。
+ *
+ * 性能：
+ *  - 玻璃绘制走 [drawWithCache]，Path / Paint / 模糊遮罩只在尺寸变化时重建，不在每帧分配
+ *  - 指示器位移与压缩都用 Compose 动画在同一帧内完成，不触发额外布局
  */
 @Composable
 fun LiquidGlassBottomBar(
     tabs: List<BottomTab>,
     granted: Boolean,
     selectedId: Int,
+    indicatorCornerPercent: Int,
+    barScale: Float,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -80,14 +84,13 @@ fun LiquidGlassBottomBar(
     if (visible.isEmpty()) return
 
     val selectedIndex = visible.indexOfFirst { it.id == selectedId }.coerceAtLeast(0)
-    val shape = RoundedCornerShape(BarCorner)
+    val barShape = RoundedCornerShape(BarCorner)
 
     val indicatorX by animateDpAsState(
-        targetValue = BarPad + ItemSize * selectedIndex,
+        targetValue = BarPad + ItemSize * selectedIndex + (ItemSize - IndicatorSize) / 2,
         animationSpec = spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessLow),
         label = "indicatorX"
     )
-    // 0 → 1 的收束动画；用它驱动横向拉伸，切换时先撑开再回落
     val settling by animateFloatAsState(
         targetValue = 1f,
         animationSpec = spring(dampingRatio = 0.30f, stiffness = Spring.StiffnessMediumLow),
@@ -96,33 +99,28 @@ fun LiquidGlassBottomBar(
 
     Box(
         modifier = modifier
+            .scale(barScale)
             .height(BarHeight)
-            .clip(shape)
-            .background(
-                Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = 0.88f),
-                    0.38f to Color.White.copy(alpha = 0.56f),
-                    1f to Color.White.copy(alpha = 0.42f)
-                )
-            )
-            .border(
-                width = 0.9.dp,
-                brush = Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = 0.98f),
-                    0.5f to Color.White.copy(alpha = 0.34f),
-                    1f to Color.White.copy(alpha = 0.05f)
-                ),
-                shape = shape
-            )
-            .glassInnerShade()
+            .glassSurface(shape = barShape, radius = BarCorner, topAlpha = 0.88f, bottomAlpha = 0.44f)
     ) {
+        // 选中高光：同材质玻璃，方形带弧
         Box(
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .offset(x = indicatorX + 4.dp, y = 4.dp)
-                .size(width = ItemSize - 8.dp, height = ItemSize - 8.dp)
-                .scale(scaleX = 1f + 0.14f * (1f - settling), scaleY = 1f - 0.10f * (1f - settling))
-                .background(Accent.copy(alpha = 0.18f), CircleShape)
+                .offset(x = indicatorX)
+                .size(IndicatorSize)
+                .scale(
+                    scaleX = 1f + 0.12f * (1f - settling),
+                    scaleY = 1f - 0.08f * (1f - settling)
+                )
+                .glassSurface(
+                    shape = RoundedCornerShape(percent = indicatorCornerPercent.coerceIn(0, 50)),
+                    radius = IndicatorSize * (indicatorCornerPercent / 100f),
+                    topAlpha = 0.95f,
+                    bottomAlpha = 0.55f,
+                    innerShadeAlpha = 0.14f,
+                    borderAlpha = 1.0f
+                )
         )
 
         Row(modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = BarPad)) {
@@ -131,8 +129,8 @@ fun LiquidGlassBottomBar(
                 val interaction = remember { MutableInteractionSource() }
                 val pressed by interaction.collectIsPressedAsState()
                 val pressScale by animateFloatAsState(
-                    targetValue = if (pressed) 0.80f else 1f,
-                    animationSpec = spring(dampingRatio = 0.30f, stiffness = Spring.StiffnessMediumLow),
+                    targetValue = if (pressed) 0.82f else 1f,
+                    animationSpec = spring(dampingRatio = 0.32f, stiffness = Spring.StiffnessMediumLow),
                     label = "press"
                 )
                 val tint by animateColorAsState(
@@ -143,7 +141,6 @@ fun LiquidGlassBottomBar(
                 Box(
                     modifier = Modifier
                         .size(ItemSize)
-                        .clip(CircleShape)
                         .selectable(
                             selected = selected,
                             interactionSource = interaction,
@@ -164,42 +161,68 @@ fun LiquidGlassBottomBar(
 }
 
 /**
- * 内侧暗边：在玻璃内沿画一圈带模糊的浅黑描边，营造玻璃厚度。
+ * 玻璃材质：渐变主体 + 顶部高光描边 + 内侧模糊暗边。
+ * 用 drawWithCache 缓存 Paint / Path，避免每帧分配（这是防卡顿的关键）。
  */
-private fun Modifier.glassInnerShade(): Modifier = drawWithContent {
-    drawContent()
-    drawIntoCanvas { canvas ->
-        val inset = 1.2.dp.toPx()
-        val stroke = 7.dp.toPx()
-        val radius = CornerRadius(BarCorner.toPx())
-
-        canvas.save()
-        canvas.clipPath(
-            Path().apply {
-                addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(BarCorner.toPx())))
-            }
+private fun Modifier.glassSurface(
+    shape: RoundedCornerShape,
+    radius: Dp,
+    topAlpha: Float,
+    bottomAlpha: Float,
+    innerShadeAlpha: Float = 0.10f,
+    borderAlpha: Float = 0.95f
+): Modifier = this
+    .clip(shape)
+    .background(
+        Brush.verticalGradient(
+            0f to Color.White.copy(alpha = topAlpha),
+            0.38f to Color.White.copy(alpha = (topAlpha + bottomAlpha) / 2f),
+            1f to Color.White.copy(alpha = bottomAlpha)
         )
+    )
+    .border(
+        width = 0.9.dp,
+        brush = Brush.verticalGradient(
+            0f to Color.White.copy(alpha = borderAlpha),
+            0.5f to Color.White.copy(alpha = borderAlpha * 0.34f),
+            1f to Color.White.copy(alpha = 0.05f)
+        ),
+        shape = shape
+    )
+    .drawWithCache {
+        // 只在尺寸/密度变化时重建，绘制阶段零分配
+        val radiusPx = radius.toPx().coerceAtMost(size.minDimension / 2f)
+        val clipPath = Path().apply {
+            addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(radiusPx)))
+        }
+        val inset = 1.2.dp.toPx()
+        val stroke = 6.dp.toPx()
+        val innerPath = Path().apply {
+            addRoundRect(
+                RoundRect(
+                    inset,
+                    inset,
+                    size.width - inset,
+                    size.height - inset,
+                    CornerRadius((radiusPx - inset).coerceAtLeast(0f))
+                )
+            )
+        }
         val paint = Paint().apply {
             isAntiAlias = true
             style = Paint.Style.STROKE
             strokeWidth = stroke
-            color = Color.Black.copy(alpha = 0.10f).toArgb()
-            maskFilter = BlurMaskFilter(stroke * 0.75f, BlurMaskFilter.Blur.NORMAL)
+            color = Color.Black.copy(alpha = innerShadeAlpha).toArgb()
+            maskFilter = BlurMaskFilter(stroke * 0.7f, BlurMaskFilter.Blur.NORMAL)
         }
-        canvas.nativeCanvas.drawPath(
-            Path().apply {
-                addRoundRect(
-                    RoundRect(
-                        inset,
-                        inset,
-                        size.width - inset,
-                        size.height - inset,
-                        radius
-                    )
-                )
-            }.asAndroidPath(),
-            paint
-        )
-        canvas.restore()
+
+        onDrawWithContent {
+            drawContent()
+            drawIntoCanvas { canvas ->
+                canvas.save()
+                canvas.clipPath(clipPath)
+                canvas.nativeCanvas.drawPath(innerPath.asAndroidPath(), paint)
+                canvas.restore()
+            }
+        }
     }
-}

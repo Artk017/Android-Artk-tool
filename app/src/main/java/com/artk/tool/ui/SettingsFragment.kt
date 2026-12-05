@@ -29,6 +29,9 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         view.findViewById<View>(R.id.rowCheckUpdate).setOnClickListener {
             UpdateUi.checkAndShow(requireActivity())
         }
+        view.findViewById<View>(R.id.rowUiSettings).setOnClickListener {
+            startActivity(Intent(requireContext(), UiSettingsActivity::class.java))
+        }
         view.findViewById<View>(R.id.rowGithub).setOnClickListener {
             openUrl(UpdateChecker.GITHUB_REPO)
         }

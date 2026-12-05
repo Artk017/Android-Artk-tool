@@ -55,6 +55,7 @@ class CategoryActivity : AppCompatActivity() {
         )
 
         val recycler = findViewById<RecyclerView>(R.id.recyclerRows)
+        recycler.setHasFixedSize(true)
         recycler.layoutManager = LinearLayoutManager(this)
         recycler.adapter = adapter
         adapter.submit(section.features.map { FeatureRowAdapter.Row.Item(it) })

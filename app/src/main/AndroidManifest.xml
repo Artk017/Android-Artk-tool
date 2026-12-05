@@ -47,6 +47,12 @@
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
             android:parentActivityName=".ui.MainActivity" />
 
+        <activity
+            android:name=".ui.UiSettingsActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|uiMode"
+            android:parentActivityName=".ui.MainActivity" />
+
         <!-- LSPosed 识别模块所需的四条元数据 -->
         <meta-data
             android:name="xposedmodule"

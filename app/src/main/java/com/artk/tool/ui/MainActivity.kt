@@ -1,8 +1,13 @@
 package com.artk.tool.ui
 
+import android.content.SharedPreferences
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -10,7 +15,9 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import com.artk.tool.R
+import com.artk.tool.core.ModulePrefs
 import com.artk.tool.core.RunGate
+import com.artk.tool.core.UiPrefs
 import com.artk.tool.ui.compose.BottomTab
 import com.artk.tool.ui.compose.LiquidGlassBottomBar
 
@@ -26,6 +33,16 @@ class MainActivity : AppCompatActivity() {
 
     private var selectedTabId by mutableStateOf(R.id.navHome)
     private var rootGranted by mutableStateOf(false)
+    private var indicatorCorner by mutableStateOf(UiPrefs.DEFAULT_CORNER)
+    private var barScale by mutableStateOf(UiPrefs.DEFAULT_SCALE)
+
+    /** 界面设置变化时只更新对应 state，避免整页重建 */
+    private val uiPrefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        when (key) {
+            UiPrefs.KEY_INDICATOR_CORNER -> indicatorCorner = UiPrefs.cornerPercent(this)
+            UiPrefs.KEY_BAR_SCALE -> barScale = UiPrefs.barScale(this)
+        }
+    }
 
     private val tabs = listOf(
         BottomTab(R.id.navHome, "首页", R.drawable.ic_nav_home, R.drawable.ic_nav_home_active, gated = false),
@@ -39,6 +56,9 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         rootGranted = RunGate.isRootGranted(this)
+        indicatorCorner = UiPrefs.cornerPercent(this)
+        barScale = UiPrefs.barScale(this)
+        ModulePrefs.prefs(this).registerOnSharedPreferenceChangeListener(uiPrefsListener)
         val restored = savedInstanceState?.getInt(KEY_TAB) ?: R.id.navHome
         selectedTabId = if (isTabAvailable(restored)) restored else R.id.navHome
 
@@ -46,12 +66,16 @@ class MainActivity : AppCompatActivity() {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 MaterialTheme {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     LiquidGlassBottomBar(
                         tabs = tabs,
                         granted = rootGranted,
                         selectedId = selectedTabId,
+                        indicatorCornerPercent = indicatorCorner,
+                        barScale = barScale,
                         onSelect = { showTab(it) }
                     )
+                    }
                 }
             }
         }
@@ -66,6 +90,11 @@ class MainActivity : AppCompatActivity() {
             rootGranted = granted
             if (!isTabAvailable(currentTab)) showTab(R.id.navHome)
         }
+    }
+
+    override fun onDestroy() {
+        ModulePrefs.prefs(this).unregisterOnSharedPreferenceChangeListener(uiPrefsListener)
+        super.onDestroy()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

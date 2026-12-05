@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 深色模式下同名调色板覆盖为更亮的强调色，主题风格无需区分深浅两套 -->
+    <color name="accent_blue">#FF5A9CF0</color>
+    <color name="accent_blue_soft">#FF1B314D</color>
+    <color name="accent_green">#FF66C47E</color>
+    <color name="accent_green_soft">#FF173A24</color>
+    <color name="accent_orange">#FFFFAD54</color>
+    <color name="accent_orange_soft">#FF452F16</color>
+    <color name="accent_purple">#FFB692F0</color>
+    <color name="accent_purple_soft">#FF33214A</color>
+    <color name="accent_rose">#FFFF7DAA</color>
+    <color name="accent_rose_soft">#FF4A1E30</color>
+    <color name="accent_graphite">#FFB0B0B8</color>
+    <color name="accent_graphite_soft">#FF2C2C31</color>
+</resources>

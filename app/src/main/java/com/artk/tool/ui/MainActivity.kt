@@ -7,7 +7,6 @@ import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.View
-import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +36,7 @@ import com.artk.tool.ui.compose.LiquidGlassBottomBar
  *  - root + LSPosed 就绪但总开关关闭：只保留「首页」「设置」
  *  - 三者全部满足：显示四项；总开关关闭时若停在「功能 / 搜索」会自动回到首页
  */
-class MainActivity : AppCompatActivity() {
+class MainActivity : ThemeActivity() {
 
     private val cache = mutableMapOf<Int, Fragment>()
     private var currentTab = R.id.navHome
@@ -97,7 +96,10 @@ class MainActivity : AppCompatActivity() {
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
 
-        val restored = savedInstanceState?.getInt(KEY_TAB) ?: R.id.navHome
+        // 主题切换会 recreate，savedInstanceState 有时不保留页签；
+        // 额外用偏好记录当前页签，保证切换后仍停留原页面
+        val restored = savedInstanceState?.getInt(KEY_TAB)
+            ?: ModulePrefs.prefs(this).getInt(KEY_LAST_TAB, R.id.navHome)
         selectedTabId = if (isTabAvailable(restored)) restored else R.id.navHome
 
         findViewById<ComposeView>(R.id.navCompose).apply {
@@ -190,9 +192,11 @@ class MainActivity : AppCompatActivity() {
         }
         currentTab = tabId
         selectedTabId = tabId
+        ModulePrefs.prefs(this).edit().putInt(KEY_LAST_TAB, tabId).apply()
     }
 
     companion object {
         private const val KEY_TAB = "current_tab"
+        private const val KEY_LAST_TAB = "ui_last_tab"
     }
 }

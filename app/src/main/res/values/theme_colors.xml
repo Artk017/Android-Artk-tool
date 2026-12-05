@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 主题风格调色板。风格切换只换强调色，深浅色由 values/colors + values-night/colors 负责 -->
+    <!-- 科技蓝（默认） -->
+    <color name="accent_blue">#FF2B7DE9</color>
+    <color name="accent_blue_soft">#FFE8F0FD</color>
+    <!-- 翠绿 -->
+    <color name="accent_green">#FF34A853</color>
+    <color name="accent_green_soft">#FFE6F4EA</color>
+    <!-- 暖橙 -->
+    <color name="accent_orange">#FFFF8A1F</color>
+    <color name="accent_orange_soft">#FFFFF0E0</color>
+    <!-- 雅紫 -->
+    <color name="accent_purple">#FF8E5BD8</color>
+    <color name="accent_purple_soft">#FFF0E9FB</color>
+    <!-- 玫红 -->
+    <color name="accent_rose">#FFE0457B</color>
+    <color name="accent_rose_soft">#FFFDE9F0</color>
+    <!-- 石墨（近黑，偏 KernelSU 深色） -->
+    <color name="accent_graphite">#FF3C3C43</color>
+    <color name="accent_graphite_soft">#FFECECF0</color>
+    <!-- 深色模式下的强调色版本 -->
+    <color name="accent_blue_dark">#FF5A9CF0</color>
+    <color name="accent_green_dark">#FF66C47E</color>
+    <color name="accent_orange_dark">#FFFFAD54</color>
+    <color name="accent_purple_dark">#FFB692F0</color>
+    <color name="accent_rose_dark">#FFFF7DAA</color>
+    <color name="accent_graphite_dark">#FFB0B0B8</color>
+</resources>

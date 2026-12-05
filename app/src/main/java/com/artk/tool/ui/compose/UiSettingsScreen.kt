@@ -36,12 +36,6 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import com.artk.tool.R
 
-private val Accent = Color(0xFF2B7DE9)
-private val Bg = Color(0xFFF3F4F6)
-private val Card = Color.White
-private val TextPrimary = Color(0xFF1B1B1F)
-private val TextSecondary = Color(0xFF8A8A8E)
-private val Divider = Color(0xFFEFF1F3)
 
 /**
  * 界面设置页（Compose）。
@@ -58,13 +52,17 @@ fun UiSettingsScreen(
     onBarCornerChange: (Int) -> Unit,
     onIndicatorCornerChange: (Int) -> Unit,
     onScaleChange: (Int) -> Unit,
+    themeColor: Int,
+    themeColorLabels: Array<String>,
+    onThemeColorChange: (Int) -> Unit,
     onReset: () -> Unit,
     onBack: () -> Unit
 ) {
+    val colors = artkColors()
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Bg)
+            .background(colors.bg)
             .systemBarsPadding()
     ) {
         // 顶栏
@@ -78,7 +76,7 @@ fun UiSettingsScreen(
 
             Text(
                 text = "界面设置",
-                color = TextPrimary,
+                color = colors.text,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
@@ -88,12 +86,12 @@ fun UiSettingsScreen(
 
             Text(
                 text = "重置",
-                color = Accent,
+                color = colors.accent,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Accent.copy(alpha = 0.10f))
+                    .background(colors.accent.copy(alpha = 0.10f))
                     .padding(horizontal = 14.dp, vertical = 7.dp)
                     .clickableNoRipple(onReset)
             )
@@ -105,6 +103,40 @@ fun UiSettingsScreen(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 20.dp)
         ) {
+            // 主题颜色：跟随系统 / 浅色 / 深色
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(colors.card)
+                    .padding(horizontal = 20.dp, vertical = 14.dp)
+            ) {
+                Text(
+                    text = "主题颜色",
+                    color = colors.text,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    themeColorLabels.forEachIndexed { index, label ->
+                        val selected = index == themeColor
+                        Text(
+                            text = label,
+                            color = if (selected) colors.card else colors.text2,
+                            fontSize = 13.sp,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (selected) colors.accent else colors.bg)
+                                .clickableNoRipple { onThemeColorChange(index) }
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
             PreviewCard(
                 tabs = tabs,
                 barCornerPercent = barCornerPercent,
@@ -120,7 +152,7 @@ fun UiSettingsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(20.dp))
-                    .background(Card)
+                    .background(colors.card)
             ) {
                 SliderItem(
                     title = "底栏四角弧度",
@@ -162,17 +194,18 @@ private fun PreviewCard(
     barScalePercent: Int,
     modifier: Modifier = Modifier
 ) {
+    val colors = artkColors()
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .background(Card)
+            .background(colors.card)
             .padding(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = "实时预览",
-                color = TextPrimary,
+                color = colors.text,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Medium
             )
@@ -186,7 +219,7 @@ private fun PreviewCard(
                 .weight(1f)
                 .padding(top = 12.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(Bg)
+                .background(colors.bg)
         ) {
             // 模拟页面内容：几条卡片占位，让预览不显得空
             Column(
@@ -202,7 +235,7 @@ private fun PreviewCard(
                             .fillMaxWidth()
                             .height(54.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Card.copy(alpha = 0.72f))
+                            .background(colors.card.copy(alpha = 0.72f))
                     )
                 }
             }
@@ -235,6 +268,7 @@ private fun SliderItem(
     steps: Int,
     onValueChange: (Float) -> Unit
 ) {
+    val colors = artkColors()
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -244,13 +278,13 @@ private fun SliderItem(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = title,
-                color = TextPrimary,
+                color = colors.text,
                 fontSize = 15.sp,
                 modifier = Modifier.weight(1f)
             )
             Text(
                 text = valueText,
-                color = Accent,
+                color = colors.accent,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium
             )
@@ -265,9 +299,9 @@ private fun SliderItem(
                 .height(34.dp)
                 .padding(top = 2.dp),
             colors = SliderDefaults.colors(
-                thumbColor = Accent,
-                activeTrackColor = Accent,
-                inactiveTrackColor = Accent.copy(alpha = 0.16f),
+                thumbColor = colors.accent,
+                activeTrackColor = colors.accent,
+                inactiveTrackColor = colors.accent.copy(alpha = 0.16f),
                 activeTickColor = Color.Transparent,
                 inactiveTickColor = Color.Transparent
             )
@@ -277,22 +311,24 @@ private fun SliderItem(
 
 @Composable
 private fun HorizontalDivider() {
+    val colors = artkColors()
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 20.dp, end = 20.dp)
             .height(1.dp)
-            .background(Divider)
+            .background(colors.divider)
     )
 }
 
 @Composable
 private fun CircleIconButton(iconRes: Int, label: String, onClick: () -> Unit) {
+    val colors = artkColors()
     Box(
         modifier = Modifier
             .size(44.dp)
             .clip(CircleShape)
-            .background(Card)
+            .background(colors.card)
             .clickableNoRipple(onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -300,7 +336,7 @@ private fun CircleIconButton(iconRes: Int, label: String, onClick: () -> Unit) {
             painter = painterResource(iconRes),
             contentDescription = label,
             modifier = Modifier.size(20.dp),
-            tint = TextPrimary
+            tint = colors.text
         )
     }
 }

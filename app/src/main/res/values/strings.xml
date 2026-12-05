@@ -147,4 +147,10 @@
     <string name="ui_settings_scale">底栏整体缩放</string>
     <string name="ui_settings_scale_desc">80% ~ 120%，只影响显示比例，不改变布局占位</string>
     <string name="ui_settings_hint">改动立即生效，返回即可看到效果</string>
+    <string name="theme_title">主题设置</string>
+    <string name="theme_color">主题颜色</string>
+    <string name="theme_style">主题风格</string>
+    <string name="language">语言</string>
+    <string name="debug_open_with_picker">系统文件选择器</string>
+    <string name="debug_open_with_manager">用文件管理器打开</string>
 </resources>

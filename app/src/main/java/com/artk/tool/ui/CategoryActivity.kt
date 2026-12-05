@@ -4,7 +4,6 @@ import android.os.Bundle
 import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.artk.tool.R
@@ -21,7 +20,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
  * 分类详情页：一个分类下的全部功能开关。
  * 顶栏结构对齐 LuckyTool：圆形返回、大标题、圆形电源按钮（用于重启宿主进程）。
  */
-class CategoryActivity : AppCompatActivity() {
+class CategoryActivity : ThemeActivity() {
 
     private lateinit var section: Section
     private lateinit var adapter: FeatureRowAdapter

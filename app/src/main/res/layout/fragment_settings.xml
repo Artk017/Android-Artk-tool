@@ -2,7 +2,7 @@
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@drawable/bg_page_glass"
     android:clipToPadding="false"
     android:fillViewport="true"
     android:paddingBottom="96dp"
@@ -107,6 +107,71 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- 外观：主题颜色 / 语言 / 主题风格 -->
+        <TextView
+            style="@style/Text.SectionLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="18dp"
+            android:layout_marginBottom="8dp"
+            android:text="@string/theme_title" />
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/rowThemeColor"
+                    style="@style/DebugRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+                    <ImageView style="@style/DebugRowIcon" android:src="@drawable/ic_nav_settings" />
+                    <LinearLayout style="@style/DebugRowText">
+                        <TextView style="@style/Text.RowTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/theme_color" />
+                        <TextView android:id="@+id/tvThemeColor" style="@style/Text.RowDesc" android:layout_width="match_parent" android:layout_height="wrap_content" />
+                    </LinearLayout>
+                    <ImageView style="@style/DebugRowChevron" android:src="@drawable/ic_chevron_right" />
+                </LinearLayout>
+
+                <View style="@style/DebugDivider" />
+
+                <LinearLayout
+                    android:id="@+id/rowLanguage"
+                    style="@style/DebugRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+                    <ImageView style="@style/DebugRowIcon" android:src="@drawable/ic_nav_settings_active" />
+                    <LinearLayout style="@style/DebugRowText">
+                        <TextView style="@style/Text.RowTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/language" />
+                        <TextView android:id="@+id/tvLanguage" style="@style/Text.RowDesc" android:layout_width="match_parent" android:layout_height="wrap_content" />
+                    </LinearLayout>
+                    <ImageView style="@style/DebugRowChevron" android:src="@drawable/ic_chevron_right" />
+                </LinearLayout>
+
+                <View style="@style/DebugDivider" />
+
+                <LinearLayout
+                    android:id="@+id/rowThemeStyle"
+                    style="@style/DebugRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+                    <ImageView style="@style/DebugRowIcon" android:src="@drawable/ic_nav_grid_active" />
+                    <LinearLayout style="@style/DebugRowText">
+                        <TextView style="@style/Text.RowTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/theme_style" />
+                        <TextView android:id="@+id/tvThemeStyle" style="@style/Text.RowDesc" android:layout_width="match_parent" android:layout_height="wrap_content" />
+                    </LinearLayout>
+                    <ImageView style="@style/DebugRowChevron" android:src="@drawable/ic_chevron_right" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
         <!-- 关于：重排版式为 Hero 卡片 + 仓库链接独立卡片 -->
         <TextView
             style="@style/Text.SectionLabel"
@@ -199,6 +264,26 @@
                     </LinearLayout>
                     <ImageView style="@style/DebugRowChevron" android:src="@drawable/ic_chevron_right" />
                 </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.Card"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp">
+
+            <LinearLayout
+                android:id="@+id/rowSupportDev"
+                style="@style/DebugRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+                <ImageView style="@style/DebugRowIcon" android:src="@drawable/ic_heart" />
+                <LinearLayout style="@style/DebugRowText">
+                    <TextView style="@style/Text.RowTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/home_support" />
+                    <TextView style="@style/Text.RowDesc" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/home_support_desc" />
+                </LinearLayout>
+                <ImageView style="@style/DebugRowChevron" android:src="@drawable/ic_chevron_right" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 页面背景：柔和渐变光斑，让半透明玻璃卡片产生通透质感 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="?attr/artkBg" />
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:startColor="@color/glass_bg_tint1"
+                android:centerColor="@color/glass_bg_tint2"
+                android:endColor="@android:color/transparent"
+                android:centerY="0.25" />
+        </shape>
+    </item>
+</layer-list>

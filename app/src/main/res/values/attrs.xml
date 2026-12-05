@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 主题可替换色 -->
+    <attr name="artkAccent" format="color" />
+    <attr name="artkAccentSoft" format="color" />
+    <attr name="artkBg" format="color" />
+    <attr name="artkCard" format="color" />
+    <attr name="artkText" format="color" />
+    <attr name="artkText2" format="color" />
+    <attr name="artkDivider" format="color" />
+    <attr name="artkNavInactive" format="color" />
+
+    <!-- 主题风格维度：圆角 / 描边 / 底栏形态 / 材质 -->
+    <attr name="artkCardRadius" format="dimension" />
+    <attr name="artkDialogRadius" format="dimension" />
+    <attr name="artkBarCornerPercent" format="integer" />
+    <attr name="artkIndicatorCornerPercent" format="integer" />
+    <attr name="artkCardStrokeWidth" format="dimension" />
+    <attr name="artkCardStrokeColor" format="color" />
+    <attr name="artkCardElevation" format="dimension" />
+    <attr name="artkBarTopAlpha" format="float" />
+    <attr name="artkBarBottomAlpha" format="float" />
+    <!-- 风格标识：0=标准 1=硬朗 2=圆润 3=描边 4=玻璃 5=扁平 -->
+    <attr name="artkStyleKind" format="integer" />
+</resources>

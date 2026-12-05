@@ -36,8 +36,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private lateinit var cardRoot: View
     private lateinit var cardModule: View
     private lateinit var cardDevice: View
-    private lateinit var cardSupport: View
-    private lateinit var footer: View
 
     private lateinit var rootStateView: TextView
     private lateinit var rootDetailView: TextView
@@ -59,8 +57,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         cardRoot = view.findViewById(R.id.cardRoot)
         cardModule = view.findViewById(R.id.cardModule)
         cardDevice = view.findViewById(R.id.cardDevice)
-        cardSupport = view.findViewById(R.id.cardSupport)
-        footer = view.findViewById(R.id.tvFooter)
 
         rootStateView = view.findViewById(R.id.tvRootState)
         rootDetailView = view.findViewById(R.id.tvRootDetail)
@@ -193,8 +189,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             cardRoot.visibility = View.VISIBLE
             cardModule.visibility = View.GONE
             cardDevice.visibility = View.GONE
-            cardSupport.visibility = View.GONE
-            footer.visibility = View.GONE
             bindRootCard()
             return
         }
@@ -202,12 +196,9 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         cardRoot.visibility = View.GONE
         cardModule.visibility = View.VISIBLE
         cardDevice.visibility = View.VISIBLE
-        cardSupport.visibility = View.VISIBLE
-        footer.visibility = View.VISIBLE
 
         bindModuleCard()
         bindDevice()
-        bindSupport()
     }
 
     private fun bindMaster() {
@@ -289,31 +280,6 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             "Android ${device.androidRelease} (${device.sdkInt}) · OS ${device.romVersion}"
         v.findViewById<TextView>(R.id.tvBuild).text = device.buildId
 
-        val moreView = v.findViewById<TextView>(R.id.tvMore)
-        val arrow = v.findViewById<ImageView>(R.id.ivMore)
-        moreView.text = buildString {
-            appendLine("ABI：${device.abi}")
-            appendLine("指纹：${device.fingerprint}")
-            append("充电分支：SDK>=34 ${if (device.sdkSupportedForCharging) "可用" else "不适用"} · " +
-                "手电筒分支：SDK>=37 ${if (device.sdkSupportedForFlashlight) "可用" else "不适用"}")
-        }
-        v.findViewById<View>(R.id.rowMore).setOnClickListener {
-            val expand = moreView.visibility != View.VISIBLE
-            moreView.visibility = if (expand) View.VISIBLE else View.GONE
-            arrow.rotation = if (expand) 180f else 0f
-        }
-    }
-
-    private fun bindSupport() {
-        requireView().findViewById<View>(R.id.cardSupport).setOnClickListener {
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.home_support)
-                .setMessage("${UpdateChecker.GITHUB_REPO}\n\n${UpdateChecker.GITEE_REPO}")
-                .setPositiveButton(R.string.update_open_github) { _, _ -> openUrl(UpdateChecker.GITHUB_REPO) }
-                .setNeutralButton(R.string.update_open_gitee) { _, _ -> openUrl(UpdateChecker.GITEE_REPO) }
-                .setNegativeButton(R.string.action_close, null)
-                .show()
-        }
     }
 
     private fun openUrl(url: String) {

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 液态玻璃卡片：半透明白渐变 + 顶部高光描边，与底栏同一套材质语言 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="@color/glass_card_top"
+                android:centerColor="@color/glass_card_bottom"
+                android:endColor="@color/glass_card_bottom"
+                android:centerY="0.32" />
+            <corners android:radius="?attr/artkCardRadius" />
+            <stroke
+                android:width="1dp"
+                android:color="@color/glass_card_stroke" />
+        </shape>
+    </item>
+</layer-list>

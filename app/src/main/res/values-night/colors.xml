@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="white">#FF121212</color>
+    <color name="black">#FFFFFFFF</color>
+    <color name="bg">#FF111114</color>
+    <color name="card">#FF1E1E22</color>
+    <color name="accent">#FF5A9CF0</color>
+    <color name="accent_soft">#FF1B314D</color>
+    <color name="text_primary">#FFF2F2F7</color>
+    <color name="text_secondary">#FF98989E</color>
+    <color name="divider">#FF2C2C30</color>
+    <color name="icon_background">#FF1E1E22</color>
+    <color name="nav_inactive">#FF6E6E75</color>
+    <color name="cat_statusbar">#FF5A9CF0</color>
+    <color name="cat_charge">#FF54D06A</color>
+    <color name="cat_flashlight">#FFFFB340</color>
+    <color name="cat_installer">#FF40C4C4</color>
+    <color name="cat_appinfo">#FFC477EE</color>
+    <color name="cat_market">#FF5FC4F0</color>
+    <color name="cat_browser">#FF808EFF</color>
+    <color name="cat_launcher">#FFFF8080</color>
+    <color name="status_ready">#FF7CC47F</color>
+    <color name="status_probe">#FFFFD54A</color>
+    <color name="status_disabled">#FF9E9E9E</color>
+    <color name="status_no_inject">#FF6BB6F0</color>
+    <color name="status_module_only">#FFC99AEE</color>
+    <color name="glass_card_top">#E62E2E36</color>
+    <color name="glass_card_bottom">#B31E1E24</color>
+    <color name="glass_card_stroke">#33FFFFFF</color>
+    <color name="glass_card_shade">#28000000</color>
+    <color name="glass_bg_tint1">#265A9CF0</color>
+    <color name="glass_bg_tint2">#1266C47E</color>
+    <color name="glass_card_fill">#CC242429</color>
+</resources>

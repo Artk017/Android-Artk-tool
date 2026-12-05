@@ -63,23 +63,68 @@ class DebugFragment : Fragment(R.layout.fragment_debug) {
         if (isAdded) refreshSwitchStates()
     }
 
-    /** SAF 目录选择器，尽量把初始位置指向目标文件夹。 */
+    /**
+     * 点击文件夹行时先让用户选择打开方式：
+     *  1) 系统文件选择器（SAF，免 root，可授权持久访问）
+     *  2) 用已安装的文件管理器直接打开该目录（若设备支持）
+     */
     private fun openFolder(label: String, candidates: List<String>) {
+        val options = arrayOf(
+            getString(R.string.debug_open_with_picker),
+            getString(R.string.debug_open_with_manager)
+        )
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(label)
+            .setItems(options) { _, which ->
+                if (which == 0) openWithSaf(candidates.firstOrNull()) else openWithFileManager(candidates)
+            }
+            .setNegativeButton(R.string.action_close, null)
+            .show()
+    }
+
+    /** SAF 目录选择器，尽量把初始位置指向目标文件夹。 */
+    private fun openWithSaf(initialPath: String?) {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
             putExtra("android.provider.extra.SHOW_ADVANCED_OPTIONS", true)
-            // 指向内部存储根目录，用户可在选择器里直观看到目标目录
-            val root = DocumentsContract.buildDocumentUri(
-                "com.android.externalstorage.documents",
-                "primary:"
-            )
-            putExtra(DocumentsContract.EXTRA_INITIAL_URI, root)
+            initialPath?.let { path ->
+                runCatching {
+                    putExtra(
+                        DocumentsContract.EXTRA_INITIAL_URI,
+                        DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:$path")
+                    )
+                }
+            }
         }
         runCatching {
             startActivityForResult(intent, REQ_FOLDER)
         }.onFailure {
             Snackbar.make(requireView(), R.string.debug_open_failed, Snackbar.LENGTH_SHORT).show()
         }
+    }
+
+    /** 用文件管理器打开：优先直接指向目标目录，失败则退回内部存储根目录。 */
+    private fun openWithFileManager(candidates: List<String>) {
+        val storage = android.os.Environment.getExternalStorageDirectory()
+        for (relative in candidates) {
+            val dir = java.io.File(storage, relative)
+            if (!dir.exists()) continue
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                requireContext(),
+                "${requireContext().packageName}.fileprovider",
+                dir
+            )
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, DocumentsContract.Document.MIME_TYPE_DIR)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            val resolved = intent.resolveActivity(requireContext().packageManager)
+            if (resolved != null) {
+                runCatching { startActivity(Intent.createChooser(intent, getString(R.string.debug_folder_picker))) }
+                return
+            }
+        }
+        Snackbar.make(requireView(), R.string.debug_open_failed, Snackbar.LENGTH_SHORT).show()
     }
 
     private fun openDeveloperOptions() {
@@ -149,35 +194,32 @@ class DebugFragment : Fragment(R.layout.fragment_debug) {
             .show()
     }
 
-    /** 系统进程管理：列出可获取的后台进程，点按请求结束。 */
+    /**
+     * 系统进程管理：照 LuckyTool「系统快捷入口」的进程管理实现——
+     * 扫描 com.android.settings 里名字含 RunningApplicationActivity 的 Activity 并直接跳转。
+     * 这样拿到的是系统原生的进程管理页（能结束任意进程），比 ActivityManager 自绘列表可靠。
+     */
     private fun showProcessManager() {
-        val am = requireContext().getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-        val processes = runCatching { am.runningAppProcesses }
-            .getOrDefault(emptyList())
-            .orEmpty()
-            .filter { it.processName != requireContext().packageName }
-            .distinctBy { it.processName }
-            .sortedBy { it.processName }
+        val pm = requireContext().packageManager
+        val packageInfo = runCatching {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo("com.android.settings", android.content.pm.PackageManager.GET_ACTIVITIES)
+        }.getOrNull()
 
-        if (processes.isEmpty()) {
-            Snackbar.make(requireView(), R.string.debug_no_process, Snackbar.LENGTH_SHORT).show()
+        val target = packageInfo?.activities
+            ?.firstOrNull { it.name.contains("RunningApplicationActivity", ignoreCase = true) }
+            ?.name
+
+        if (target == null) {
+            Snackbar.make(requireView(), R.string.debug_open_failed, Snackbar.LENGTH_SHORT).show()
             return
         }
 
-        val names = processes.map { it.processName }.toTypedArray()
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(getString(R.string.debug_process_count, processes.size))
-            .setItems(names) { _, which ->
-                val target = processes[which].processName
-                runCatching { am.killBackgroundProcesses(target) }
-                Snackbar.make(
-                    requireView(),
-                    getString(R.string.debug_kill_done, target.substringAfterLast('.')),
-                    Snackbar.LENGTH_SHORT
-                ).show()
+        val intent = Intent().setClassName("com.android.settings", target)
+        runCatching { startActivity(intent) }
+            .onFailure {
+                Snackbar.make(requireView(), R.string.debug_open_failed, Snackbar.LENGTH_SHORT).show()
             }
-            .setPositiveButton(R.string.action_close, null)
-            .show()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

@@ -1,35 +1,122 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.ArtkTool" parent="Theme.Material3.Light.NoActionBar">
-        <item name="colorPrimary">@color/accent</item>
-        <item name="colorOnPrimary">@color/white</item>
-        <item name="colorSurface">@color/card</item>
-        <item name="colorOnSurface">@color/text_primary</item>
-        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+    <!-- ===== 基础主题：语义色与默认风格参数（科技蓝） ===== -->
+    <style name="Theme.ArtkTool" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="artkAccent">@color/accent_blue</item>
+        <item name="artkAccentSoft">@color/accent_blue_soft</item>
+        <item name="artkBg">@color/bg</item>
+        <item name="artkCard">@color/card</item>
+        <item name="artkText">@color/text_primary</item>
+        <item name="artkText2">@color/text_secondary</item>
+        <item name="artkDivider">@color/divider</item>
+        <item name="artkNavInactive">@color/nav_inactive</item>
 
-        <item name="android:windowBackground">@color/bg</item>
-        <item name="android:statusBarColor">@color/bg</item>
-        <!-- 关键：浅色背景必须用深色状态栏图标，否则时间/信号看不清 -->
+        <!-- 科技蓝：标准圆角、玻璃底栏、无描边 -->
+        <item name="artkStyleKind">0</item>
+        <item name="artkCardRadius">@dimen/radius_tech</item>
+        <item name="artkDialogRadius">@dimen/dialog_radius_tech</item>
+        <item name="artkCardStrokeWidth">0dp</item>
+        <item name="artkCardStrokeColor">@color/divider</item>
+        <item name="artkCardElevation">0dp</item>
+        <item name="artkBarCornerPercent">50</item>
+        <item name="artkIndicatorCornerPercent">32</item>
+        <item name="artkBarTopAlpha">0.88</item>
+        <item name="artkBarBottomAlpha">0.44</item>
+
+        <item name="colorPrimary">?attr/artkAccent</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSurface">?attr/artkCard</item>
+        <item name="colorOnSurface">?attr/artkText</item>
+        <item name="colorOnSurfaceVariant">?attr/artkText2</item>
+
+        <item name="android:windowBackground">?attr/artkBg</item>
+        <item name="android:statusBarColor">?attr/artkBg</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">?attr/artkBg</item>
         <item name="android:windowLightNavigationBar">true</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
 
-        <!-- 全局弹窗样式：圆角卡片 + 无边框按钮容器 -->
         <item name="materialAlertDialogTheme">@style/Theme.ArtkDialog</item>
         <item name="alertDialogTheme">@style/Theme.ArtkDialog</item>
         <item name="snackbarStyle">@style/Widget.ArtkSnackbar</item>
     </style>
 
-    <!-- 全应用统一弹窗：20dp 圆角白卡片，标题/正文/按钮统一配色。
-         圆角走 shapeAppearance（Material 自带背景），不要另设 android:background，
-         否则会与 Material 背景叠加成多重嵌套边框。 -->
+    <!-- 翡翠绿：大圆角、柔和玻璃、圆润指示器 -->
+    <style name="Theme.ArtkTool.Green">
+        <item name="artkAccent">@color/accent_green</item>
+        <item name="artkAccentSoft">@color/accent_green_soft</item>
+        <item name="artkStyleKind">2</item>
+        <item name="artkCardRadius">@dimen/radius_jade</item>
+        <item name="artkBarCornerPercent">50</item>
+        <item name="artkIndicatorCornerPercent">50</item>
+        <item name="artkBarTopAlpha">0.92</item>
+        <item name="artkBarBottomAlpha">0.55</item>
+    </style>
+
+    <!-- 暖阳橙：中等圆角、扁平、直角指示器 -->
+    <style name="Theme.ArtkTool.Orange">
+        <item name="artkAccent">@color/accent_orange</item>
+        <item name="artkAccentSoft">@color/accent_orange_soft</item>
+        <item name="artkStyleKind">5</item>
+        <item name="artkCardRadius">@dimen/radius_warm</item>
+        <item name="artkDialogRadius">18dp</item>
+        <item name="artkBarCornerPercent">32</item>
+        <item name="artkIndicatorCornerPercent">18</item>
+        <item name="artkBarTopAlpha">0.96</item>
+        <item name="artkBarBottomAlpha">0.78</item>
+    </style>
+
+    <!-- 雅致紫：描边风格、细边框卡片、克制玻璃 -->
+    <style name="Theme.ArtkTool.Purple">
+        <item name="artkAccent">@color/accent_purple</item>
+        <item name="artkAccentSoft">@color/accent_purple_soft</item>
+        <item name="artkStyleKind">3</item>
+        <item name="artkCardRadius">@dimen/radius_elegant</item>
+        <item name="artkCardStrokeWidth">@dimen/stroke_elegant</item>
+        <item name="artkCardStrokeColor">@color/accent_purple_soft</item>
+        <item name="artkDialogRadius">20dp</item>
+        <item name="artkBarCornerPercent">40</item>
+        <item name="artkIndicatorCornerPercent">24</item>
+        <item name="artkBarTopAlpha">0.82</item>
+        <item name="artkBarBottomAlpha">0.36</item>
+    </style>
+
+    <!-- 玫瑰红：大圆角、浮起卡片、强玻璃 -->
+    <style name="Theme.ArtkTool.Rose">
+        <item name="artkAccent">@color/accent_rose</item>
+        <item name="artkAccentSoft">@color/accent_rose_soft</item>
+        <item name="artkStyleKind">4</item>
+        <item name="artkCardRadius">@dimen/radius_rose</item>
+        <item name="artkCardElevation">@dimen/elevation_rose</item>
+        <item name="artkDialogRadius">28dp</item>
+        <item name="artkBarCornerPercent">50</item>
+        <item name="artkIndicatorCornerPercent">50</item>
+        <item name="artkBarTopAlpha">0.95</item>
+        <item name="artkBarBottomAlpha">0.62</item>
+    </style>
+
+    <!-- 石墨灰：硬朗小圆角、无玻璃（KernelSU 风格） -->
+    <style name="Theme.ArtkTool.Graphite">
+        <item name="artkAccent">@color/accent_graphite</item>
+        <item name="artkAccentSoft">@color/accent_graphite_soft</item>
+        <item name="artkStyleKind">1</item>
+        <item name="artkCardRadius">@dimen/radius_graphite</item>
+        <item name="artkCardStrokeWidth">@dimen/stroke_elegant</item>
+        <item name="artkCardStrokeColor">@color/divider</item>
+        <item name="artkDialogRadius">@dimen/dialog_radius_graphite</item>
+        <item name="artkBarCornerPercent">18</item>
+        <item name="artkIndicatorCornerPercent">12</item>
+        <item name="artkBarTopAlpha">1.0</item>
+        <item name="artkBarBottomAlpha">1.0</item>
+    </style>
+
+    <!-- ===== 全局弹窗 ===== -->
     <style name="Theme.ArtkDialog" parent="Theme.Material3.Light.Dialog.Alert">
-        <item name="colorPrimary">@color/accent</item>
-        <item name="colorSurface">@color/card</item>
-        <item name="colorOnSurface">@color/text_primary</item>
-        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="colorPrimary">?attr/artkAccent</item>
+        <item name="colorSurface">?attr/artkCard</item>
+        <item name="colorOnSurface">?attr/artkText</item>
+        <item name="colorOnSurfaceVariant">?attr/artkText2</item>
         <item name="shapeAppearanceLargeComponent">@style/Shape.ArtkDialog</item>
         <item name="android:windowMinWidthMajor">82%</item>
         <item name="android:windowMinWidthMinor">82%</item>
@@ -40,58 +127,57 @@
 
     <style name="Shape.ArtkDialog" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">20dp</item>
+        <item name="cornerSize">?attr/artkDialogRadius</item>
     </style>
 
     <style name="Widget.ArtkDialogButton" parent="Widget.Material3.Button.TextButton.Dialog">
-        <item name="android:textColor">@color/accent</item>
+        <item name="android:textColor">?attr/artkAccent</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:textSize">15sp</item>
     </style>
 
     <style name="Widget.ArtkSnackbar" parent="Widget.Material3.Snackbar">
-        <item name="backgroundTint">@color/text_primary</item>
-        <item name="android:textColor">@color/white</item>
+        <item name="backgroundTint">?attr/artkText</item>
+        <item name="android:textColor">?attr/artkCard</item>
     </style>
 
+    <!-- ===== 文本 ===== -->
     <style name="Text.PageTitle" parent="">
         <item name="android:textSize">30sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textColor">?attr/artkText</item>
         <item name="android:letterSpacing">0</item>
     </style>
-
     <style name="Text.RowTitle" parent="">
         <item name="android:textSize">17sp</item>
-        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textColor">?attr/artkText</item>
     </style>
-
     <style name="Text.RowDesc" parent="">
         <item name="android:textSize">12.5sp</item>
-        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textColor">?attr/artkText2</item>
         <item name="android:lineSpacingExtra">2dp</item>
     </style>
-
     <style name="Text.SectionLabel" parent="">
         <item name="android:textSize">13sp</item>
-        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:textColor">?attr/artkText2</item>
     </style>
-
     <style name="Text.NavLabel" parent="">
         <item name="android:textSize">10sp</item>
         <item name="android:includeFontPadding">false</item>
-        <item name="android:textColor">@color/nav_inactive</item>
+        <item name="android:textColor">?attr/artkNavInactive</item>
     </style>
 
+    <!-- ===== 卡片：圆角/描边/浮起来自风格 ===== -->
+    <!-- 液态玻璃卡片：与底栏同材质，风格只改变圆角与浮起 -->
     <style name="Widget.Card" parent="">
-        <item name="cardCornerRadius">20dp</item>
-        <item name="cardElevation">0dp</item>
-        <item name="cardBackgroundColor">@color/card</item>
-        <item name="strokeWidth">0dp</item>
-        <item name="rippleColor">#14000000</item>
+        <item name="cardCornerRadius">?attr/artkCardRadius</item>
+        <item name="cardElevation">?attr/artkCardElevation</item>
+        <item name="cardBackgroundColor">@color/glass_card_fill</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="strokeColor">@color/glass_card_stroke</item>
+        <item name="rippleColor">@color/glass_card_shade</item>
     </style>
 
-    <!-- 调试页行样式 -->
     <style name="DebugRow">
         <item name="android:background">@drawable/bg_row_ripple</item>
         <item name="android:clickable">true</item>
@@ -100,13 +186,11 @@
         <item name="android:orientation">horizontal</item>
         <item name="android:padding">18dp</item>
     </style>
-
     <style name="DebugRowIcon">
         <item name="android:layout_width">22dp</item>
         <item name="android:layout_height">22dp</item>
-        <item name="android:tint">@color/accent</item>
+        <item name="android:tint">?attr/artkAccent</item>
     </style>
-
     <style name="DebugRowText">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
@@ -114,19 +198,32 @@
         <item name="android:layout_weight">1</item>
         <item name="android:orientation">vertical</item>
     </style>
-
     <style name="DebugRowChevron">
         <item name="android:layout_width">18dp</item>
         <item name="android:layout_height">18dp</item>
-        <item name="android:tint">@color/text_secondary</item>
+        <item name="android:tint">?attr/artkText2</item>
     </style>
-
     <style name="DebugDivider">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">1dp</item>
         <item name="android:layout_marginStart">18dp</item>
         <item name="android:layout_marginEnd">18dp</item>
-        <item name="android:background">@color/divider</item>
+        <item name="android:background">?attr/artkDivider</item>
     </style>
 
+    <style name="NavItem">
+        <item name="android:orientation">vertical</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/bg_nav_item_ripple</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+    <style name="NavIcon" />
+    <style name="TopCircleButton">
+        <item name="android:background">@drawable/bg_circle</item>
+        <item name="android:padding">11dp</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
 </resources>

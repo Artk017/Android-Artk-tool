@@ -50,8 +50,8 @@ data class BottomTab(
     val gated: Boolean
 )
 
-private val Accent = Color(0xFF2B7DE9)
-private val Inactive = Color(0xFF9A9AA0)
+private val DefaultAccent = Color(0xFF2B7DE9)
+private val DefaultInactive = Color(0xFF9A9AA0)
 
 private val ItemSize = 44.dp
 private val BarHeight = 56.dp
@@ -81,11 +81,16 @@ fun LiquidGlassBottomBar(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = artkColors()
+    val effectiveBarPercent = if (barCornerPercent == 50 && colors.barCornerPercent != 50)
+        colors.barCornerPercent else barCornerPercent
+    val effectiveIndicatorPercent = if (indicatorCornerPercent == 32 && colors.indicatorCornerPercent != 32)
+        colors.indicatorCornerPercent else indicatorCornerPercent
     val visible = remember(tabs, granted) { tabs.filter { granted || !it.gated } }
     if (visible.isEmpty()) return
 
     val selectedIndex = visible.indexOfFirst { it.id == selectedId }.coerceAtLeast(0)
-    val barCorner = BarHeight * (barCornerPercent.coerceIn(0, 50) / 100f)
+    val barCorner = BarHeight * (effectiveBarPercent.coerceIn(0, 50) / 100f)
     val barShape = RoundedCornerShape(barCorner)
 
     val indicatorX by animateDpAsState(
@@ -103,7 +108,7 @@ fun LiquidGlassBottomBar(
         modifier = modifier
             .scale(barScale)
             .height(BarHeight)
-            .glassSurface(shape = barShape, radius = barCorner, topAlpha = 0.88f, bottomAlpha = 0.44f)
+            .glassSurface(shape = barShape, radius = barCorner, topAlpha = colors.barTopAlpha, bottomAlpha = colors.barBottomAlpha)
     ) {
         // 选中高光：同材质玻璃，方形带弧
         Box(
@@ -116,10 +121,10 @@ fun LiquidGlassBottomBar(
                     scaleY = 1f - 0.08f * (1f - settling)
                 )
                 .glassSurface(
-                    shape = RoundedCornerShape(percent = indicatorCornerPercent.coerceIn(0, 50)),
-                    radius = IndicatorSize * (indicatorCornerPercent / 100f),
-                    topAlpha = 0.95f,
-                    bottomAlpha = 0.55f,
+                    shape = RoundedCornerShape(percent = effectiveIndicatorPercent.coerceIn(0, 50)),
+                    radius = IndicatorSize * (effectiveIndicatorPercent / 100f),
+                    topAlpha = colors.barTopAlpha,
+                    bottomAlpha = colors.barBottomAlpha,
                     innerShadeAlpha = 0.14f,
                     borderAlpha = 1.0f
                 )
@@ -136,7 +141,7 @@ fun LiquidGlassBottomBar(
                     label = "press"
                 )
                 val tint by animateColorAsState(
-                    targetValue = if (selected) Accent else Inactive,
+                    targetValue = if (selected) colors.accent else colors.navInactive,
                     label = "tint"
                 )
 

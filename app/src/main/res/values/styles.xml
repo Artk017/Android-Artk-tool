@@ -1,24 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
-    <!-- 每项 48x48dp，居中；按压用圆形 mask，避免出现巨大的圆圈 -->
-    <style name="NavItem">
-        <item name="android:orientation">vertical</item>
-        <item name="android:gravity">center</item>
-        <item name="android:background">@drawable/bg_nav_item_ripple</item>
-        <item name="android:clickable">true</item>
-        <item name="android:focusable">true</item>
-    </style>
-
-    <style name="NavIcon">
-    </style>
-
-    <style name="TopCircleButton">
-        <item name="android:background">@drawable/bg_circle</item>
-        <item name="android:padding">11dp</item>
-        <item name="android:scaleType">fitCenter</item>
-        <item name="android:clickable">true</item>
-        <item name="android:focusable">true</item>
-    </style>
-
+    <!-- 所有样式定义已统一到 themes.xml，本文件保留以兼容既有引用 -->
 </resources>

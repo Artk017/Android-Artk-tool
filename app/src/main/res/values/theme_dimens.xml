@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 六种风格的圆角/描边/材质参数 -->
+    <dimen name="radius_tech">20dp</dimen>
+    <dimen name="radius_jade">28dp</dimen>
+    <dimen name="radius_warm">18dp</dimen>
+    <dimen name="radius_elegant">16dp</dimen>
+    <dimen name="radius_rose">26dp</dimen>
+    <dimen name="radius_graphite">8dp</dimen>
+
+    <dimen name="dialog_radius_tech">24dp</dimen>
+    <dimen name="dialog_radius_graphite">12dp</dimen>
+
+    <dimen name="stroke_elegant">1dp</dimen>
+    <dimen name="elevation_rose">3dp</dimen>
+</resources>

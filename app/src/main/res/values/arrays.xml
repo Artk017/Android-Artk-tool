@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- LSPosed 识别模块作用域；只声明清单里 21 项功能真正涉及的进程，按需再扩 -->
+    <!-- LSPosed 识别模块作用域；只声明清单里功能真正涉及的进程。
+         注意：不要声明 com.artk.tool 自身——LSPosed 禁止把模块加入自身作用域，
+         声明后永远处于「未勾选」状态，每次更新模块都会触发 LSPosed 的作用域推荐弹窗。 -->
     <string-array name="xposed_scope">
         <item>system</item>
         <item>android</item>
@@ -10,9 +12,6 @@
         <item>com.heytap.market</item>
         <item>com.heytap.browser</item>
         <item>com.android.launcher</item>
-        <item>com.oppo.launcher</item>
         <item>com.oplus.battery</item>
-        <!-- 自身也加入作用域，用于运行时判断模块是否已被注入 -->
-        <item>com.artk.tool</item>
     </string-array>
 </resources>

@@ -46,6 +46,12 @@ class CategoryActivity : AppCompatActivity() {
                 ModulePrefs.setEnabled(this, feature.id, checked)
                 updateFooter()
             },
+            onSelectMode = { feature ->
+                ModeDialog.show(this, feature) { value ->
+                    ModulePrefs.setMode(this, feature.id, value)
+                    adapter.notifyDataSetChanged()
+                }
+            },
             onLongPress = { feature -> showDetail(feature) },
             onLocked = { showRootRequiredDialog() }
         )

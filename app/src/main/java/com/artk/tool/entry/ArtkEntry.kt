@@ -5,28 +5,23 @@ import de.robv.android.xposed.XSharedPreferences
 import de.robv.android.xposed.XposedBridge
 import de.robv.android.xposed.callbacks.XC_LoadPackage
 import com.artk.tool.core.FeatureCatalog
+import com.artk.tool.hook.android.ScrollToTopModeHook
+import com.artk.tool.hook.systemui.DisableHighVolumeWarningHook
 import com.artk.tool.hook.systemui.StatusBarBluetoothIconHook
 
 /**
  * 模块入口。由 `assets/xposed_init` 指定，LSPosed 加载模块时反射实例化。
  *
- * 当前阶段仅有 UI，本类只做两件事：
- *  1. 读取用户在界面里配置的开关；
- *  2. 把"当前宿主进程命中了哪些已开启的功能"写进日志，用于验证开关链路是否打通。
- *
- * 不注册任何实质 Hook —— 功能实现留到下一阶段按 [FeatureCatalog] 的加载点逐个补齐。
+ * 职责：读取开关 → 按宿主进程命中已开启功能 → 分派给具体 Hook 实现。
+ * 多选模式功能（modeOptions 非空）只要作用域匹配即注册，Hook 内部按值分派。
  */
 class ArtkEntry : IXposedHookLoadPackage {
 
     override fun handleLoadPackage(lpparam: XC_LoadPackage.LoadPackageParam) {
         val packageName = lpparam.packageName ?: return
-        // 模块自身进程被 LSPosed 注入时（New XSharedPreferences 前提）打点确认
-        if (packageName == "com.artk.tool") {
-            log("module app process injected: ${lpparam.processName}")
-            return
-        }
         val matched = FeatureCatalog.allFeatures.filter { feature ->
-            feature.scope.packageName == packageName && HookPrefs.isEnabled(feature.id)
+            feature.scope.packageName == packageName &&
+                (feature.isModeFeature || HookPrefs.isEnabled(feature.id))
         }
 
         if (matched.isEmpty()) {
@@ -46,6 +41,10 @@ class ArtkEntry : IXposedHookLoadPackage {
             when (feature.id) {
                 StatusBarBluetoothIconHook.FEATURE_ID ->
                     StatusBarBluetoothIconHook.apply(lpparam.classLoader)
+                DisableHighVolumeWarningHook.FEATURE_ID ->
+                    DisableHighVolumeWarningHook.apply(lpparam.classLoader)
+                ScrollToTopModeHook.FEATURE_ID ->
+                    ScrollToTopModeHook.apply(lpparam.classLoader)
             }
         }
     }
@@ -62,8 +61,8 @@ class ArtkEntry : IXposedHookLoadPackage {
 /**
  * Hook 侧读取开关的入口。
  *
- * LSPosed 支持用 XSharedPreferences 读取模块自身的私有偏好文件，
- * 因此这里不需要 MODE_WORLD_READABLE（Android 17 上已不可用）。
+ * LSPosed 用 XSharedPreferences 读取模块偏好文件（legacy 模式，LSPosed 自动放行权限），
+ * 因此这里不调用已废弃的 makeWorldReadable()。
  */
 object HookPrefs {
 
@@ -80,7 +79,6 @@ object HookPrefs {
         if (current != null) return current
         return runCatching {
             XSharedPreferences(MODULE_PACKAGE, FILE_NAME).also {
-                it.makeWorldReadable()
                 it.reload()
                 cache = it
             }
@@ -96,6 +94,11 @@ object HookPrefs {
             prefs()?.getBoolean(KEY_PREFIX + featureId, false) ?: false
         }.getOrDefault(false)
     }
+
+    /** 多选模式功能的当前值（字符串），未读到按默认值。 */
+    fun getMode(featureId: String, default: String = "0"): String =
+        runCatching { prefs()?.getString(KEY_PREFIX + featureId, default) ?: default }
+            .getOrDefault(default)
 
     fun isScopedPackage(packageName: String): Boolean =
         FeatureCatalog.allFeatures.any { it.scope.packageName == packageName }

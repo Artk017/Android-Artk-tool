@@ -19,6 +19,7 @@ import com.google.android.material.materialswitch.MaterialSwitch
 class FeatureRowAdapter(
     private val rootGranted: Boolean,
     private val onToggle: (Feature, Boolean) -> Unit,
+    private val onSelectMode: (Feature) -> Unit,
     private val onLongPress: (Feature) -> Unit,
     private val onLocked: () -> Unit
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
@@ -84,21 +85,32 @@ class FeatureRowAdapter(
                 if (feature.scope == ScopeProcess.SYSTEM_SERVER) append(" · 需重启系统")
                 if (!feature.verified) append(" · 未核验")
             }
-            desc.text = "${feature.summary}\n$meta"
 
             val feasible = feature.feasibility != Feasibility.NOT_APPLICABLE
             val enabled = feasible && rootGranted
 
-            switch.setOnCheckedChangeListener(null)
-            switch.isChecked = feasible && ModulePrefs.isEnabled(context, feature.id)
-            switch.isEnabled = enabled
-            switch.alpha = if (enabled) 1f else 0.4f
-            switch.setOnCheckedChangeListener { _, checked -> onToggle(feature, checked) }
+            val isMode = feature.isModeFeature
+            if (isMode) {
+                // 多选模式功能：隐藏开关，显示当前值，点击弹单选
+                switch.visibility = View.GONE
+                val mode = ModulePrefs.getMode(context, feature.id, "0").toIntOrNull() ?: 0
+                val current = feature.modeOptions.getOrNull(mode) ?: feature.modeOptions.firstOrNull().orEmpty()
+                desc.text = "${feature.summary}\n$meta · 当前：$current"
+            } else {
+                switch.visibility = View.VISIBLE
+                switch.setOnCheckedChangeListener(null)
+                switch.isChecked = feasible && ModulePrefs.isEnabled(context, feature.id)
+                switch.isEnabled = enabled
+                switch.alpha = if (enabled) 1f else 0.4f
+                switch.setOnCheckedChangeListener { _, checked -> onToggle(feature, checked) }
+                desc.text = "${feature.summary}\n$meta"
+            }
 
             container.alpha = if (enabled) 1f else 0.55f
             container.setOnClickListener {
                 when {
                     !rootGranted -> onLocked()
+                    feasible && isMode -> onSelectMode(feature)
                     feasible -> switch.toggle()
                 }
             }

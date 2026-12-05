@@ -53,7 +53,11 @@
             android:configChanges="orientation|screenSize|uiMode"
             android:parentActivityName=".ui.MainActivity" />
 
-        <!-- LSPosed 识别模块所需的元数据 -->
+        <!-- LSPosed 识别模块所需的元数据。
+             xposedminversion=93 + xposedsharedprefs 启用 New XSharedPreferences：
+             LSPosed 把模块偏好重定向到其管理的 lsposed_file 目录树并处理 SELinux/MLS，
+             这是本设备（Android 17 + KernelSU）上宿主能读到模块偏好的唯一可用路径。
+             代价：LSPosed 2.2+ 会显示「已废弃」提示（计划 2.3 移除），彻底解法是迁移 libxposed。 -->
         <meta-data
             android:name="xposedmodule"
             android:value="true" />
@@ -66,7 +70,6 @@
         <meta-data
             android:name="xposedscope"
             android:resource="@array/xposed_scope" />
-        <!-- 声明使用 XSharedPreferences：LSPosed 会对模块 shared_prefs 放开权限与 SELinux 读取 -->
         <meta-data
             android:name="xposedsharedprefs"
             android:value="true" />

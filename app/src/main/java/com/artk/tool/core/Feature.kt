@@ -14,7 +14,7 @@ enum class Feasibility(val label: String) {
 /** 功能生效所在的宿主进程，决定了模块作用域必须包含哪个包。 */
 enum class ScopeProcess(val packageName: String, val label: String) {
     SYSTEM_UI("com.android.systemui", "SystemUI"),
-    SYSTEM_SERVER("system", "system_server"),
+    SYSTEM_SERVER("android", "system_server"),
     PACKAGE_INSTALLER("com.android.packageinstaller", "安装器"),
     SETTINGS("com.android.settings", "设置"),
     MARKET("com.heytap.market", "软件商店"),
@@ -30,6 +30,8 @@ enum class ScopeProcess(val packageName: String, val label: String) {
  * @param summary  一句话说明（来自逆向结论）
  * @param hookPoint 关键 Hook 点 / 实现要点，长按条目可见
  * @param verified 是否已在本机（PJZ110 / Android 17）真机核验
+ * @param modeOptions 非空时本功能是「多选模式」而非布尔开关：持久化为字符串值，
+ *                    下标 0..n-1 对应选项，Hook 侧按值分派（如 0=默认/1=禁用/2=移除白名单）。
  */
 data class Feature(
     val id: String,
@@ -38,8 +40,11 @@ data class Feature(
     val hookPoint: String,
     val scope: ScopeProcess,
     val feasibility: Feasibility,
-    val verified: Boolean
-)
+    val verified: Boolean,
+    val modeOptions: List<String> = emptyList()
+) {
+    val isModeFeature: Boolean get() = modeOptions.isNotEmpty()
+}
 
 data class Section(
     val title: String,

@@ -55,7 +55,8 @@ object FeatureCatalog {
                     hookPoint = "OplusScrollToTopRusHelper.isInWhiteList before → 0/1/2",
                     scope = SYSTEM_SERVER,
                     feasibility = READY,
-                    verified = false
+                    verified = false,
+                    modeOptions = listOf("默认", "禁用", "移除白名单限制")
                 )
             )
         ),

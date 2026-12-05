@@ -36,6 +36,12 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
             onToggle = { feature, checked ->
                 ModulePrefs.setEnabled(requireContext(), feature.id, checked)
             },
+            onSelectMode = { feature ->
+                ModeDialog.show(requireContext(), feature) { value ->
+                    ModulePrefs.setMode(requireContext(), feature.id, value)
+                    adapter.notifyDataSetChanged()
+                }
+            },
             onLongPress = { feature -> showDetail(feature) },
             onLocked = { showRootRequiredDialog() }
         )

@@ -13,11 +13,11 @@ import java.util.concurrent.Executors
  * 因此文件名与键规则不要在两边单独改动。
  *
  * ── 为什么需要镜像（实测踩坑，勿删）────────────────────────────────────
- * ColorOS / Android 17 上 [Context.getSharedPreferences] 被重定向到
- * `/data/misc/apexdata/<uuid>/prefs/<pkg>/`，而 LSPosed 侧 [XSharedPreferences]
- * 只会去标准路径 `/data/user/0/<pkg>/shared_prefs/` 读取 → 那里是一份陈旧文件，
- * Hook 永远读到"全关"。因此每次写入后都要把当前快照用原始文件 IO 镜像回
- * legacy 路径并放开可读权限（LSPosed 对已启用模块也会放行 SELinux 读取）。
+ * LSPosed legacy 模式下宿主进程直接读标准路径
+ * `/data/user/0/<pkg>/shared_prefs/`；部分 ColorOS 版本会把应用侧
+ * [Context.getSharedPreferences] 落到别处，导致 Hook 读到陈旧文件。
+ * 因此每次写入后把当前快照用原始文件 IO 镜像回 legacy 路径并放开可读权限，
+ * 作为兜底；正常走 LSPosed 自动放行时该镜像与源文件内容一致，无副作用。
  */
 object ModulePrefs {
 
@@ -35,11 +35,10 @@ object ModulePrefs {
     private val mirrorExecutor = Executors.newSingleThreadExecutor()
 
     /**
-     * 必须用 MODE_WORLD_READABLE 获取（LSPosed New XSharedPreferences 约定）：
-     * 声明 xposedsharedprefs 元数据后，LSPosed 会 hook 模块进程的 ContextImpl，
-     * 仅当以 MODE_WORLD_READABLE 请求时才把偏好文件放开为宿主可读
-     * （SELinux/MLS 一并处理），Hook 侧 XSharedPreferences 才能读到。
-     * 模块未激活（或未走 LSPosed 注入）时该模式抛 SecurityException，回落 MODE_PRIVATE。
+     * 用 MODE_WORLD_READABLE 获取（New XSharedPreferences 约定）：
+     * 声明 xposedsharedprefs 后 LSPosed 会 hook 模块进程 ContextImpl，
+     * 仅当以 MODE_WORLD_READABLE 请求时才把偏好文件放到可被宿主读取的位置
+     * （SELinux/MLS 一并处理）。模块未激活时该模式抛 SecurityException，回落 MODE_PRIVATE。
      */
     fun prefs(context: Context): SharedPreferences = try {
         context.getSharedPreferences(FILE_NAME, Context.MODE_WORLD_READABLE)
@@ -61,6 +60,27 @@ object ModulePrefs {
 
     fun setEnabled(context: Context, id: String, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_PREFIX + id, enabled).apply()
+        mirrorForHook(context)
+    }
+
+    /**
+     * 多选模式功能的当前值（字符串，如 "0"/"1"/"2"）。
+     * 历史脏数据防御：该键曾是普通布尔开关（旧版 UI 写入 boolean），
+     * SharedPreferencesImpl.getString 对非字符串值会抛 ClassCastException，
+     * 这里捕获并清掉脏键回默认值，避免进分类页闪退。
+     */
+    fun getMode(context: Context, id: String, default: String = "0"): String =
+        try {
+            prefs(context).getString(KEY_PREFIX + id, default) ?: default
+        } catch (e: ClassCastException) {
+            AppLog.w("ModulePrefs", "键 $KEY_PREFIX$id 存在历史 boolean 脏数据，已清理回默认 $default")
+            prefs(context).edit().remove(KEY_PREFIX + id).apply()
+            mirrorForHook(context)
+            default
+        }
+
+    fun setMode(context: Context, id: String, value: String) {
+        prefs(context).edit().putString(KEY_PREFIX + id, value).apply()
         mirrorForHook(context)
     }
 

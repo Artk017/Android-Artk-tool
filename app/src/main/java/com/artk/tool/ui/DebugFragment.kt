@@ -14,7 +14,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import com.artk.tool.R
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.snackbar.Snackbar
 
@@ -73,13 +72,9 @@ class DebugFragment : Fragment(R.layout.fragment_debug) {
             getString(R.string.debug_open_with_picker),
             getString(R.string.debug_open_with_manager)
         )
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(label)
-            .setItems(options) { _, which ->
-                if (which == 0) openWithSaf(candidates.firstOrNull()) else openWithFileManager(candidates)
-            }
-            .setNegativeButton(R.string.action_close, null)
-            .show()
+        ArtkDialog.showItems(requireContext(), label, options) { which ->
+            if (which == 0) openWithSaf(candidates.firstOrNull()) else openWithFileManager(candidates)
+        }
     }
 
     /** SAF 目录选择器，尽量把初始位置指向目标文件夹。 */
@@ -181,17 +176,8 @@ class DebugFragment : Fragment(R.layout.fragment_debug) {
             lines.joinToString("\n")
         }
 
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.debug_permission_title)
-            .setMessage(body)
-            .setPositiveButton(R.string.action_close, null)
-            .setNeutralButton("系统设置") { _, _ ->
-                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                    data = Uri.fromParts("package", pkg, null)
-                }
-                runCatching { startActivity(intent) }
-            }
-            .show()
+        ArtkDialog.showMessage(requireContext(), getString(R.string.debug_permission_title),
+            body + "\n\n系统设置：可在应用详情中管理权限")
     }
 
     /**

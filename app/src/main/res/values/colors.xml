@@ -27,8 +27,8 @@
     <color name="status_disabled">#FF9E9E9E</color>
     <color name="status_no_inject">#FF1565C0</color>
     <color name="status_module_only">#FF6A1B9A</color>
-    <color name="glass_card_top">#E6FFFFFF</color>
-    <color name="glass_card_bottom">#B3FFFFFF</color>
+    <color name="glass_card_top">#F5FFFFFF</color>
+    <color name="glass_card_bottom">#EEFFFFFF</color>
     <color name="glass_card_stroke">#B3FFFFFF</color>
     <color name="glass_card_shade">#14000000</color>
     <color name="glass_bg_tint1">#1A2B7DE9</color>

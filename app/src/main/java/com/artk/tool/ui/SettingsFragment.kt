@@ -11,7 +11,6 @@ import com.artk.tool.R
 import com.artk.tool.core.ThemePrefs
 import com.artk.tool.update.UpdateChecker
 import com.artk.tool.update.UpdateUi
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 
 /**
@@ -81,13 +80,8 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             openUrl(UpdateChecker.GITEE_REPO)
         }
         view.findViewById<View>(R.id.rowSupportDev).setOnClickListener {
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.home_support)
-                .setMessage("${UpdateChecker.GITHUB_REPO}\n\n${UpdateChecker.GITEE_REPO}")
-                .setPositiveButton(R.string.update_open_github) { _, _ -> openUrl(UpdateChecker.GITHUB_REPO) }
-                .setNeutralButton(R.string.update_open_gitee) { _, _ -> openUrl(UpdateChecker.GITEE_REPO) }
-                .setNegativeButton(R.string.action_close, null)
-                .show()
+            ArtkDialog.showMessage(requireContext(), getString(R.string.home_support),
+                "${UpdateChecker.GITHUB_REPO}\n\n${UpdateChecker.GITEE_REPO}")
         }
     }
 
@@ -101,16 +95,9 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             ThemePrefs.STYLES.getOrNull(ThemePrefs.style(c)).orEmpty()
     }
 
-    /** 统一单选弹窗：选中即写入并关闭，样式由全局主题决定 */
+    /** 液态玻璃单选弹窗 */
     private fun singleChoice(titleRes: Int, items: Array<String>, current: Int, onPick: (Int) -> Unit) {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(titleRes)
-            .setSingleChoiceItems(items, current) { dialog, which ->
-                onPick(which)
-                dialog.dismiss()
-            }
-            .setNegativeButton(R.string.action_close, null)
-            .show()
+        ArtkDialog.showSingleChoice(requireContext(), getString(titleRes), items, current, onPick)
     }
 
     private fun openUrl(url: String) {

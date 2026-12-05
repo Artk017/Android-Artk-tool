@@ -15,6 +15,9 @@ object ModulePrefs {
     const val FILE_NAME = "artk_module_prefs"
     const val KEY_MASTER = "master_enabled"
 
+    /** 用户主动点「检测 root 授权」并通过后的标记；未通过时总开关不允许打开。 */
+    const val KEY_ROOT_VERIFIED = "root_verified"
+
     private const val KEY_PREFIX = "feature_"
 
     fun prefs(context: Context): SharedPreferences =
@@ -45,4 +48,11 @@ object ModulePrefs {
     }
 
     fun enabledCount(context: Context): Int = enabledIds(context).size
+
+    fun isRootVerified(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_ROOT_VERIFIED, false)
+
+    fun setRootVerified(context: Context, verified: Boolean) {
+        prefs(context).edit().putBoolean(KEY_ROOT_VERIFIED, verified).apply()
+    }
 }

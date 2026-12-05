@@ -8,26 +8,18 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import com.artk.tool.BuildConfig
 import com.artk.tool.R
-import com.artk.tool.core.ModulePrefs
 import com.artk.tool.update.UpdateChecker
 import com.artk.tool.update.UpdateUi
-import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.snackbar.Snackbar
 
 /**
- * 设置页：总开关、检查更新、仓库入口与版本信息。
+ * 设置页：检查更新、仓库入口与版本信息。
+ * 模块总开关已移至首页（与 Root 权限放在同一张卡片，便于门禁提示）。
  */
 class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-
-        val masterSwitch = view.findViewById<MaterialSwitch>(R.id.switchMaster)
-        masterSwitch.isChecked = ModulePrefs.isMasterEnabled(requireContext())
-        masterSwitch.setOnCheckedChangeListener { _, checked ->
-            ModulePrefs.setMasterEnabled(requireContext(), checked)
-            Snackbar.make(view, if (checked) R.string.master_on else R.string.master_off, Snackbar.LENGTH_SHORT).show()
-        }
 
         view.findViewById<TextView>(R.id.tvCurrentVersion).text =
             getString(R.string.update_current, BuildConfig.VERSION_NAME)

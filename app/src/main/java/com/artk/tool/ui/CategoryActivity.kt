@@ -13,6 +13,7 @@ import com.artk.tool.R
 import com.artk.tool.core.Feature
 import com.artk.tool.core.FeatureCatalog
 import com.artk.tool.core.Feasibility
+import com.artk.tool.core.RootChecker
 import com.artk.tool.core.ModulePrefs
 import com.artk.tool.core.ScopeProcess
 import com.artk.tool.core.Section
@@ -44,11 +45,13 @@ class CategoryActivity : AppCompatActivity() {
             section.features.joinToString(" · ") { it.title }
 
         adapter = FeatureRowAdapter(
+            rootGranted = isRootGranted(),
             onToggle = { feature, checked ->
                 ModulePrefs.setEnabled(this, feature.id, checked)
                 updateFooter()
             },
-            onLongPress = { feature -> showDetail(feature) }
+            onLongPress = { feature -> showDetail(feature) },
+            onLocked = { showRootRequiredDialog() }
         )
 
         val recycler = findViewById<RecyclerView>(R.id.recyclerRows)
@@ -71,6 +74,18 @@ class CategoryActivity : AppCompatActivity() {
         val base = getString(R.string.category_footer_fmt, ready, probe, verified)
         val extra = if (needsRestart) "\n" + getString(R.string.category_needs_restart) else ""
         findViewById<TextView>(R.id.tvCategoryFooter).text = base + extra
+    }
+
+    private fun isRootGranted(): Boolean =
+        RootChecker.detectEnvironment(this) != RootChecker.Env.NONE &&
+            ModulePrefs.isRootVerified(this)
+
+    private fun showRootRequiredDialog() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.root_required_title)
+            .setMessage(R.string.root_required_msg)
+            .setPositiveButton(R.string.action_close, null)
+            .show()
     }
 
     private fun showDetail(feature: Feature) {

@@ -13,7 +13,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.artk.tool.R
 import com.artk.tool.core.Feature
 import com.artk.tool.core.FeatureCatalog
-import com.artk.tool.core.Feasibility
 import com.artk.tool.core.ModulePrefs
 import com.artk.tool.core.Section
 import com.google.android.material.materialswitch.MaterialSwitch
@@ -76,17 +75,9 @@ class FeaturesFragment : Fragment(R.layout.fragment_features) {
                 itemView.setOnClickListener { onClick(section) }
             }
 
-            private fun buildSummary(section: Section): String {
-                val titles = section.features.joinToString(" · ") { it.title }
-                val ready = section.features.count { it.feasibility == Feasibility.READY }
-                val probe = section.features.count { it.feasibility == Feasibility.NEEDS_PROBE }
-                val suffix = buildString {
-                    append("${section.features.size} 项")
-                    if (ready > 0) append(" · 可写 $ready")
-                    if (probe > 0) append(" · 待取证 $probe")
-                }
-                return "$titles\n$suffix"
-            }
+            /** 与 LuckyTool 一致：只列该分类包含的功能名，计数放到页脚 */
+            private fun buildSummary(section: Section): String =
+                section.features.joinToString(" · ") { it.title }
         }
     }
 }

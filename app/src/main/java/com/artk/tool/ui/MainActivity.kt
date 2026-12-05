@@ -11,30 +11,33 @@ import com.artk.tool.R
 
 /**
  * 主界面：底部悬浮胶囊导航 + 四个页面（首页 / 功能 / 搜索 / 设置）。
- * 视觉结构对齐 LuckyTool：浅灰背景、白色圆角卡片、大标题、圆形图标按钮。
+ *
+ * 导航栏视觉照 LuckyTool：选中项用实心图标 + 强调色，未选中用描边图标 + 灰色，
+ * 胶囊高度压到 ~62dp，图标与标签紧凑排布。
  */
 class MainActivity : AppCompatActivity() {
 
     private val cache = mutableMapOf<Int, Fragment>()
     private var currentTab = R.id.navHome
 
-    private val tabs = listOf(
-        Tab(R.id.navHome, R.id.navHomeIcon, R.id.navHomeLabel),
-        Tab(R.id.navFeatures, R.id.navFeaturesIcon, R.id.navFeaturesLabel),
-        Tab(R.id.navSearch, R.id.navSearchIcon, R.id.navSearchLabel),
-        Tab(R.id.navSettings, R.id.navSettingsIcon, R.id.navSettingsLabel)
-    )
+    private lateinit var tabs: List<Tab>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        tabs = listOf(
+            Tab(R.id.navHome, R.id.navHomeIcon, R.id.navHomeLabel, R.drawable.ic_nav_home, R.drawable.ic_nav_home_active),
+            Tab(R.id.navFeatures, R.id.navFeaturesIcon, R.id.navFeaturesLabel, R.drawable.ic_nav_grid, R.drawable.ic_nav_grid_active),
+            Tab(R.id.navSearch, R.id.navSearchIcon, R.id.navSearchLabel, R.drawable.ic_nav_search, R.drawable.ic_nav_search_active),
+            Tab(R.id.navSettings, R.id.navSettingsIcon, R.id.navSettingsLabel, R.drawable.ic_nav_settings, R.drawable.ic_nav_settings_active)
+        )
+
         tabs.forEach { tab ->
             findViewById<LinearLayout>(tab.containerId).setOnClickListener { showTab(tab.containerId) }
         }
 
-        val restored = savedInstanceState?.getInt(KEY_TAB)
-        showTab(restored ?: R.id.navHome)
+        showTab(savedInstanceState?.getInt(KEY_TAB) ?: R.id.navHome)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -68,14 +71,22 @@ class MainActivity : AppCompatActivity() {
             val selected = tab.containerId == selectedId
             val icon = findViewById<ImageView>(tab.iconId)
             val label = findViewById<TextView>(tab.labelId)
+
+            icon.setImageResource(if (selected) tab.activeIconRes else tab.iconRes)
             icon.setColorFilter(if (selected) active else inactive)
             label.setTextColor(if (selected) active else inactive)
-            label.alpha = if (selected) 1f else 0.9f
-            icon.alpha = if (selected) 1f else 0.9f
+            label.alpha = if (selected) 1f else 0.92f
+            icon.alpha = if (selected) 1f else 0.92f
         }
     }
 
-    private data class Tab(val containerId: Int, val iconId: Int, val labelId: Int)
+    private data class Tab(
+        val containerId: Int,
+        val iconId: Int,
+        val labelId: Int,
+        val iconRes: Int,
+        val activeIconRes: Int
+    )
 
     companion object {
         private const val KEY_TAB = "current_tab"

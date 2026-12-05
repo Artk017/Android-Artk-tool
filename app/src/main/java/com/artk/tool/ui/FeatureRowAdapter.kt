@@ -17,8 +17,10 @@ import com.google.android.material.materialswitch.MaterialSwitch
  * 只负责渲染与回调，不执行任何 Hook。
  */
 class FeatureRowAdapter(
+    private val rootGranted: Boolean,
     private val onToggle: (Feature, Boolean) -> Unit,
-    private val onLongPress: (Feature) -> Unit
+    private val onLongPress: (Feature) -> Unit,
+    private val onLocked: () -> Unit
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     sealed interface Row {
@@ -84,15 +86,22 @@ class FeatureRowAdapter(
             }
             desc.text = "${feature.summary}\n$meta"
 
-            val enabled = feature.feasibility != Feasibility.NOT_APPLICABLE
+            val feasible = feature.feasibility != Feasibility.NOT_APPLICABLE
+            val enabled = feasible && rootGranted
+
             switch.setOnCheckedChangeListener(null)
-            switch.isChecked = ModulePrefs.isEnabled(context, feature.id)
+            switch.isChecked = feasible && ModulePrefs.isEnabled(context, feature.id)
             switch.isEnabled = enabled
             switch.alpha = if (enabled) 1f else 0.4f
             switch.setOnCheckedChangeListener { _, checked -> onToggle(feature, checked) }
 
             container.alpha = if (enabled) 1f else 0.55f
-            container.setOnClickListener { if (enabled) switch.toggle() }
+            container.setOnClickListener {
+                when {
+                    !rootGranted -> onLocked()
+                    feasible -> switch.toggle()
+                }
+            }
             container.setOnLongClickListener {
                 onLongPress(feature)
                 true

@@ -13,6 +13,7 @@ import com.artk.tool.R
 import com.artk.tool.core.Feature
 import com.artk.tool.core.FeatureCatalog
 import com.artk.tool.core.ModulePrefs
+import com.artk.tool.core.RootChecker
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /**
@@ -28,10 +29,12 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
 
         hintView = view.findViewById(R.id.tvSearchHint)
         adapter = FeatureRowAdapter(
+            rootGranted = isRootGranted(),
             onToggle = { feature, checked ->
                 ModulePrefs.setEnabled(requireContext(), feature.id, checked)
             },
-            onLongPress = { feature -> showDetail(feature) }
+            onLongPress = { feature -> showDetail(feature) },
+            onLocked = { showRootRequiredDialog() }
         )
 
         val recycler = view.findViewById<RecyclerView>(R.id.recyclerSearch)
@@ -73,6 +76,18 @@ class SearchFragment : Fragment(R.layout.fragment_search) {
         } else {
             getString(R.string.search_result_fmt, rows.count { it is FeatureRowAdapter.Row.Item })
         }
+    }
+
+    private fun isRootGranted(): Boolean =
+        RootChecker.detectEnvironment(requireContext()) != RootChecker.Env.NONE &&
+            ModulePrefs.isRootVerified(requireContext())
+
+    private fun showRootRequiredDialog() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.root_required_title)
+            .setMessage(R.string.root_required_msg)
+            .setPositiveButton(R.string.action_close, null)
+            .show()
     }
 
     private fun Feature.matches(keyword: String): Boolean =

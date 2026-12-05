@@ -70,7 +70,8 @@ class MainActivity : AppCompatActivity() {
         BottomTab(R.id.navHome, "首页", R.drawable.ic_nav_home, R.drawable.ic_nav_home_active, gated = false),
         BottomTab(R.id.navFeatures, "功能", R.drawable.ic_nav_grid, R.drawable.ic_nav_grid_active, gated = true),
         BottomTab(R.id.navSearch, "搜索", R.drawable.ic_nav_search, R.drawable.ic_nav_search_active, gated = true),
-        BottomTab(R.id.navSettings, "设置", R.drawable.ic_nav_settings, R.drawable.ic_nav_settings_active, gated = false)
+        BottomTab(R.id.navSettings, "设置", R.drawable.ic_nav_settings, R.drawable.ic_nav_settings_active, gated = false),
+        BottomTab(R.id.navLogs, "日志", R.drawable.ic_nav_logs, R.drawable.ic_nav_logs_active, gated = false)
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -172,6 +173,7 @@ class MainActivity : AppCompatActivity() {
                 R.id.navFeatures -> FeaturesFragment()
                 R.id.navSearch -> SearchFragment()
                 R.id.navSettings -> SettingsFragment()
+                R.id.navLogs -> LogFragment()
                 else -> HomeFragment()
             }
         }

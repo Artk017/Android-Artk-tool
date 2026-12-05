@@ -103,6 +103,11 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
                 applyVisibility()
                 // 通知 MainActivity 重新计算底栏可见项（功能/搜索随总开关联动）
                 RunGate.notifyStateChanged(requireContext().applicationContext)
+
+                // 开机后偶发复制失败：失败时稍后再试一次，避免一直停在错误态
+                if (state.failed) {
+                    requireView().postDelayed({ refreshModuleState(force = true) }, 1_500L)
+                }
             }
         }.start()
     }

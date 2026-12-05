@@ -15,13 +15,15 @@ import java.io.File
  *   - `modules_state(module_pkg_name, user_id, enabled)` → 是否启用
  *   - `scope(module_pkg_name, app_pkg_name, user_id)`     → 勾选了哪些进程
  *
- * 读取需要 root（应用此时已获得授权），并在应用私有目录做只读副本，避免污染原库。
- * 结果缓存 30 秒，避免频繁触发 su。
+ * 开机后偶发「复制配置失败」：刚重启时 su / LSPosed 库还在初始化，
+ * 因此复制失败会重试；失败状态只缓存很短时间，便于页面自动恢复。
  */
 object LsposedState {
 
     private const val CONFIG_DB = "/data/adb/lspd/config/modules_config.db"
     private const val CACHE_TTL_MS = 30_000L
+    private const val FAIL_CACHE_TTL_MS = 2_000L
+    private const val MAX_ATTEMPTS = 3
 
     data class State(
         val detected: Boolean = false,
@@ -30,6 +32,7 @@ object LsposedState {
         val reason: String? = null
     ) {
         val scopeCount: Int get() = scope.size
+        val failed: Boolean get() = !detected && reason?.contains("复制 LSPosed 配置失败") == true
 
         /** 关键作用域是否齐全，用于提示 */
         val missingKeyScopes: List<String>
@@ -55,15 +58,19 @@ object LsposedState {
     fun detect(context: Context, force: Boolean = false): State {
         val now = SystemClock.elapsedRealtime()
         val hit = cached
-        if (!force && hit != null && now - cachedAt < CACHE_TTL_MS) return hit
+        if (!force && hit != null) {
+            val ttl = if (hit.failed) FAIL_CACHE_TTL_MS else CACHE_TTL_MS
+            if (now - cachedAt < ttl) return hit
+        }
 
         val state = read(context)
         cached = state
-        cachedAt = now
+        cachedAt = SystemClock.elapsedRealtime()
         return state
     }
 
     private fun read(context: Context): State {
+        AppLog.i("LsposedState", "开始检测 LSPosed 配置")
         val probe = RootShell.exec("ls -l $CONFIG_DB")
             ?: return State(detected = false, reason = "读取 LSPosed 配置需要 root 权限")
 
@@ -76,15 +83,30 @@ object LsposedState {
         val walFile = File(dir, "modules_config.db-wal")
         val shmFile = File(dir, "modules_config.db-shm")
 
-        // 清掉上次残留，避免 WAL 与主库不匹配
-        listOf(walFile, shmFile).forEach { it.delete() }
+        var lastError: String? = null
+        repeat(MAX_ATTEMPTS) { attempt ->
+            // 清掉上次残留，避免 WAL 与主库不匹配
+            listOf(walFile, shmFile).forEach { it.delete() }
 
-        if (!RootShell.copyToPrivate(CONFIG_DB, dbFile)) {
-            return State(detected = false, reason = "复制 LSPosed 配置失败")
+            if (RootShell.copyToPrivate(CONFIG_DB, dbFile)) {
+                // WAL 里是最新提交，存在就必须一起复制，否则读到旧状态
+                RootShell.copyToPrivate("$CONFIG_DB-wal", walFile)
+                RootShell.copyToPrivate("$CONFIG_DB-shm", shmFile)
+                lastError = null
+                return@repeat
+            }
+
+            lastError = "复制 LSPosed 配置失败（第 ${attempt + 1}/$MAX_ATTEMPTS 次）"
+            AppLog.w("LsposedState", lastError!!)
+            if (attempt < MAX_ATTEMPTS - 1) {
+                Thread.sleep(600L * (attempt + 1))
+            }
         }
-        // WAL 里是最新提交，存在就必须一起复制，否则读到旧状态
-        RootShell.copyToPrivate("$CONFIG_DB-wal", walFile)
-        RootShell.copyToPrivate("$CONFIG_DB-shm", shmFile)
+
+        if (lastError != null) {
+            AppLog.e("LsposedState", "复制主库最终失败: $CONFIG_DB")
+            return State(detected = false, reason = "复制 LSPosed 配置失败（详见日志页）")
+        }
 
         return runCatching {
             val db = SQLiteDatabase.openDatabase(dbFile.path, null, SQLiteDatabase.OPEN_READONLY)
@@ -106,6 +128,10 @@ object LsposedState {
                     while (cursor.moveToNext()) scope += cursor.getString(0)
                 }
 
+                AppLog.i(
+                    "LsposedState",
+                    "检测完成: detected=true enabled=$enabled scope=${scope.size}"
+                )
                 State(
                     detected = true,
                     enabled = enabled,
@@ -114,6 +140,7 @@ object LsposedState {
                 )
             }
         }.getOrElse { error ->
+            AppLog.e("LsposedState", "解析配置失败: ${error.message}")
             State(detected = false, reason = "解析 LSPosed 配置失败：${error.message}")
         }
     }

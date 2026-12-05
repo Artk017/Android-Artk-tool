@@ -13,7 +13,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingHorizontal="20dp"
-        android:paddingBottom="44dp">
+        android:paddingBottom="76dp">
 
         <TextView
             style="@style/Text.PageTitle"

@@ -31,9 +31,17 @@ object RunGate {
     fun isModuleEnabled(context: Context): Boolean =
         isRootGranted(context) && LsposedState.detect(context).enabled
 
-    /** 功能开关是否允许操作。 */
+    /**
+     * 功能开关是否允许操作。
+     *
+     * 只读已缓存状态：搜索页 / 分类详情在 onCreate/onViewCreated 同步调用本方法，
+     * 若在这里触发 [LsposedState.detect] 会在主线程跑 su + 复制数据库，造成切页卡顿。
+     * LSPosed 状态由 MainActivity 在后台预热并通过广播刷新，这里绝不主动探测。
+     */
     fun isReady(context: Context): Boolean =
-        isRootGranted(context) && isModuleEnabled(context) && ModulePrefs.isMasterEnabled(context)
+        isRootGranted(context) &&
+            ModulePrefs.isMasterEnabled(context) &&
+            LsposedState.cached()?.enabled == true
 
     /**
      * 底栏「功能 / 搜索」是否可见。

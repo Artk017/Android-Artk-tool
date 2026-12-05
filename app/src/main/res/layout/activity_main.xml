@@ -1,22 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- 根布局用 FrameLayout：内容铺满，底栏悬浮在内容之上，不再占用独立一行 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
-    android:fitsSystemWindows="true"
-    android:orientation="vertical">
+    android:fitsSystemWindows="true">
 
     <FrameLayout
         android:id="@+id/container"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_height="match_parent" />
 
+    <!-- 底栏容器透明、贴底；ComposeView 内 56dp 胶囊在 76dp 容器里居中，预留 120% 缩放空间 -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
         android:paddingHorizontal="16dp"
-        android:paddingBottom="16dp">
+        android:paddingBottom="2dp">
 
         <androidx.compose.ui.platform.ComposeView
             android:id="@+id/navCompose"
@@ -25,4 +26,4 @@
             android:layout_gravity="center_horizontal" />
     </FrameLayout>
 
-</LinearLayout>
+</FrameLayout>

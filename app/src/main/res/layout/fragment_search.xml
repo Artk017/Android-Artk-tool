@@ -68,7 +68,7 @@
         android:layout_marginTop="10dp"
         android:layout_weight="1"
         android:clipToPadding="false"
-        android:paddingBottom="24dp"
+        android:paddingBottom="76dp"
         android:overScrollMode="never" />
 
 </LinearLayout>

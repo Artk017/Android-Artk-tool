@@ -172,8 +172,10 @@
     <string name="update_latest_version">Latest: %1$s</string>
     <string name="update_changelog">Changelog:</string>
     <string name="update_download_install">Download &amp; install</string>
+    <string name="update_progress">Downloaded %1$d%%</string>
+    <string name="update_progress_done">Download complete, opening installer…</string>
+    <string name="update_progress_unknown">Downloading… (size unknown)</string>
     <string name="update_downloading">Downloading update…</string>
     <string name="update_download_fail">Download failed: %1$s</string>
     <string name="update_install_fail">Cannot launch installer</string>
-    <string name="update_open_release">Open release page</string>
 </resources>

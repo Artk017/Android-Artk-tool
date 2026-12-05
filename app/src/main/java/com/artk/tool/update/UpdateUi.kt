@@ -37,43 +37,7 @@ object UpdateUi {
                 activity.getString(R.string.update_failed))
             return
         }
-
-        val current = BuildConfig.VERSION_NAME
-        val hasUpdate = UpdateChecker.compareVersion(preferred.version, current) > 0
-        // 去掉 Markdown 标题符号，纯文本更清爽
-        val notes = preferred.notes
-            .lineSequence()
-            .map { it.replace(Regex("^#{1,6}\\s*"), "").replace(Regex("^[-*+]\\s+"), "• ") }
-            .joinToString("\n")
-            .take(400)
-            .ifBlank { activity.getString(R.string.update_no_notes) }
-
-        val message = buildString {
-            appendLine(activity.getString(R.string.update_current, current))
-            appendLine(activity.getString(R.string.update_latest_version, preferred.tag))
-            appendLine()
-            appendLine(activity.getString(R.string.update_changelog))
-            appendLine(notes)
-        }
-
-        val actions = mutableListOf<Pair<String, () -> Unit>>()
-        if (hasUpdate && preferred.apkUrl != null) {
-            actions += activity.getString(R.string.update_download_install) to {
-                ApkDownloader.downloadAndInstall(activity, preferred.apkUrl!!, preferred.version)
-            }
-        }
-        actions += activity.getString(R.string.update_open_release) to {
-            open(activity, preferred.pageUrl)
-        }
-        ArtkDialog.showActions(activity, activity.getString(R.string.update_title), message, actions)
-    }
-
-    private fun open(activity: Activity, url: String) {
-        runCatching {
-            activity.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                android.net.Uri.parse(url)))
-        }.onFailure {
-            Toast.makeText(activity, R.string.update_no_browser, Toast.LENGTH_SHORT).show()
-        }
+        val hasUpdate = UpdateChecker.compareVersion(preferred.version, BuildConfig.VERSION_NAME) > 0
+        UpdateDialog.show(activity, preferred, hasUpdate, UpdateChecker.apkUrls(releases))
     }
 }

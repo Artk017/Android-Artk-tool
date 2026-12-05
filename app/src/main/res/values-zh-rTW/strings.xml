@@ -172,8 +172,10 @@
     <string name="update_latest_version">最新版本：%1$s</string>
     <string name="update_changelog">更新日誌：</string>
     <string name="update_download_install">下載並安裝</string>
+    <string name="update_progress">已下載 %1$d%%</string>
+    <string name="update_progress_done">下載完成，正在開啟安裝器…</string>
+    <string name="update_progress_unknown">正在下載…（大小未知）</string>
     <string name="update_downloading">正在下載更新…</string>
     <string name="update_download_fail">下載失敗：%1$s</string>
     <string name="update_install_fail">無法拉起安裝器</string>
-    <string name="update_open_release">開啟發布頁</string>
 </resources>

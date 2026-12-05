@@ -38,11 +38,19 @@ object UpdateChecker {
     )
 
     /**
-     * 选一个源作为唯一展示/下载源：优先带 APK 的源（GitHub），
-     * 否则退回第一个可用源。避免 GitHub / Gitee 两份日志重复显示。
+     * 选一个源作为唯一展示源：优先 Gitee（国内下载稳定），否则退回第一个带 APK 的源。
+     * 避免 GitHub / Gitee 两份日志重复显示。
      */
     fun preferred(releases: List<ReleaseInfo>): ReleaseInfo? =
-        releases.firstOrNull { it.apkUrl != null } ?: releases.firstOrNull()
+        releases.firstOrNull { it.source == "Gitee" && it.apkUrl != null }
+            ?: releases.firstOrNull { it.apkUrl != null }
+            ?: releases.firstOrNull()
+
+    /** 所有可用的 APK 下载地址，按「Gitee 优先、GitHub 兜底」排序，供下载失败时自动切换 */
+    fun apkUrls(releases: List<ReleaseInfo>): List<String> =
+        releases.mapNotNull { it.apkUrl }
+            .distinct()
+            .sortedBy { if (it.contains("gitee.com", ignoreCase = true)) 0 else 1 }
 
     /** 返回 a 相对 b 的结果：正数表示 a 更新。 */
     fun compareVersion(a: String, b: String): Int {

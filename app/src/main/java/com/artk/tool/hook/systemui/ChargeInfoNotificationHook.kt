@@ -39,45 +39,18 @@ object ChargeInfoNotificationHook {
     @Volatile
     private var registered = false
 
+    @Volatile
+    private var appContext: Context? = null
+
     fun apply(xp: XposedInterface, classLoader: ClassLoader, prefs: SharedPreferences): Boolean {
         if (registered) return true
-
-        val context = currentApplication()
-        if (context == null) {
-            xp.log(Log.WARN, TAG, "锁屏充电通知: 取不到 SystemUI Context")
-            return false
-        }
-
-        // 照抄 LuckyTool：注册 BATTERY_CHANGED 接收器
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(ctx: Context, intent: Intent) {
-                runCatching {
-                    if (ModulePrefs.isEnabled(prefs, FEATURE_ID)) refresh(ctx, xp)
-                    else cancel(ctx)
-                }.onFailure { xp.log(Log.WARN, TAG, "锁屏充电通知刷新失败: ${it.message}") }
-            }
-        }
-        val ok = runCatching {
-            context.registerReceiver(receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-        }.isSuccess
-
-        if (ok) {
-            registered = true
-            // BATTERY_CHANGED 是 sticky，注册后主动触发一次
-            runCatching {
-                val sticky = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-                if (sticky != null) refresh(context, xp, sticky)
-            }
-            xp.log(Log.INFO, TAG, "锁屏充电通知: 已注册 BATTERY_CHANGED（SystemUI 身份）")
-            return true
-        }
-
-        // 注册失败兜底：hook OplusBatteryController.handleBroadcast
-        return hookFallback(xp, classLoader, prefs, context)
+        // 不在 apply 阶段取 Context（onPackageLoaded 太早，Application 还没创建）。
+        // 直接 hook handleBroadcast，广播到达时 Application 已就绪，再从 ActivityThread 取。
+        return hookFallback(xp, classLoader, prefs)
     }
 
     private fun hookFallback(
-        xp: XposedInterface, classLoader: ClassLoader, prefs: SharedPreferences, context: Context
+        xp: XposedInterface, classLoader: ClassLoader, prefs: SharedPreferences
     ): Boolean {
         val clazz = runCatching {
             Class.forName("com.oplusos.systemui.common.battery.OplusBatteryController", false, classLoader)
@@ -89,10 +62,11 @@ object ChargeInfoNotificationHook {
         val hooked = runCatching {
             xp.hook(method).setExceptionMode(ExceptionMode.PROTECTIVE).intercept { chain ->
                 val result = chain.proceed()
+                val ctx = appContext ?: currentApplication().also { appContext = it }
                 val intent = chain.args.getOrNull(0) as? Intent
-                if (intent != null && ModulePrefs.isEnabled(prefs, FEATURE_ID)) {
-                    runCatching { refresh(context, xp, intent) }
-                } else cancel(context)
+                if (ctx != null && intent != null && ModulePrefs.isEnabled(prefs, FEATURE_ID)) {
+                    runCatching { refresh(ctx, xp, intent) }
+                } else if (ctx != null) cancel(ctx)
                 result
             }
         }

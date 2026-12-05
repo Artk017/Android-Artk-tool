@@ -23,8 +23,8 @@
     <string name="debug_state_on">已开启 · 点击跳转系统设置</string>
     <string name="debug_state_off">未开启 · 点击跳转系统设置</string>
     <string name="debug_section_monitor">监控与管理</string>
-    <string name="debug_permission_monitor">权限监控</string>
-    <string name="debug_permission_monitor_desc">查看应用的运行时权限使用情况</string>
+    <string name="debug_permission_monitor">显示权限监控开关</string>
+    <string name="debug_permission_monitor_desc">让开发者选项里的「禁用系统优化」在中文下显示</string>
     <string name="debug_process_manager">系统进程管理</string>
     <string name="debug_process_manager_desc">查看并结束后台进程</string>
     <string name="debug_footer">以上功能均不需要 root 权限；开关状态由系统读取，点击跳转到系统设置修改</string>
@@ -174,4 +174,5 @@
     <string name="permission_monitor_adb_title">需要 adb 执行</string>
     <string name="permission_monitor_copy">复制命令</string>
     <string name="permission_monitor_copied">命令已复制</string>
+    <string name="permission_monitor_shown">已显示，请到开发者选项查看</string>
 </resources>

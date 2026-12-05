@@ -14,6 +14,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import com.artk.tool.R
+import com.artk.tool.core.PermissionMonitorController
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.snackbar.Snackbar
 
@@ -22,7 +23,7 @@ import com.google.android.material.snackbar.Snackbar
  * 全部功能均不需要 root：
  *  - 文件夹跳转：Storage Access Framework（ACTION_OPEN_DOCUMENT_TREE + 初始目录）
  *  - 开发者模式 / USB 调试：只读状态 + 跳转系统开发者选项（写入需签名权限，普通应用改不了）
- *  - 权限监控：跳转系统权限管理器
+ *  - 显示权限监控开关：写 system_opt_enable=1，失败给 adb 命令
  *  - 系统进程管理：ActivityManager 列出后台进程并请求结束
  */
 class DebugFragment : Fragment(R.layout.fragment_debug) {
@@ -54,7 +55,7 @@ class DebugFragment : Fragment(R.layout.fragment_debug) {
         }
 
         view.findViewById<View>(R.id.rowPermissionMonitor).setOnClickListener {
-            showPermissionMonitor()
+            showPermissionSwitch()
         }
         view.findViewById<View>(R.id.rowProcessManager).setOnClickListener {
             showProcessManager()
@@ -172,30 +173,25 @@ class DebugFragment : Fragment(R.layout.fragment_debug) {
         )
     }
 
-    /** 权限监控：列出本应用已申请的危险权限及授权状态，长按/点击复制包名供排查。 */
-    private fun showPermissionMonitor() {
-        val pm = requireContext().packageManager
-        val pkg = requireContext().packageName
-        val requested = runCatching {
-            pm.getPackageInfo(pkg, android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions
-        }.getOrDefault(emptyArray()) ?: emptyArray()
-
-        val lines = requested
-            .filter { it.startsWith("android.permission.") }
-            .sorted()
-            .map { perm ->
-                val granted = requireContext().checkSelfPermission(perm) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                "${if (granted) "✓" else "✗"} ${perm.removePrefix("android.permission.")}"
-            }
-
-        val body = if (lines.isEmpty()) {
-            "本应用未申请运行时权限"
+    /** 显示权限监控开关：写 system_opt_enable=1，失败给出 adb 命令 */
+    private fun showPermissionSwitch() {
+        val result = PermissionMonitorController.showSwitch(requireContext())
+        if (result.isSuccess) {
+            Snackbar.make(requireView(), R.string.permission_monitor_shown, Snackbar.LENGTH_SHORT).show()
         } else {
-            lines.joinToString("\n")
+            val cmd = PermissionMonitorController.adbCommand()
+            val cm = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            val tip = "app 无写入系统设置的权限，请用电脑执行以下命令（无需 root）：\n\n$cmd"
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.permission_monitor_adb_title)
+                .setMessage(tip)
+                .setPositiveButton(R.string.permission_monitor_copy) { _, _ ->
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("adb", cmd))
+                    Snackbar.make(requireView(), R.string.permission_monitor_copied, Snackbar.LENGTH_SHORT).show()
+                }
+                .setNegativeButton(R.string.action_close, null)
+                .show()
         }
-
-        ArtkDialog.showMessage(requireContext(), getString(R.string.debug_permission_title),
-            body + "\n\n系统设置：可在应用详情中管理权限")
     }
 
     /**

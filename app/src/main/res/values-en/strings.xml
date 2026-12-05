@@ -20,8 +20,8 @@
     <string name="debug_state_on">已开启 · 点击跳转系统设置</string>
     <string name="debug_state_off">未开启 · 点击跳转系统设置</string>
     <string name="debug_section_monitor">Monitor &amp; manage</string>
-    <string name="debug_permission_monitor">Permission monitor</string>
-    <string name="debug_permission_monitor_desc">查看应用的运行时权限使用情况</string>
+    <string name="debug_permission_monitor">Show permission monitor</string>
+    <string name="debug_permission_monitor_desc">Make Disable system optimization visible under Chinese locale</string>
     <string name="debug_process_manager">Process manager</string>
     <string name="debug_process_manager_desc">查看并结束后台进程</string>
     <string name="debug_footer">以上功能均不需要 root 权限；开关状态由系统读取，点击跳转到系统设置修改</string>
@@ -158,4 +158,5 @@
     <string name="permission_monitor_adb_title">Run via adb</string>
     <string name="permission_monitor_copy">Copy command</string>
     <string name="permission_monitor_copied">Command copied</string>
+    <string name="permission_monitor_shown">Shown, check Developer options</string>
 </resources>

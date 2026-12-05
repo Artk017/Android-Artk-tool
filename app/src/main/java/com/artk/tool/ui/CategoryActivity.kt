@@ -13,6 +13,7 @@ import com.artk.tool.core.FeatureCatalog
 import com.artk.tool.core.Feasibility
 import com.artk.tool.core.RunGate
 import com.artk.tool.core.ModulePrefs
+import com.artk.tool.core.PermissionMonitorController
 import com.artk.tool.core.ScopeProcess
 import com.artk.tool.core.Section
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -49,6 +50,14 @@ class CategoryActivity : ThemeActivity() {
                 if (feature.id == "charge_info_notification") {
                     ChargeInfoController.onToggleChanged(this, checked)
                 }
+                if (feature.id == "system_permission_monitor") {
+                    val result = PermissionMonitorController.showSwitch(this)
+                    if (result.isFailure) {
+                        ModulePrefs.setEnabled(this, feature.id, false)
+                        adapter.notifyDataSetChanged()
+                        showAdbHint()
+                    }
+                }
             },
             onSelectMode = { feature ->
                 ModeDialog.show(this, feature) { value ->
@@ -68,6 +77,25 @@ class CategoryActivity : ThemeActivity() {
 
         findViewById<ImageView>(R.id.btnBack).setOnClickListener { finish() }
         findViewById<ImageView>(R.id.btnPower).setOnClickListener { showRestartDialog() }
+    }
+
+    /** 写 Settings.Secure 失败时，给出无需 root 的 adb 命令（可一键复制） */
+    private fun showAdbHint() {
+        val cmd = PermissionMonitorController.adbCommand()
+        val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        val tip = "app 无写入系统设置的权限，请用电脑执行以下命令（无需 root）：\n\n$cmd"
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.permission_monitor_adb_title)
+            .setMessage(tip)
+            .setPositiveButton(R.string.permission_monitor_copy) { _, _ ->
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("adb", cmd))
+                com.google.android.material.snackbar.Snackbar.make(
+                    findViewById(android.R.id.content), R.string.permission_monitor_copied,
+                    com.google.android.material.snackbar.Snackbar.LENGTH_SHORT
+                ).show()
+            }
+            .setNegativeButton(R.string.action_close, null)
+            .show()
     }
 
     private fun isRootGranted(): Boolean = RunGate.isReady(this)

@@ -264,8 +264,17 @@ object FeatureCatalog {
             title = "系统",
             iconRes = R.drawable.ic_cat_statusbar,
             colorRes = R.color.cat_statusbar,
-            subtitle = "SystemUI · 1 项",
+            subtitle = "SystemUI · 2 项",
             features = listOf(
+                Feature(
+                    id = "system_permission_monitor",
+                    title = "显示权限监控开关",
+                    summary = "让开发者选项里的「禁用系统优化」开关在中文下显示",
+                    hookPoint = "免注入：Settings.Secure system_opt_enable=1，绕过 ROM 的语言限制",
+                    scope = SYSTEM_UI,
+                    feasibility = NO_INJECT,
+                    verified = false
+                ),
                 Feature(
                     id = "system_remove_usb_dialog",
                     title = "移除 USB 连接对话框",

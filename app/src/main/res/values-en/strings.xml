@@ -155,4 +155,7 @@
     <string name="charge_info_plug_wireless">Wireless</string>
     <string name="charge_info_plug_none">Disconnected</string>
     <string name="charge_info_notify_denied">Notification permission is required</string>
+    <string name="permission_monitor_adb_title">Run via adb</string>
+    <string name="permission_monitor_copy">Copy command</string>
+    <string name="permission_monitor_copied">Command copied</string>
 </resources>

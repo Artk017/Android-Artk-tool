@@ -155,4 +155,7 @@
     <string name="charge_info_plug_wireless">無線充電</string>
     <string name="charge_info_plug_none">未連接</string>
     <string name="charge_info_notify_denied">需要通知權限才能顯示充電資訊</string>
+    <string name="permission_monitor_adb_title">需要 adb 執行</string>
+    <string name="permission_monitor_copy">複製命令</string>
+    <string name="permission_monitor_copied">命令已複製</string>
 </resources>

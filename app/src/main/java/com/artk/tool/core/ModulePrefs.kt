@@ -104,23 +104,31 @@ object ModulePrefs {
         localPrefs?.unregisterOnSharedPreferenceChangeListener(listener)
     }
 
-    /** 服务就绪后，把本地缓存里的键一次性写入远端，避免升级后开关丢失。 */
+    /**
+     * 服务就绪后，把本地缓存里的键补写远端，避免升级后开关丢失。
+     * 关键：只补远端「缺失」的键，绝不覆盖远端已有值——否则本地的旧默认值
+     * 会在每次绑定时把用户改过的配置冲掉，表现为重启后恢复默认。
+     */
     private fun migrateLocalToRemote(remote: SharedPreferences) {
         val local = localPrefs ?: return
         val snapshot = local.all
         if (snapshot.isEmpty()) return
         val editor = remote.edit()
+        var migrated = 0
         snapshot.forEach { (key, value) ->
+            if (remote.contains(key)) return@forEach
             when (value) {
                 is Boolean -> editor.putBoolean(key, value)
                 is Int -> editor.putInt(key, value)
                 is Long -> editor.putLong(key, value)
                 is Float -> editor.putFloat(key, value)
                 is String -> editor.putString(key, value)
+                else -> return@forEach
             }
+            migrated++
         }
-        editor.apply()
-        AppLog.i("ModulePrefs", "已迁移 ${snapshot.size} 个本地键到远端偏好")
+        if (migrated > 0) editor.apply()
+        AppLog.i("ModulePrefs", "已迁移 $migrated 个本地键到远端偏好（远端已有键不覆盖）")
     }
 
     fun isMasterEnabled(context: Context): Boolean =

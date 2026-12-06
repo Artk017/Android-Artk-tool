@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "package": "com.heytap.browser",
+  "description": "Artk Tool 单软件版本兼容数据",
+  "updatedAt": "2026-12-07T00:34:16+08:00",
+  "versions": [
+    {
+      "_schema": 1,
+      "_doc": "Hook 点版本兼容性数据库。每次实机验证后由一个版本生成一条记录。数据只存电脑（_ref/version_db/），不写手机，避免占用设备空间。攒够后一次性导出到 GitHub/Gitee。",
+      "package": "com.heytap.browser",
+      "versionName": "40.10.23.9.1",
+      "versionCode": null,
+      "verifiedAt": "2026-12-06T23:56:00+08:00",
+      "source": "实机 LSPosed 日志（PJZ110 / Android 17）",
+      "note": "这是系统预装基线版本。此前验证过的新版 40.10.26.1 更新被真机 reboot 清掉，当前跑在基线版。",
+      "features": {
+        "browser_remove_home_shortcuts": {
+          "status": "OK_FEATURE_BASED",
+          "hookPoint": "onFinishInflate + setVisibility(int) 兜底（严格判断 thisObject 是 SimpleHotsContainer 实例）",
+          "classes": [
+            "com.heytap.browser.browser_navi.simple.ui.SimpleHotsContainer"
+          ],
+          "evidence": "00:24 实机: 简洁模式主页搜索栏下方无快捷入口 ✅；中途踩坑 hook View.setVisibility 未判断实例导致黑屏，已修",
+          "fallback": "inflate 兜底应生效，需实机确认快捷入口是否真的隐藏"
+        },
+        "browser_remove_search_suggest": {
+          "status": "FIXED_FEATURE_BASED",
+          "hookPoint": "TitleBarHome abstract boolean 无参方法(j0) + DarkWordCard.setVisible + TextView.setHint(parent链含BrowserInputComboView时清空)",
+          "classes": [
+            "com.heytap.browser.home.TitleBarHome",
+            "com.heytap.browser.search.suggest.card.viewholder.DarkWordCard",
+            "com.heytap.browser.search.input.BrowserInputComboView"
+          ],
+          "evidence": "00:30 实机: 特征定位 V1/H2/j1 + hook TextView.setHint(parent校验) → 输入框热词hint完全清空，无痕模式保留 ✅",
+          "effect": "搜索页搜索框下方推荐词有效（DarkWordCard 生效），首页搜索栏热词无效（i0 未命中）"
+        },
+        "browser_remove_search_assist": {
+          "status": "OK",
+          "hookPoint": "InputCursorBar.textView0..3 GONE",
+          "classes": [
+            "com.heytap.browser.search.assist.InputCursorBar"
+          ],
+          "evidence": "输入助手栏前4项已隐藏，无痕模式保留（uiautomator 确认）"
+        }
+      }
+    }
+  ]
+}

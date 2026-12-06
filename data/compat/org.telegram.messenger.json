@@ -2,7 +2,7 @@
   "schema": 1,
   "package": "org.telegram.messenger",
   "description": "Artk Tool 单软件版本兼容数据",
-  "updatedAt": "2026-12-07T01:54:19+08:00",
+  "updatedAt": "2026-12-07T02:22:53+08:00",
   "versions": [
     {
       "_schema": 1,
@@ -43,6 +43,16 @@
           ],
           "evidence": "01:50 实机日志: 两层 Hook 均注册；用户确认测试频道广告文字已被拦截消失",
           "note": "仅拦截 Telegram 官方赞助消息（Premium 才能关的那种）。频道主自己发的推广文字属普通消息，不处理。"
+        },
+        "telegram_show_download_progress": {
+          "status": "SUSPECT",
+          "hookPoint": "dl3 接口实现 k85.h(JJ) 下载进度回调 → 广播 com.artk.tool.action.DOWNLOAD_PROGRESS → App 通知栏常驻进度 + Telegram 内悬浮条",
+          "classes": [
+            "dl3",
+            "k85"
+          ],
+          "evidence": "02:22 实机日志: 下载进度 Hook 已注册 (k85.h(JJ))；adb 模拟广播验证通知链路通（channel=artk_download_progress）",
+          "note": "未做真实下载实测（涉及测试频道内容）。k85.x/H 文件名提取与速度计算为推断，待用户实际下载时验证；k85 仅覆盖扩展媒体下载类型。"
         }
       }
     }

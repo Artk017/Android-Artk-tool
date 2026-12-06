@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "updatedAt": "2026-12-07T00:34:16+08:00",
+  "description": "Artk Tool 适配数据索引。App 只下载已安装包对应的文件。",
+  "packages": [
+    "com.heytap.browser",
+    "com.heytap.market"
+  ],
+  "baseUrl_note": "各包文件路径 = data/compat/<package>.json"
+}

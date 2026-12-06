@@ -44,6 +44,18 @@ object OplusInstallerHook {
     /** 继续安装流程方法候选名。V17 混淆为 g3；旧版为 startInstallFlow。无参 void。 */
     private val CONTINUE_INSTALL_METHODS = arrayOf("g3", "startInstallFlow")
 
+    /**
+     * 扫描判定入口候选名。V17 混淆为 t2（内部决定走 B3 扫描还是 P2 继续安装），
+     * 对应 LuckyTool 的 checkToScanRisk。无参 void 实例方法。
+     */
+    private val SCAN_METHODS = arrayOf("t2", "checkToScanRisk")
+
+    /**
+     * 扫描后继续安装流程的方法。V17 为 P2（解析包信息、进入安装确认页），
+     * 对应 LuckyTool 的 initiateInstall。无参 void 实例方法。
+     */
+    private val CONTINUE_AFTER_SCAN_METHODS = arrayOf("P2", "initiateInstall")
+
     /** 弹窗状态码：7=同版本替换，8=低版本（降级）。两者都应跳过确认弹窗。 */
     private val SKIP_DIALOG_CODES = setOf(7, 8)
 
@@ -107,17 +119,25 @@ object OplusInstallerHook {
             )
         }
 
-        // 2) 跳过 APK 扫描（V17 上方法已混淆/内联，找不到时安全跳过）。
-        val initiateInstall = findMethod(clazz, arrayOf("initiateInstall")) { it.parameterTypes.isEmpty() }
-        val checkToScanRisk = clazz.declaredMethods.firstOrNull {
-            it.name.contains("ScanRisk", ignoreCase = true) ||
-                it.name.contains("checkToScan", ignoreCase = true)
-        }?.apply { isAccessible = true }
-        if (checkToScanRisk != null && initiateInstall != null) {
+        // 2) 跳过 APK 扫描
+        // LuckyTool 做法：before checkToScanRisk → 先调 initiateInstall() → 短路原方法。
+        // V17 上 checkToScanRisk 混淆为 t2()（决定走 B3 病毒扫描还是 P2 继续安装），
+        // initiateInstall 对应 P2()（解析包信息、进入安装确认页）。
+        // 开关开时：t2() 被短路，直接调 P2() 进入安装确认，跳过整个扫描阶段。
+        val scanMethod = findMethod(clazz, SCAN_METHODS) {
+            it.parameterTypes.isEmpty() && it.returnType == java.lang.Void.TYPE &&
+                !Modifier.isStatic(it.modifiers)
+        }
+        val continueAfterScan = findMethod(clazz, CONTINUE_AFTER_SCAN_METHODS) {
+            it.parameterTypes.isEmpty() && it.returnType == java.lang.Void.TYPE &&
+                !Modifier.isStatic(it.modifiers)
+        }
+        if (scanMethod != null && continueAfterScan != null) {
             val registered = runCatching {
-                xp.hook(checkToScanRisk).setExceptionMode(ExceptionMode.PROTECTIVE).intercept { chain ->
+                xp.hook(scanMethod).setExceptionMode(ExceptionMode.PROTECTIVE).intercept { chain ->
                     if (HookPrefs.isEnabled(prefs, FEATURE_SKIP_SCAN)) {
-                        initiateInstall.invoke(chain.thisObject)
+                        // 先推进到安装确认，再掐掉扫描方法体；顺序不能反。
+                        continueAfterScan.invoke(chain.thisObject)
                         null
                     } else {
                         chain.proceed()
@@ -126,12 +146,17 @@ object OplusInstallerHook {
             }
             if (registered.isSuccess) {
                 anyHooked = true
-                xp.log(Log.INFO, TAG, "已 hook ${checkToScanRisk.name}（跳过 APK 扫描）")
+                xp.log(
+                    Log.INFO, TAG,
+                    "已 hook OPlusPackageInstallerActivity.${scanMethod.name} → 调 ${continueAfterScan.name}（跳过 APK 扫描）"
+                )
+            } else {
+                xp.log(Log.WARN, TAG, "hook ${scanMethod.name} 失败: ${registered.exceptionOrNull()?.message}")
             }
         } else {
             xp.log(
                 Log.WARN, TAG,
-                "installer_skip_scan 未挂载：checkToScanRisk=${checkToScanRisk?.name} initiateInstall=${initiateInstall?.name}"
+                "installer_skip_scan 未挂载：scan=${scanMethod?.name} continue=${continueAfterScan?.name}"
             )
         }
 

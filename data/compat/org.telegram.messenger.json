@@ -2,7 +2,7 @@
   "schema": 1,
   "package": "org.telegram.messenger",
   "description": "Artk Tool 单软件版本兼容数据",
-  "updatedAt": "2026-12-07T02:22:53+08:00",
+  "updatedAt": "2026-12-07T02:40:46+08:00",
   "versions": [
     {
       "_schema": 1,
@@ -46,13 +46,13 @@
         },
         "telegram_show_download_progress": {
           "status": "SUSPECT",
-          "hookPoint": "dl3 接口实现 k85.h(JJ) 下载进度回调 → 广播 com.artk.tool.action.DOWNLOAD_PROGRESS → App 通知栏常驻进度 + Telegram 内悬浮条",
+          "hookPoint": "三条路径：ui6.didReceivedNotification(objArr[0]=文件名,[1]=已下载,[2]=总量, 事件mi7.W1) + dd.n(I) + k85.h(JJ) → 广播 → 通知栏+悬浮条",
           "classes": [
             "dl3",
             "k85"
           ],
-          "evidence": "02:22 实机日志: 下载进度 Hook 已注册 (k85.h(JJ))；adb 模拟广播验证通知链路通（channel=artk_download_progress）",
-          "note": "未做真实下载实测（涉及测试频道内容）。k85.x/H 文件名提取与速度计算为推断，待用户实际下载时验证；k85 仅覆盖扩展媒体下载类型。"
+          "evidence": "02:40 三条 Hook 均注册；ui6 路径拿到文件名+精确字节数；通知渠道换 v2 后 importance=3（DEFAULT）实测通",
+          "note": "dd.n/k85 是兜底（无文件名/估算速度）；主路径 ui6 信息完整。待用户真实下载验证通知栏可见性。"
         }
       }
     }

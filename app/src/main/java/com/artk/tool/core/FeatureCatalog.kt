@@ -129,37 +129,41 @@ object FeatureCatalog {
                     id = "installer_disable_app_detail",
                     title = "禁用启动 AppDetail",
                     summary = "安装完成后不跳转应用详情页",
-                    hookPoint = "字符串常量 last_time_redirecting_app_detail 定位",
+                    hookPoint = "Activity.startActivity* after → 拦截 com.oplus.appdetail 跳转",
                     scope = PACKAGE_INSTALLER,
-                    feasibility = NEEDS_PROBE,
-                    verified = false
+                    feasibility = READY,
+                    verified = false,
+                    implemented = true
                 ),
                 Feature(
                     id = "installer_skip_scan",
                     title = "跳过 APK 扫描",
                     summary = "跳过安装前的安全扫描等待",
-                    hookPoint = "before：先 initiateInstall() 再 setResult(null)",
+                    hookPoint = "OPlusPackageInstallerActivity.checkToScanRisk before → initiateInstall() 后短路",
                     scope = PACKAGE_INSTALLER,
                     feasibility = READY,
-                    verified = true
+                    verified = true,
+                    implemented = true
                 ),
                 Feature(
                     id = "installer_allow_downgrade",
                     title = "允许降级安装",
                     summary = "允许安装版本号低于当前已安装的 APK",
-                    hookPoint = "showVersionDialog(int) 参数 7/8 → 直接走安装流程",
+                    hookPoint = "showVersionDialog(int) 参数 7/8 → startInstallFlow() 跳过弹窗",
                     scope = PACKAGE_INSTALLER,
                     feasibility = READY,
-                    verified = true
+                    verified = true,
+                    implemented = true
                 ),
                 Feature(
                     id = "installer_more_apk_info",
                     title = "显示更多安装包信息",
                     summary = "安装界面展示包名、版本、签名等完整信息",
-                    hookPoint = "ApkInfo.<init> / SourceInfo.<init> + ApkInfoView.loadApkInfo",
+                    hookPoint = "ApkInfo.<init> / SourceInfo.<init> after 缓存 + ApkInfoView.loadApkInfo after 插卡片",
                     scope = PACKAGE_INSTALLER,
                     feasibility = READY,
-                    verified = true
+                    verified = true,
+                    implemented = true
                 )
             )
         ),

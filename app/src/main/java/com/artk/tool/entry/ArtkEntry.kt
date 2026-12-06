@@ -10,7 +10,6 @@ import com.artk.tool.hook.android.ScrollToTopModeHook
 import com.artk.tool.hook.android.VolumeKeyFlashlightHook
 import com.artk.tool.hook.systemui.ChargingComponentHook
 import com.artk.tool.hook.systemui.DisableHighVolumeWarningHook
-import com.artk.tool.hook.systemui.FlashlightAutoScreenOffHook
 import com.artk.tool.hook.systemui.RemoveRotationButtonHook
 import com.artk.tool.hook.systemui.RemoveUsbConnectDialogHook
 import com.artk.tool.hook.systemui.StatusBarBluetoothIconHook
@@ -74,8 +73,6 @@ class ArtkEntry : XposedModule() {
                     ScrollToTopModeHook.apply(this, param.defaultClassLoader, prefs)
                 RemoveUsbConnectDialogHook.FEATURE_ID ->
                     RemoveUsbConnectDialogHook.apply(this, param.defaultClassLoader, prefs)
-                FlashlightAutoScreenOffHook.FEATURE_ID ->
-                    FlashlightAutoScreenOffHook.apply(this, param.defaultClassLoader, prefs)
                 RemoveRotationButtonHook.FEATURE_ID ->
                     RemoveRotationButtonHook.apply(this, param.defaultClassLoader, prefs)
                 VolumeKeyFlashlightHook.FEATURE_ID ->

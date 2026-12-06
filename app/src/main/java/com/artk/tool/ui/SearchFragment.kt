@@ -19,7 +19,7 @@ import com.google.android.material.snackbar.Snackbar
 import com.artk.tool.core.RunGate
 
 /**
- * 搜索页：按标题 / 说明 / 进程 / 状态过滤 21 项功能，结果按分类分组展示，可直接开关。
+ * 搜索页：按标题 / 说明 / 进程 / 状态过滤 20 项功能，结果按分类分组展示，可直接开关。
  */
 class SearchFragment : Fragment(R.layout.fragment_search) {
 

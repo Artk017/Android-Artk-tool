@@ -17,7 +17,8 @@ import com.artk.tool.core.ScopeProcess.SYSTEM_UI
 /**
  * 功能清单数据源。
  *
- * 来源：_ref/00-功能清单-总索引.md（21 项，核验机 OnePlus PJZ110 / Android 17 / OPlusOS V17.0.0）。
+ * 来源：_ref/00-功能清单-总索引.md（原 21 项，已移除「开关手电筒自动息屏」，当前 20 项；
+ * 核验机 OnePlus PJZ110 / Android 17 / OPlusOS V17.0.0）。
  * 本阶段只作为 UI 开关的渲染数据，不包含任何 Hook 逻辑。
  */
 object FeatureCatalog {
@@ -94,18 +95,8 @@ object FeatureCatalog {
             title = "手电筒 · 手势",
             iconRes = R.drawable.ic_cat_flashlight,
             colorRes = R.color.cat_flashlight,
-            subtitle = "SystemUI / system_server · 3 项",
+            subtitle = "SystemUI / system_server · 2 项",
             features = listOf(
-                Feature(
-                    id = "flashlight_auto_screen_off",
-                    title = "开关手电筒自动息屏",
-                    summary = "打开手电筒后自动熄屏，避免误触",
-                    hookPoint = "OplusFlashlightQuickAffordanceConfig.onTriggered(Expandable) after → PowerManager.goToSleep",
-                    scope = SYSTEM_UI,
-                    feasibility = READY,
-                    verified = true,
-                    implemented = true
-                ),
                 Feature(
                     id = "flashlight_volume_key",
                     title = "音量键控制手电筒",

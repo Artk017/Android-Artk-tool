@@ -12,8 +12,8 @@ android {
         applicationId = "com.artk.tool"
         minSdk = 29
         targetSdk = 37
-        versionCode = 12
-        versionName = "0.4.1"
+        versionCode = 13
+        versionName = "0.4.2"
     }
 
     buildFeatures {

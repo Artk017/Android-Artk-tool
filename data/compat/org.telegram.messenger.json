@@ -2,7 +2,7 @@
   "schema": 1,
   "package": "org.telegram.messenger",
   "description": "Artk Tool 单软件版本兼容数据",
-  "updatedAt": "2026-12-07T02:40:46+08:00",
+  "updatedAt": "2026-12-07T03:09:32+08:00",
   "versions": [
     {
       "_schema": 1,
@@ -46,13 +46,22 @@
         },
         "telegram_show_download_progress": {
           "status": "SUSPECT",
-          "hookPoint": "三条路径：ui6.didReceivedNotification(objArr[0]=文件名,[1]=已下载,[2]=总量, 事件mi7.W1) + dd.n(I) + k85.h(JJ) → 广播 → 通知栏+悬浮条",
+          "hookPoint": "ui6.didReceivedNotification：W1(142)=进度(objArr[0]文件名/[1]已下载/[2]总量)、X1/Y1(143/144)=完成→强制100%。按文件名分组速度(400ms采样真实字节差)。悬浮按钮+弹窗+通知栏。",
           "classes": [
             "dl3",
             "k85"
           ],
-          "evidence": "02:40 三条 Hook 均注册；ui6 路径拿到文件名+精确字节数；通知渠道换 v2 后 importance=3（DEFAULT）实测通",
-          "note": "dd.n/k85 是兜底（无文件名/估算速度）；主路径 ui6 信息完整。待用户真实下载验证通知栏可见性。"
+          "evidence": "02:46 Hook 注册成功；用户实测反馈驱动修复（17.5mb速度/缓存乱跳/99%卡住/通知不实时）",
+          "note": "⚠️ 关键：TG 下载完成是独立事件 X1/Y1，不是进度到100%——只 hook W1 会卡99%。dd.n/k85 已停用（无文件名，缓存下载污染）。待用户最终实测。"
+        },
+        "telegram_speed_boost": {
+          "status": "SUSPECT",
+          "hookPoint": "f64.r() (FileLoadOperation.updateParams) after → n(chunk)=1MB, o/p(maxRequests)=12, q(maxCdnParts)=2000",
+          "classes": [
+            "f64"
+          ],
+          "evidence": "03:09 Hook 注册成功；参考 Telegram Speed Hook / Re:Telegram SpeedBoostHook 同款实现",
+          "note": "只提高客户端并行度，服务端账号限速无法突破。待用户实测速度是否提升。"
         }
       }
     }

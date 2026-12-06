@@ -2,7 +2,7 @@
   "schema": 1,
   "package": "org.telegram.messenger",
   "description": "Artk Tool 单软件版本兼容数据",
-  "updatedAt": "2026-12-07T01:10:07+08:00",
+  "updatedAt": "2026-12-07T01:29:32+08:00",
   "versions": [
     {
       "_schema": 1,
@@ -21,6 +21,17 @@
             "org.telegram.tgnet.TLRPC$TL_messages_dialogsSlice"
           ],
           "evidence": "01:10 fast_dex 0.37s 确认 readParams(InputSerializedData, Z) 存在；协议类不混淆，13.4.2 实测可用"
+        },
+        "telegram_remove_forward_limit": {
+          "status": "OK",
+          "hookPoint": "TLRPC$TL_message.readParams after → 反射清 noforwards（字段在父类 TLRPC$Message）；频道级 TL_channelFull/TL_chatFull/TL_channel 同清",
+          "classes": [
+            "org.telegram.tgnet.TLRPC$TL_message",
+            "org.telegram.tgnet.TLRPC$Message",
+            "org.telegram.tgnet.TLRPC$TL_channelFull"
+          ],
+          "evidence": "01:28 实机日志: TL_message.readParams Hook 已注册 + 频道级 1 类；测试频道 Cos涩涩大杂烩 长按消息出现多选+转发按钮（受限时无此入口）",
+          "note": "noforwards 声明在父类 TLRPC$Message，必须沿继承链找字段（getDeclaredField 子类找不到）"
         }
       }
     }

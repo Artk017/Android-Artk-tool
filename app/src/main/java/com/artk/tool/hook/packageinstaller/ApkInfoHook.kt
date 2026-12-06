@@ -67,9 +67,21 @@ object ApkInfoHook {
             xp.log(Log.INFO, TAG, "installer_more_apk_info：SourceInfo 构造函数未命中（不影响 ApkInfo 卡片）")
         }
 
+        // V17 上 loadApkInfo 被混淆为 a(ApkInfo, SourceInfo, boolean, int)。
+        // 按「方法名 or 参数签名」双条件匹配，兼容新旧版本：
+        //  - 旧版：方法名 loadApkInfo；
+        //  - V17：void a(ApkInfo, SourceInfo, boolean, int)。
+        val apkInfoClass = runCatching { Class.forName(CLASS_APK_INFO, false, classLoader) }.getOrNull()
+        val sourceInfoClass = runCatching { Class.forName(CLASS_SOURCE_INFO, false, classLoader) }.getOrNull()
         val viewClass = runCatching { Class.forName(CLASS_APK_INFO_VIEW, false, classLoader) }.getOrNull()
         val loadApkInfo = viewClass?.declaredMethods
-            ?.firstOrNull { it.name == "loadApkInfo" }
+            ?.firstOrNull { m ->
+                if (m.name == "loadApkInfo") return@firstOrNull true
+                if (m.returnType != java.lang.Void.TYPE || m.parameterTypes.size != 4) return@firstOrNull false
+                val p = m.parameterTypes
+                p[0] == apkInfoClass && p[1] == sourceInfoClass &&
+                    p[2] == java.lang.Boolean.TYPE && p[3] == java.lang.Integer.TYPE
+            }
             ?.apply { isAccessible = true }
         if (loadApkInfo != null) {
             anyHooked = register(xp, prefs, loadApkInfo) { chain ->
@@ -79,11 +91,13 @@ object ApkInfoHook {
                 if (container != null) {
                     runCatching { InstallerApkInfoCard.attach(container, chain.args) }
                         .onFailure { xp.log(Log.WARN, TAG, "插入 APK 信息卡片失败: ${it.message}") }
+                } else {
+                    xp.log(Log.WARN, TAG, "插入 APK 信息卡片跳过：thisObject/args 中无 ViewGroup")
                 }
                 result
             } || anyHooked
         } else {
-            xp.log(Log.WARN, TAG, "installer_more_apk_info：未找到 ApkInfoView.loadApkInfo")
+            xp.log(Log.WARN, TAG, "installer_more_apk_info：未找到 ApkInfoView.loadApkInfo/a(ApkInfo,SourceInfo,boolean,int)")
         }
 
         return anyHooked

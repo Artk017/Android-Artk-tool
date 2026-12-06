@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "package": "com.heytap.market",
+  "description": "Artk Tool 单软件版本兼容数据",
+  "updatedAt": "2026-12-07T00:34:16+08:00",
+  "versions": [
+    {
+      "_schema": 1,
+      "package": "com.heytap.market",
+      "versionName": "26.8.60_CN",
+      "versionCode": 260860,
+      "verifiedAt": "2026-12-06T23:17:00+08:00",
+      "source": "静态 dex strings 分析（4 个版本批量锚点测试）",
+      "note": "系统预装基线版本。此前验证过的新版 26.11.3_CN 更新被真机 reboot 清掉。",
+      "staticAnchorTest": {
+        "method": "zipfile + ASCII strings，锚点全部命中即 OK",
+        "anchors": {
+          "market_remove_splash_ads": [
+            "SplashDtoV4",
+            "getSplashData"
+          ],
+          "market_remove_update_ads": [
+            "processData+mDataUtil",
+            "processData+no2"
+          ],
+          "market_remove_mine_ads": [
+            "MineFragment",
+            "MineActionBarView"
+          ],
+          "market_expand_update_list": [
+            "UpdateListAdapter",
+            "ExpUpdateListAdapter"
+          ],
+          "market_remove_search_ads": [
+            "SearchHomeCardAdapterPresenter"
+          ]
+        },
+        "result": "5/5 锚点命中（26.6.1/26.6.2/26.6.4/26.7.2 全部通过）",
+        "caveat": "⚠️ 静态锚点命中 ≠ Hook 生效！这正是当前静默检测的盲区。"
+      },
+      "features": {
+        "market_remove_update_ads": {
+          "status": "OK",
+          "hookPoint": "addDataAndNotifyChanged(List) after 过滤 code 40065/7002（26.8.60_CN 实测 code 分布确认）",
+          "candidates": [
+            "a.a.a.no2",
+            "a.a.a.xp2",
+            "a.a.a.ky7"
+          ],
+          "evidence": "00:17 实机: code分布[40065,7002×7]，过滤后更新页无广告横幅/推荐卡 ✅"
+        },
+        "market_expand_update_list": {
+          "status": "OK_FEATURE_BASED",
+          "hookPoint": "特征定位：Adapter 唯一 boolean 字段 + 父类 abstract void(List) 方法，before 置 true",
+          "classes": [
+            "com.heytap.market.appmanage.core.upgrade.upgrademgr.recyclerview.UpdateListAdapter",
+            "com.heytap.market.appmanage.core.upgrade.upgrademgr.recyclerview.ExpUpdateListAdapter"
+          ],
+          "evidence": "00:19 实机: 特征定位到 UpdateListAdapter.ࢺ+[ޅ,ގ]，5个应用全部展开无折叠按钮 ✅"
+        }
+      }
+    }
+  ]
+}

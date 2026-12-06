@@ -2,8 +2,53 @@
   "schema": 1,
   "package": "com.heytap.market",
   "description": "Artk Tool 单软件版本兼容数据",
-  "updatedAt": "2026-12-07T00:34:16+08:00",
+  "updatedAt": "2026-12-07T00:56:08+08:00",
   "versions": [
+    {
+      "_schema": 1,
+      "package": "com.heytap.market",
+      "versionName": "26.11.3_CN",
+      "versionCode": null,
+      "verifiedAt": "2026-12-06T22:00:00+08:00",
+      "source": "实机 LSPosed 日志 + jadx 反编译确认（原默认适配版本）",
+      "note": "用户所说的默认适配版本。此前真机 reboot 导致更新被清，当前设备回退到 26.8.60_CN。Hook 点实现仍以此版本为主路径。",
+      "features": {
+        "market_remove_update_ads": {
+          "status": "OK",
+          "hookPoint": "a.a.a.no2.processData after 剔除 40065/40071/100019/7002；addDataAndNotifyChanged 兜底",
+          "classes": [
+            "a.a.a.no2",
+            "UpdateListAdapter",
+            "ExpUpdateListAdapter"
+          ],
+          "evidence": "26.11.3_CN 日志已确认命中并拿到 code 分布"
+        },
+        "market_expand_update_list": {
+          "status": "OK",
+          "hookPoint": "UpdateListAdapter/ExpUpdateListAdapter 装配 List 前把展开标记置 true",
+          "classes": [
+            "UpdateListAdapter",
+            "ExpUpdateListAdapter"
+          ],
+          "evidence": "26.11.3_CN 实机验证默认展开"
+        },
+        "market_remove_splash_ads": {
+          "status": "OK",
+          "hookPoint": "SplashDtoV4 数据校验返回 false 走无闪屏分支",
+          "evidence": "26.11.3_CN 实测"
+        },
+        "market_remove_mine_ads": {
+          "status": "OK",
+          "hookPoint": "MineFragment 数据过滤剔除 100011/155",
+          "evidence": "26.11.3_CN 实测"
+        },
+        "market_remove_search_ads": {
+          "status": "OK",
+          "hookPoint": "SearchHomeCardAdapterPresenter 剔除四个推荐模块",
+          "evidence": "26.11.3_CN 实测"
+        }
+      }
+    },
     {
       "_schema": 1,
       "package": "com.heytap.market",

@@ -15,7 +15,7 @@ import java.lang.reflect.Modifier
  * ### 允许降级安装（installer_allow_downgrade）
  * 安装器在解析 APK 后比较版本：apkVersion < currentVersion 时调用 `v3(8)`
  * 弹出「已安装高版本…卸载后才能继续安装」对话框，其确认按钮只会 `finish()`，
- * 无法继续安装。LuckyTool 的做法是 Hook 版本弹窗方法（DexKit 按 `showDialogInner`
+ * 无法继续安装。处理方式是 Hook 版本弹窗方法（DexKit 按 `showDialogInner`
  * 字符串定位），参数 7/8 时不弹窗、直接调用安装流程方法 `g3()`（含
  * `startAppdetail…reason` 日志）。
  *
@@ -46,13 +46,13 @@ object OplusInstallerHook {
 
     /**
      * 扫描判定入口候选名。V17 混淆为 t2（内部决定走 B3 扫描还是 P2 继续安装），
-     * 对应 LuckyTool 的 checkToScanRisk。无参 void 实例方法。
+     * 内部对应 checkToScanRisk。无参 void 实例方法。
      */
     private val SCAN_METHODS = arrayOf("t2", "checkToScanRisk")
 
     /**
      * 扫描后继续安装流程的方法。V17 为 P2（解析包信息、进入安装确认页），
-     * 对应 LuckyTool 的 initiateInstall。无参 void 实例方法。
+     * 内部对应 initiateInstall。无参 void 实例方法。
      */
     private val CONTINUE_AFTER_SCAN_METHODS = arrayOf("P2", "initiateInstall")
 
@@ -120,7 +120,7 @@ object OplusInstallerHook {
         }
 
         // 2) 跳过 APK 扫描
-        // LuckyTool 做法：before checkToScanRisk → 先调 initiateInstall() → 短路原方法。
+        // 处理方式：before checkToScanRisk → 先调 initiateInstall() → 短路原方法。
         // V17 上 checkToScanRisk 混淆为 t2()（决定走 B3 病毒扫描还是 P2 继续安装），
         // initiateInstall 对应 P2()（解析包信息、进入安装确认页）。
         // 开关开时：t2() 被短路，直接调 P2() 进入安装确认，跳过整个扫描阶段。

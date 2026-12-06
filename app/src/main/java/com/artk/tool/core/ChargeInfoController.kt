@@ -16,7 +16,7 @@ import java.io.StringReader
 import java.util.Properties
 
 /**
- * 充电信息通知（照抄 LuckyTool `StatusBarBatteryInfoNotify` 的显示逻辑）：
+ * 充电信息通知：
  *  BATTERY_CHANGED 广播 → 读充电数据 → 充电中发 ongoing + 锁屏可见通知，拔电取消。
  *
  *  跑在 app 进程（无需 SystemUI hook / root / reboot），数据源为 dumpsys battery

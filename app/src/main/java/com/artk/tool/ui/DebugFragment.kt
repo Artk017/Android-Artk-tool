@@ -215,13 +215,7 @@ class DebugFragment : Fragment(R.layout.fragment_debug) {
     }
 
     /**
-     * 系统进程管理：照 LuckyTool「系统快捷入口」的进程管理实现——
-     * 扫描 com.android.settings 里名字含 RunningApplicationActivity 的 Activity 并直接跳转。
-     * 这样拿到的是系统原生的进程管理页（能结束任意进程），比 ActivityManager 自绘列表可靠。
-     */
-    /**
-     * 系统进程管理：照 LuckyTool「系统快捷入口」的进程管理实现——
-     * 扫描 com.android.settings 里名字含 RunningApplicationActivity 的 Activity，
+     * 系统进程管理：扫描 com.android.settings 里名字含 RunningApplicationActivity 的 Activity，
      * 用 root shell `am start -n` 启动（该 Activity 未导出，普通 Intent 会被拒绝）。
      * 没有 root 时退回普通 Intent 并给出提示。
      */

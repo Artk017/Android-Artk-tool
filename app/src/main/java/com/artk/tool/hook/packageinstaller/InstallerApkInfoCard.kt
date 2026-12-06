@@ -26,8 +26,7 @@ import java.util.WeakHashMap
 /**
  * 安装页「更多安装包信息」卡片。
  *
- * Kotlin 移植自 `_ref/LuckyTool-功能分析合集-20261205/apk-info-card/`，
- * 保留主题取色、版本对比、安装包信息、签名摘要与限高滚动逻辑。
+ * 包含主题取色、版本对比、安装包信息、签名摘要与限高滚动逻辑。
  * 所有文案直接硬编码，避免依赖宿主混淆资源或模块资源注入。
  */
 object InstallerApkInfoCard {

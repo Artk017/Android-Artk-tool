@@ -14,7 +14,7 @@ import java.lang.reflect.Modifier
  *
  * OPlus 安装器在解析 APK 后会调用一个内部判定方法，决定「是否跳到 com.oplus.appdetail
  * 做风险扫描结果 / 应用详情展示」。该方法返回 int 状态码，9 表示「跳过验证、不跳转」。
- * LuckyTool 的做法就是 Hook 这个判定并恒返回 9。
+ * 这里直接 Hook 这个判定并恒返回 9。
  *
  * 关键教训（0.4.3 修复）：早期实现按包名拦截 Activity.startActivity 指向
  * com.oplus.appdetail 的跳转，但 OPlus 的**安装确认页 InstallGuideActivity 也在该包内**，
@@ -30,7 +30,7 @@ object DisableAppDetailHook {
 
     private const val TAG = "ArtkTool"
 
-    /** 跳过 appdetail 校验 / 不跳转的状态码，取自 LuckyTool 1.3.5。 */
+    /** 跳过 appdetail 校验 / 不跳转的状态码。 */
     private const val SKIP_APPDETAIL_CODE = 9
 
     /**

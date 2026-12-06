@@ -20,7 +20,7 @@ import com.artk.tool.core.Section
 
 /**
  * 分类详情页：一个分类下的全部功能开关。
- * 顶栏结构对齐 LuckyTool：圆形返回、大标题、圆形电源按钮（用于重启宿主进程）。
+ * 顶栏结构：圆形返回、大标题、圆形电源按钮（用于重启宿主进程）。
  */
 class CategoryActivity : ThemeActivity() {
 

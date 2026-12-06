@@ -5,8 +5,7 @@ import com.artk.tool.core.Feature
 import com.artk.tool.core.ModulePrefs
 
 /**
- * 多选模式功能（feature.isModeFeature）的单选对话框，交互照 LuckyTool 的
- * PrefPageBuilder.list / ChoiceDialogFrame：
+ * 多选模式功能（feature.isModeFeature）的单选对话框：
  *  - 标题即功能名；
  *  - 单选列表逐项展示 [Feature.modeOptions]；
  *  - 点选任意项立即写入并关闭对话框（无二次确认、无「确定」按钮）；

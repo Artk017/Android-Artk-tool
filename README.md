@@ -3,8 +3,9 @@
 面向 **ColorOS / OPlus（OPPO / OnePlus / Realme）** 的 LSPosed 模块。
 核验环境：OnePlus PJZ110（一加 13）/ Android 17 (SDK 37) / OPlusOS V17.0.0。
 
-> 当前版本 **0.4.2**（`versionCode 13`）：移除「开关手电筒自动息屏」，
-> 并落地安装器分类的五项功能：跳过安装允许、禁用启动 AppDetail、跳过 APK 扫描、
+> 当前版本 **0.4.3**（`versionCode 14`）：修复安装器分类在 ColorOS V17 上的多项失效问题，
+> 并新增「跳过安装允许」：点击 APK 后不再显示未知来源确认弹窗。
+> 安装器现共五项功能：跳过安装允许、禁用启动 AppDetail、跳过 APK 扫描、
 > 允许降级安装、显示更多安装包信息。
 > 已接入 13 项功能的 Hook（蓝牙图标 / 高音量警告 / 回顶三档 / USB 对话框 / 充电瓦数 /
 > 充电通知 / 音量键手电筒 / 移除旋转按钮 / 跳过安装允许 / 禁用 AppDetail / 跳过 APK 扫描 /
@@ -199,7 +200,7 @@ LSPosed 管理器 → 启用模块 → 勾选作用域（`system`、`com.android
 - 键名：`master_enabled`、`feature_<功能 id>`；多选模式功能存字符串下标（0=默认/1=禁用/2=移除白名单限制）
 - 迁移原因：legacy `XSharedPreferences` 在本机（Android 17 / ColorOS / KernelSU）宿主里 `canRead=false`；
   而 nsp（`xposedsharedprefs=true`）会触发 LSPosed 2.2+ 的「使用了已废弃且即将移除的功能」警告。
-  libxposed API 102 与 LuckyTool 同款，两个问题一起解决：模块列表显示 **API 102**，无废弃警告。
+  libxposed API 102 可同时解决这两个问题：模块列表显示 **API 102**，无废弃警告。
 - 入口声明：`META-INF/xposed/{java_init.list,module.prop,scope.list}`，不再使用 `assets/xposed_init`
   和 manifest 的 `xposedmodule/xposedminversion/xposedsharedprefs` 元数据。
 - 服务 Provider：manifest 声明 `io.github.libxposed.service.XposedProvider`（authority `com.artk.tool.XposedService`）。
@@ -214,20 +215,20 @@ LSPosed 管理器 → 启用模块 → 勾选作用域（`system`、`com.android
 | 点击状态栏返回顶部模式 | system_server | `OplusScrollToTopRusHelper.isInWhiteList()` before 改返回值 | 需重启系统 |
 | 移除 USB 连接对话框 | SystemUI | `UsbService.showUsbDialog(boolean)` before → 强制 `onUsbSelect(1)`+`changeUsbConfig(1,ctx)` 并短路 | 需重启 SystemUI |
 
-移除 USB 连接对话框移植自 LuckyTool v1.3.5（设置键 `remove_usb_connect_dialog`）：
+移除 USB 连接对话框（设置键 `remove_usb_connect_dialog`）：
 插入 USB 后不再弹模式选择框，静默切到文件传输（MTP）；3 秒内重复触发做节流。
 本机 V17 实测类名为 `com.oplus.systemui.usb.UsbService`，`showUsbDialog(boolean)`、
 `mNeedShowUsbDialog`、`onUsbSelect(int)`、`changeUsbConfig(int, Context)` 均存在；
 另有 `onUsbConnected` / `updateUsbNotification` 兜底路径应对版本差异。
 
-模式选择对话框照 LuckyTool：单选列表、点选即生效并关闭，选项为「默认 / 禁用 / 移除白名单限制」，
+模式选择对话框采用单选列表：点选即生效并关闭，选项为「默认 / 禁用 / 移除白名单限制」，
 摘要按 `当前模式: X / 需要重启系统` 显示。
 
 ## 路线图
 
 - [x] 21 项功能开关 UI + 持久化
 - [x] 双源更新检查
-- [x] 界面视觉重做（对齐 LuckyTool）
+- [x] 界面视觉重做
 - [x] SystemUI / system_server 组（1/2/3/7/8）Hook 实现
 - [x] 安装器组（9–13）Hook 实现
 - [ ] 商店组（15–18）实现

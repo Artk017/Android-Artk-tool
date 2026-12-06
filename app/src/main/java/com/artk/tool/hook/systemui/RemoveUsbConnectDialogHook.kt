@@ -13,12 +13,12 @@ import java.lang.reflect.Modifier
 /**
  * 功能：移除 USB 连接对话框（system_remove_usb_dialog）。
  *
- * 移植自 LuckyTool v1.3.5 `com.luckyzyx.luckytool.hook.scopes.systemui.RemoveUSBConnectDialog`。
+ * 基于本机 SystemUI 实测类与方法实现。
  * 本机（PJZ110 / OS V17.0.0）SystemUI 实测类名 `com.oplus.systemui.usb.UsbService`，
  * 目标方法/字段均存在：showUsbDialog(boolean) / onUsbSelect(int) /
  * changeUsbConfig(int, Context) / mNeedShowUsbDialog / mContext。
  *
- * 核心逻辑（与 LuckyTool 一致）：
+ * 核心逻辑：
  *  1. before `showUsbDialog(boolean)`：把 mNeedShowUsbDialog 置 false；
  *  2. 3 秒节流后强制 `onUsbSelect(1)`（文件传输/MTP）+ `changeUsbConfig(1, context)`；
  *  3. 直接短路原方法（return null），对话框不再弹出；

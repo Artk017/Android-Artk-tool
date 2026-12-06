@@ -31,7 +31,7 @@
 
         <!-- libxposed service：app 侧经此 Binder 读写 RemotePreferences，
              宿主侧由 XposedInterface.getRemotePreferences 读取，无需 world-readable 文件。
-             与 LuckyTool 的 io.github.libxposed.service.XposedProvider 一致。 -->
+             使用 io.github.libxposed.service.XposedProvider 作为服务入口。 -->
         <!-- 免 root 文件夹跳转：把目录 URI 临时授权给文件管理器 -->
         <provider
             android:name="androidx.core.content.FileProvider"

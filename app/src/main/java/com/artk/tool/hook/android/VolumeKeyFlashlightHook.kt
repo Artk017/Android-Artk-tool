@@ -15,8 +15,6 @@ import io.github.libxposed.api.XposedInterface.ExceptionMode
  * OPlus 的 `OplusScreenOffTorchHelper` 已实现完整的息屏音量键状态机，但
  * `getInstance(Context)` 会因为机型 / 地区 / 系统开关返回 null，直接掐断整条链路。
  * 这里在 after 阶段补一个实例，等价于「放行系统自己的实现」，不接管按键事件。
- *
- * 参考：_ref/LuckyTool-功能分析合集-20261205/手势体感两个功能-实现分析.md
  */
 object VolumeKeyFlashlightHook {
 

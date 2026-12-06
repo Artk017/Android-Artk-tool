@@ -80,7 +80,7 @@ object ChargingComponentHook {
                     "已 hook $className.updateChargeAnim(${target.parameterTypes.first().simpleName})"
                 )
                 // updateAllIconAndBg 会在 updateChargeAnim 之后重设样式，必须再 hook 一次，
-                // 在系统改完后重新套上我们的液态玻璃样式（LuckyTool 同理）。
+                // 在系统改完后重新套上我们的液态玻璃样式。
                 val allIcon = clazz.declaredMethods.firstOrNull {
                     it.name == "updateAllIconAndBg" && it.parameterTypes.isEmpty()
                 }
@@ -108,7 +108,7 @@ object ChargingComponentHook {
     private fun applyCharging(owner: Any, chargeInfo: Any, showWattage: Boolean) {
         if (!showWattage) return
 
-        // 1) 把 textLogo 的 "Normal"/"VOOC" 等技术名替换成 "%"，对齐 LuckyTool 观感
+        // 1) 把 textLogo 的 "Normal"/"VOOC" 等技术名替换成 "%"，统一显示为百分号
         findField(owner.javaClass, "textLogo", "TextView")?.let { field ->
             (field.get(owner) as? TextView)?.let { logo ->
                 if (logo.text?.toString()?.isNotBlank() == true) {
@@ -133,7 +133,7 @@ object ChargingComponentHook {
             else -> null
         }
         // 3) 关键：ChargeLevelAndLogoView 有 isShowWattage 开关，系统据此决定是否显示瓦数。
-        //    必须强制置 true，否则下一帧又把布局隐藏（LuckyTool 老版本同款做法）。
+        //    必须强制置 true，否则下一帧又把布局隐藏。
         runCatching {
             val f = findField(owner.javaClass, "isShowWattage", null)
             f?.isAccessible = true

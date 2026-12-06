@@ -16,8 +16,6 @@ import java.lang.reflect.Executable
  * 主路径 hook `updateDimensionResources()` after：系统每次旋转 / 尺寸变化重算后，
  * 立刻把 `mKeyButtonView` 设为 GONE；兜底路径 hook 构造函数 after，防止首次创建时漏网。
  * 两者都是同一句 `setVisibility(View.GONE)`，容器仍在但退化成 0×0，视觉上完全消失。
- *
- * 参考：_ref/LuckyTool-功能分析合集-20261205/手势体感两个功能-实现分析.md
  */
 object RemoveRotationButtonHook {
 

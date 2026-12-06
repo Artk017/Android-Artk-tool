@@ -12,8 +12,8 @@ android {
         applicationId = "com.artk.tool"
         minSdk = 29
         targetSdk = 37
-        versionCode = 13
-        versionName = "0.4.2"
+        versionCode = 14
+        versionName = "0.4.3"
     }
 
     buildFeatures {
@@ -52,7 +52,7 @@ android {
 
 dependencies {
     // libxposed API 102：现代 Xposed API，编译期使用，不打包进 APK。
-    // 与 LuckyTool 一致，可避开 LSPosed 2.2+ 对 legacy nsp 的废弃警告。
+    // 使用现代 API 可避开 LSPosed 2.2+ 对 legacy nsp 的废弃警告。
     compileOnly("io.github.libxposed:api:102.0.0")
     // service 打进 APK：app 侧通过 XposedServiceHelper 拿到 Binder，
     // 用 RemotePreferences 读写开关（无需 world-readable 偏好文件）。

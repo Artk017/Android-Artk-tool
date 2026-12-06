@@ -12,7 +12,7 @@ import java.lang.reflect.Method
 /**
  * 功能：显示更多安装包信息（installer_more_apk_info）。
  *
- * 三个 hook 点（V17 已核验，参考 LuckyTool 1.3.5）：
+ * 三个 hook 点（V17 已核验）：
  *  - `ApkInfo.<init>(int,String,String,String,int,String,long)` after：缓存待装 APK 元数据；
  *  - `SourceInfo.<init>(String,String,boolean,int)` after：缓存安装来源；
  *  - `ApkInfoView.loadApkInfo(...)` after：从参数里找缓存对象，往容器插自绘信息卡片。

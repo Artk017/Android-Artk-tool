@@ -95,7 +95,7 @@
     <string name="restart_failed">重启命令执行失败，请确认 root 已授权</string>
     <string name="action_close">关闭</string>
 
-    <!-- 多选模式功能的摘要口径，对齐 LuckyTool -->
+    <!-- 多选模式功能的摘要口径 -->
     <string name="mode_current">当前模式</string>
     <string name="mode_needs_reboot">需要重启系统</string>
 

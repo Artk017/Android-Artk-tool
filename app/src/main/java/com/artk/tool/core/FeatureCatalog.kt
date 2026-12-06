@@ -129,10 +129,10 @@ object FeatureCatalog {
                     id = "installer_disable_app_detail",
                     title = "禁用启动 AppDetail",
                     summary = "安装完成后不跳转应用详情页",
-                    hookPoint = "Activity.startActivity* after → 拦截 com.oplus.appdetail 跳转",
+                    hookPoint = "AppDetail 跳转判定方法 → 恒返回 9（跳过，不影响安装页）",
                     scope = PACKAGE_INSTALLER,
                     feasibility = READY,
-                    verified = false,
+                    verified = true,
                     implemented = true
                 ),
                 Feature(

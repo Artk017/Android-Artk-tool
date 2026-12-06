@@ -2,7 +2,7 @@
   "schema": 1,
   "package": "org.telegram.messenger",
   "description": "Artk Tool 单软件版本兼容数据",
-  "updatedAt": "2026-12-07T01:29:32+08:00",
+  "updatedAt": "2026-12-07T01:54:19+08:00",
   "versions": [
     {
       "_schema": 1,
@@ -32,6 +32,17 @@
           ],
           "evidence": "01:28 实机日志: TL_message.readParams Hook 已注册 + 频道级 1 类；测试频道 Cos涩涩大杂烩 长按消息出现多选+转发按钮（受限时无此入口）",
           "note": "noforwards 声明在父类 TLRPC$Message，必须沿继承链找字段（getDeclaredField 子类找不到）"
+        },
+        "telegram_remove_ads": {
+          "status": "OK",
+          "hookPoint": "TL_messages_getSponsoredMessages.deserializeResponse → TL_messages_sponsoredMessagesEmpty 空响应；TL_messages_sponsoredMessages.readParams after → 清空 messages（字段在基类）",
+          "classes": [
+            "org.telegram.tgnet.TLRPC$TL_messages_getSponsoredMessages",
+            "org.telegram.tgnet.TLRPC$TL_messages_sponsoredMessagesEmpty",
+            "org.telegram.tgnet.TLRPC$TL_messages_sponsoredMessages"
+          ],
+          "evidence": "01:50 实机日志: 两层 Hook 均注册；用户确认测试频道广告文字已被拦截消失",
+          "note": "仅拦截 Telegram 官方赞助消息（Premium 才能关的那种）。频道主自己发的推广文字属普通消息，不处理。"
         }
       }
     }

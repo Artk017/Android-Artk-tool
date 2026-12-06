@@ -1,7 +1,6 @@
 package com.artk.tool.hook.packageinstaller
 
 import android.content.Context
-import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.graphics.Rect
@@ -16,7 +15,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -88,7 +86,6 @@ object InstallerApkInfoCard {
         val pm = ctx.packageManager
         val incoming = archiveInfo(ctx, meta.apkPath)
         val installed = installedInfo(pm, meta.packageName)
-        val icon = loadIcon(pm, incoming, meta)
 
         val scroller = container.findViewWithTag<View>(TAG) as? MaxHeightScrollView
             ?: MaxHeightScrollView(ctx).also {
@@ -114,7 +111,6 @@ object InstallerApkInfoCard {
         }
         details.removeAllViews()
 
-        addHeader(details, meta, icon)
         details.addView(compareCard(details, installed, incoming, meta))
         details.addView(infoCard(details, ctx, incoming, meta).apply {
             layoutParams = LinearLayout.LayoutParams(
@@ -123,45 +119,6 @@ object InstallerApkInfoCard {
             ).apply { topMargin = details.dp(12) }
         })
         scroller.limitTo(container)
-    }
-
-    private fun addHeader(v: DetailsView, meta: ApkMeta, icon: android.graphics.drawable.Drawable?) {
-        val row = LinearLayout(v.context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        row.addView(ImageView(v.context).apply { icon?.let(::setImageDrawable) },
-            LinearLayout.LayoutParams(v.dp(56), v.dp(56)))
-
-        val col = LinearLayout(v.context).apply { orientation = LinearLayout.VERTICAL }
-        val label = meta.label.takeUnless { it.isNullOrBlank() } ?: meta.packageName.orEmpty()
-        col.addView(v.text(label, 20f, v.primary, medium = true, ellipsize = TextUtils.TruncateAt.END))
-
-        val version = buildString {
-            meta.versionName?.let(::append)
-            if (meta.versionCode > 0) append("(${meta.versionCode})")
-        }
-        if (version.isNotBlank()) {
-            col.addView(v.text(version, 13f, v.secondary, ellipsize = TextUtils.TruncateAt.MIDDLE),
-                LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = v.dp(4) })
-        }
-        if (!meta.packageName.isNullOrBlank()) {
-            col.addView(v.text(meta.packageName, 13f, v.secondary, ellipsize = TextUtils.TruncateAt.MIDDLE),
-                LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = v.dp(2) })
-        }
-        row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-            marginStart = v.dp(14)
-        })
-        v.addView(row, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { bottomMargin = v.dp(20) })
     }
 
     private fun compareCard(
@@ -266,24 +223,6 @@ object InstallerApkInfoCard {
 
     private fun safeLongVersionCode(info: PackageInfo): Long =
         runCatching { info.longVersionCode }.getOrDefault(0L)
-
-    private fun loadIcon(
-        pm: PackageManager,
-        incoming: PackageInfo?,
-        meta: ApkMeta
-    ): android.graphics.drawable.Drawable? {
-        runCatching {
-            incoming?.applicationInfo?.let { ai: ApplicationInfo ->
-                ai.sourceDir = meta.apkPath
-                ai.publicSourceDir = meta.apkPath
-                return ai.loadIcon(pm)
-            }
-            if (meta.icon != 0 && !meta.packageName.isNullOrBlank()) {
-                return pm.getDrawable(meta.packageName, meta.icon, null)
-            }
-        }
-        return null
-    }
 
     private class DetailsView(context: Context) : LinearLayout(context) {
 

@@ -17,7 +17,8 @@ import com.artk.tool.core.ScopeProcess.SYSTEM_UI
 /**
  * 功能清单数据源。
  *
- * 来源：_ref/00-功能清单-总索引.md（原 21 项，已移除「开关手电筒自动息屏」，当前 20 项；
+ * 来源：_ref/00-功能清单-总索引.md（原 21 项，已移除「开关手电筒自动息屏」、
+ * 新增「跳过安装允许」，当前 21 项；
  * 核验机 OnePlus PJZ110 / Android 17 / OPlusOS V17.0.0）。
  * 本阶段只作为 UI 开关的渲染数据，不包含任何 Hook 逻辑。
  */
@@ -123,8 +124,18 @@ object FeatureCatalog {
             title = "安装器",
             iconRes = R.drawable.ic_cat_installer,
             colorRes = R.color.cat_installer,
-            subtitle = "packageinstaller · 4 项",
+            subtitle = "packageinstaller · 5 项",
             features = listOf(
+                Feature(
+                    id = "installer_skip_install_permission",
+                    title = "跳过安装允许",
+                    summary = "不显示「允许安装应用吗？」弹窗，直接安装",
+                    hookPoint = "AppOpsManager.noteOpNoThrow → REQUEST_INSTALL_PACKAGES 恒返回 MODE_ALLOWED",
+                    scope = PACKAGE_INSTALLER,
+                    feasibility = READY,
+                    verified = true,
+                    implemented = true
+                ),
                 Feature(
                     id = "installer_disable_app_detail",
                     title = "禁用启动 AppDetail",

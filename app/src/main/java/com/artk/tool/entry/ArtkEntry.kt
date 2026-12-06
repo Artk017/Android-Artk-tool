@@ -11,6 +11,7 @@ import com.artk.tool.hook.android.VolumeKeyFlashlightHook
 import com.artk.tool.hook.packageinstaller.ApkInfoHook
 import com.artk.tool.hook.packageinstaller.DisableAppDetailHook
 import com.artk.tool.hook.packageinstaller.OplusInstallerHook
+import com.artk.tool.hook.packageinstaller.SkipInstallPermissionHook
 import com.artk.tool.hook.systemui.ChargingComponentHook
 import com.artk.tool.hook.systemui.DisableHighVolumeWarningHook
 import com.artk.tool.hook.systemui.RemoveRotationButtonHook
@@ -86,6 +87,8 @@ class ArtkEntry : XposedModule() {
                     OplusInstallerHook.apply(this, param.defaultClassLoader, prefs)
                 ApkInfoHook.FEATURE_ID ->
                     ApkInfoHook.apply(this, param.defaultClassLoader, prefs)
+                SkipInstallPermissionHook.FEATURE_ID ->
+                    SkipInstallPermissionHook.apply(this, param.defaultClassLoader, prefs)
                 ChargingComponentHook.FEATURE_WATTAGE ->
                     if (!chargingHookApplied) {
                         chargingHookApplied = true

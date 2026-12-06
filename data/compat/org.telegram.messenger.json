@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "package": "org.telegram.messenger",
+  "description": "Artk Tool 单软件版本兼容数据",
+  "updatedAt": "2026-12-07T01:10:07+08:00",
+  "versions": [
+    {
+      "_schema": 1,
+      "package": "org.telegram.messenger",
+      "versionName": "13.4.2",
+      "versionCode": null,
+      "verifiedAt": "2026-12-07T01:10:00+08:00",
+      "source": "fast_dex 秒级验证 + 代码定位（TLRPC 协议类特征）",
+      "note": "工具型入口（非 Hook 开关）。定位用 TLRPC 协议类（org.telegram.tgnet.TLRPC$TL_messages_dialogs.readParams），Telegram 的 R8 混淆不碰协议类，因此跨版本极稳。读 cache4.db 需 su -M（isolated mount namespace）。",
+      "features": {
+        "telegram_read_chat_list": {
+          "status": "OK_FEATURE_BASED",
+          "hookPoint": "TLRPC$TL_messages_dialogs / TL_messages_dialogsSlice.readParams(InputSerializedData, boolean) hookAfter → 反射读 dialogs/chats/users",
+          "classes": [
+            "org.telegram.tgnet.TLRPC$TL_messages_dialogs",
+            "org.telegram.tgnet.TLRPC$TL_messages_dialogsSlice"
+          ],
+          "evidence": "01:10 fast_dex 0.37s 确认 readParams(InputSerializedData, Z) 存在；协议类不混淆，13.4.2 实测可用"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "package": "com.coloros.weather2",
+  "description": "Artk Tool 单软件版本兼容数据",
+  "updatedAt": "2026-12-07T01:10:07+08:00",
+  "versions": [
+    {
+      "_schema": 1,
+      "package": "com.coloros.weather2",
+      "versionName": "17.13.4",
+      "versionCode": 17013004,
+      "verifiedAt": "2026-12-07T01:09:35+08:00",
+      "source": "实机 LSPosed 日志 + fast_dex 秒级验证（PJZ110 / ColorOS V17）",
+      "note": "ColorOS 系统应用。Hook 用混淆类名，版本升级后需用 fast_dex 重新确认类名/方法名。",
+      "features": {
+        "weather_remove_ad": {
+          "status": "OK",
+          "hookPoint": "OperationsCardAdManager.getOperationsCardAd() 返回空列表 + BannerController.setBannerData(List,int,boolean,boolean) 剔除 adUid != null 的 BannerItem + OPPOFeedAdItemCreator.create() 返回 null",
+          "classes": [
+            "com.oplus.weather.ad.OperationsCardAdManager",
+            "com.oplus.weather.indexoperations.BannerController",
+            "com.oplus.weather.main.view.itemview.OPPOFeedAdItemCreator"
+          ],
+          "evidence": "01:09 实机日志: 天气移除广告 Hook 已注册 (轮播=true, 信息流=true)；fast_dex 0.87s 确认三个类及方法均存在"
+        }
+      }
+    }
+  ]
+}

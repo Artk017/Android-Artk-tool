@@ -17,6 +17,18 @@
       ],
       "evidence": "fast_dex 1.55s 确认三个类方法签名 + decompile_one 反编译方法体确认调用链。2026-12-13 真机验证：开关打开 + ksud soft-reboot 后，桌面状态栏时间「14:09」、NFC/5G信号/WiFi/电池图标全部变绿；截图像素采样时间文字主色 (103,173,91)=#67AD5B（目标 0xFF4CAF50 经深色背景混合结果），铁证生效。充电闪电图标为独立 drawable 不受 tint 分发，保持白色属正常。",
       "action": "已验证绿色生效；后续可扩展自定义颜色选取（modeOptions/pref 读色）"
+    },
+    "statusbar_clock_red_one": {
+      "status": "OK_FEATURE_BASED",
+      "hookPoint": "OplusClockExImpl.setTextWithRedOneStyle(TextView,CharSequence,Z)Z → 开关开时短路系统逻辑（不 proceed，避免其 post 普通文本覆盖），自己用 ForegroundColorSpan 把时间字符串前 2 位（小时）里的 '1' 染红并 setText，返回 true；颜色反射 com.android.systemui.R$color.red_clock_hour_color，失败回退 #FFE53935",
+      "classes": [
+        "com.oplus.systemui.common.clock.OplusClockExImpl",
+        "com.android.systemui.common.clock.OplusClockEx",
+        "com.android.systemui.statusbar.policy.Clock",
+        "com.android.systemui.statusbar.policy.RedOneStyleObserver"
+      ],
+      "evidence": "fast_dex 确认 OplusClockExImpl.setTextWithRedOneStyle(TextView,CharSequence,boolean):boolean + Clock.updateClock() 调用它。decompile_one 反编译方法体：系统原生逻辑受 RedOneStyleObserver.isRedOneStyle + mIsDateTimePanel 控制，开启时把 charSequence 前 2 位里的 '1' 用 R.color.red_clock_hour_color 染红（for i in 0..1），分钟不变——正是需求。关闭时 textView.post(setText 普通文本) 覆盖并返回 false。故 hook 时短路系统逻辑自己上色最稳。2026-12-13 反编译确认，待装机真机验证。",
+      "action": "待装机 soft-reboot 后确认小时位 1 变红、其他不变；与整条染绿开关可共存（Span 优先级高于 setTextColor）"
     }
   }
 }

@@ -19,16 +19,18 @@
       "action": "已验证绿色生效；后续可扩展自定义颜色选取（modeOptions/pref 读色）"
     },
     "statusbar_clock_red_one": {
-      "status": "OK_FEATURE_BASED",
-      "hookPoint": "OplusClockExImpl.setTextWithRedOneStyle(TextView,CharSequence,Z)Z → 开关开时短路系统逻辑（不 proceed，避免其 post 普通文本覆盖），自己用 ForegroundColorSpan 把时间字符串前 2 位（小时）里的 '1' 染红并 setText，返回 true；颜色反射 com.android.systemui.R$color.red_clock_hour_color，失败回退 #FFE53935",
+      "status": "OK",
+      "hookPoint": "hook TextView.setText(CharSequence,BufferType)：当 owner 是时钟控件（StatClock/OplusKeyguardStatusBarClock/SimpleQsClock/Clock）且开关开时，用 chain.proceed([带 ForegroundColorSpan 的文本, SPANNABLE]) 从源头把小时位前 2 位里的 '1' 染红；颜色反射 com.android.systemui.R$color.red_clock_hour_color，失败回退 #FFE53935",
       "classes": [
-        "com.oplus.systemui.common.clock.OplusClockExImpl",
-        "com.android.systemui.common.clock.OplusClockEx",
+        "com.oplus.systemui.statusbar.widget.StatClock",
+        "com.oplus.systemui.statusbar.widget.OplusKeyguardStatusBarClock",
+        "com.oplus.systemui.qs.widget.SimpleQsClock",
         "com.android.systemui.statusbar.policy.Clock",
+        "com.oplus.systemui.common.clock.OplusClockExImpl",
         "com.android.systemui.statusbar.policy.RedOneStyleObserver"
       ],
-      "evidence": "fast_dex 确认 OplusClockExImpl.setTextWithRedOneStyle(TextView,CharSequence,boolean):boolean + Clock.updateClock() 调用它。decompile_one 反编译方法体：系统原生逻辑受 RedOneStyleObserver.isRedOneStyle + mIsDateTimePanel 控制，开启时把 charSequence 前 2 位里的 '1' 用 R.color.red_clock_hour_color 染红（for i in 0..1），分钟不变——正是需求。关闭时 textView.post(setText 普通文本) 覆盖并返回 false。故 hook 时短路系统逻辑自己上色最稳。2026-12-13 反编译确认，待装机真机验证。",
-      "action": "待装机 soft-reboot 后确认小时位 1 变红、其他不变；与整条染绿开关可共存（Span 优先级高于 setTextColor）"
+      "evidence": "★状态栏时钟真实类是 com.oplus.systemui.statusbar.widget.StatClock（继承 AOSP Clock），不是 Clock 本身——靠 hook 内诊断日志 [diag] 打出 owner 类名才发现。decompile_one 反编译 StatClock：它重写 setText(CharSequence,BufferType)，第 261 行有去重 if (TextUtils.equals(charSequence,getText())) return，所以『proceed 后再 setText 红色 Spannable』无效（toString 相同被去重拦截），这就是日志显示已上色但屏幕没红的原因。libxposed Chain 有 proceed(Object[] args)（javap 确认），用替换参数调用原方法从源头生效才对。另：OplusClockExImpl.setTextWithRedOneStyle 关闭分支会 textView.post(setText 普通文本) 异步覆盖，且 Clock.onDarkChanged 依赖其返回值决定是否 setTextColor(tint)，短路返回 true 会导致时间色与图标脱节——故最终只用 setText 源头 hook，不碰这两个方法。2026-12-13 真机验证：14:43 打开开关 soft-reboot 后小时位 1 变红（红色像素 323），14:44 时间跳变后仍红（366）——修复了『时间一变就失效』；深色/浅色背景下时间其余字符均与信号/电池图标同色，仅 1 恒红。",
+      "action": "已验证通过。颜色用系统 red_clock_hour_color（反射失败回退 #FFE53935）；如需自定义颜色可扩展 pref"
     }
   }
 }

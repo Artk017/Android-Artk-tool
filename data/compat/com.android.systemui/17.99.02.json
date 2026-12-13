@@ -7,17 +7,6 @@
   "source": "fast_dex 秒级验证 + decompile_one 单类反编译（PJZ110 / ColorOS V17 / SystemUI.apk 实机抓取）",
   "note": "ColorOS 系统应用。SystemUI 17.99.02 从 /system_ext/priv-app/SystemUI/SystemUI.apk 抓取(99MB)。状态栏文字/图标颜色由 DarkIconDispatcherImpl 统一分发，hook 单点即可全状态栏生效。",
   "features": {
-    "statusbar_text_color": {
-      "status": "OK",
-      "hookPoint": "OplusDarkIconDispatcherExImpl.updateIconTint()I / updateLightIconTint()I → 返回绿色 ARGB 短路；DarkIconDispatcherImpl.applyDarkIntensity() 取这两个值混入 mIconTint 并分发给所有 DarkReceiver（时钟/电量/信号/WiFi/电池图标）",
-      "classes": [
-        "com.oplus.systemui.statusbar.phone.OplusDarkIconDispatcherExImpl",
-        "com.android.systemui.statusbar.phone.DarkIconDispatcherImpl",
-        "com.android.systemui.statusbar.phone.OplusDarkIconDispatcherEx"
-      ],
-      "evidence": "fast_dex 1.55s 确认三个类方法签名 + decompile_one 反编译方法体确认调用链。2026-12-13 真机验证：开关打开 + ksud soft-reboot 后，桌面状态栏时间「14:09」、NFC/5G信号/WiFi/电池图标全部变绿；截图像素采样时间文字主色 (103,173,91)=#67AD5B（目标 0xFF4CAF50 经深色背景混合结果），铁证生效。充电闪电图标为独立 drawable 不受 tint 分发，保持白色属正常。",
-      "action": "已验证绿色生效；后续可扩展自定义颜色选取（modeOptions/pref 读色）"
-    },
     "statusbar_clock_red_one": {
       "status": "OK",
       "hookPoint": "hook TextView.setText(CharSequence,BufferType)：当 owner 是时钟控件（StatClock/OplusKeyguardStatusBarClock/SimpleQsClock/Clock）且开关开时，用 chain.proceed([带 ForegroundColorSpan 的文本, SPANNABLE]) 从源头把小时位前 2 位里的 '1' 染红；颜色反射 com.android.systemui.R$color.red_clock_hour_color，失败回退 #FFE53935",
@@ -31,6 +20,45 @@
       ],
       "evidence": "★状态栏时钟真实类是 com.oplus.systemui.statusbar.widget.StatClock（继承 AOSP Clock），不是 Clock 本身——靠 hook 内诊断日志 [diag] 打出 owner 类名才发现。decompile_one 反编译 StatClock：它重写 setText(CharSequence,BufferType)，第 261 行有去重 if (TextUtils.equals(charSequence,getText())) return，所以『proceed 后再 setText 红色 Spannable』无效（toString 相同被去重拦截），这就是日志显示已上色但屏幕没红的原因。libxposed Chain 有 proceed(Object[] args)（javap 确认），用替换参数调用原方法从源头生效才对。另：OplusClockExImpl.setTextWithRedOneStyle 关闭分支会 textView.post(setText 普通文本) 异步覆盖，且 Clock.onDarkChanged 依赖其返回值决定是否 setTextColor(tint)，短路返回 true 会导致时间色与图标脱节——故最终只用 setText 源头 hook，不碰这两个方法。2026-12-13 真机验证：14:43 打开开关 soft-reboot 后小时位 1 变红（红色像素 323），14:44 时间跳变后仍红（366）——修复了『时间一变就失效』；深色/浅色背景下时间其余字符均与信号/电池图标同色，仅 1 恒红。",
       "action": "已验证通过。颜色用系统 red_clock_hour_color（反射失败回退 #FFE53935）；如需自定义颜色可扩展 pref"
+    },
+    "statusbar_alarm_icon_window": {
+      "status": "OK",
+      "hookPoint": "hook com.android.systemui.statusbar.phone.ui.StatusBarIconControllerImpl.setIconVisibility(String,boolean)：仅闹钟 slot 生效，源头替换 visible 参数(chain.proceed(newArgs))；用该类 public final mContext 取 AlarmManager.getNextAlarmClock().getTriggerTime()，仅当 0 < triggerTime-now <= N*3600_000 时允许显示。模式 0/1/2/3/4 = 默认/12h/10h/8h/6h。另用主线程 Handler 在窗口起点与响铃时刻各安排一次刷新（系统只在 settings 变化/NEXT_ALARM_CLOCK_CHANGED 时调 updateAlarm）。",
+      "classes": [
+        "com.android.systemui.statusbar.phone.ui.StatusBarIconControllerImpl",
+        "com.oplus.systemui.statusbar.phone.OplusPhoneStatusBarPolicyExImpl",
+        "com.oplus.systemui.statusbar.observer.StatusBarAlarmStateObserver",
+        "com.oplusos.systemui.common.settingsvalue.CommonSettingsValueProxy",
+        "com.android.systemui.statusbar.policy.NextAlarmControllerImpl",
+        "com.android.systemui.statusbar.systemstatusicons.alarm.ui.viewmodel.NextAlarmIconViewModel"
+      ],
+      "evidence": "updata_hook: fast_dex 1.33s 命中 38 个 Alarm 类；decompile_one 反编译 OplusPhoneStatusBarPolicyExImpl(69.9KB) 见第 962 行 updateAlarm(boolean) 有两条分支——!FeatureOption.isExpRegion()(国内正式版) 走 CommonSettingsValueProxy.getStatusBarAlarmIconState(context)==1 后直接 setIconVisibility 并 return，完全不读 getNextAlarmClock()；只有 isExpRegion() 才读 getNextAlarmClock(-2) 且仅判 triggerTime>0。StatusBarAlarmStateObserver.getKey()=KEY_STATUS_BAR_ALARM_ICON_STATUS、getUri()=toSystemUri()；真机 settings list system 见 ALARM_STATE=0 / next_alarm_formatted= 空(当前无闹钟)，印证国内版由闹钟 app 写该设置值，重复闹钟启用期间恒为 1 导致图标常驻 6 天。两分支最终都汇到 StatusBarIconControllerImpl.setIconVisibility(String,boolean)，其实现(第 372 行)有 if (iconHolder.isVisible()==z) return 去重，故必须源头替换参数；该类 mContext 为 public final Context 可取 AlarmManager。NextAlarmIconViewModel 有 RefactorFlagUtils.assertOnEngBuild，正式版不走 compose 新路径。",
+      "action": "已实现 12/10/8/6 小时四档 + 默认。2026-12-13 17:39 实机验证：ksud soft-reboot 后 LSPosed 模块日志确认 com.android.systemui 挂载 8 项（含「闹钟图标临近显示」）且 hook setIconVisibility(String,boolean) 注册成功；app 状态栏页 UI 显示新名称与「默认」下拉正常。端到端（设闹钟后观察窗口起点显示/响铃后隐藏）需用户实际设一个闹钟观察，模块日志会打印 窗口 Nh: systemVisible/allowed/trigger。"
+    },
+    "statusbar_charge_color": {
+      "status": "OK",
+      "hookPoint": "hook com.oplus.systemui.statusbar.pipeline.battery.ui.viewmodel.LocationBasedBatteryViewModel.access$updateChargeColor(vm) after：ChargeStateModel.getSuperVoocCharging()/getWirelessVoocCharging() 为真时，把 vm.chargeIconColor 字段覆盖为系统 pps 紫色(com.android.systemui:color/battery_progress_bar_color_pps → coui_color_additional_purple #FFA723FF 浅色/#FFAC33FF 深色)；普通充电(charging)与未充电完全放行原逻辑(普通充电本就是 #FF00BD13 绿色)",
+      "classes": [
+        "com.oplus.systemui.statusbar.pipeline.battery.ui.viewmodel.LocationBasedBatteryViewModel",
+        "com.oplus.systemui.statusbar.pipeline.battery.data.model.ChargeStateModel",
+        "com.oplus.systemui.statusbar.pipeline.battery.ui.model.StatBatteryIcon",
+        "com.oplus.systemui.statusbar.pipeline.battery.ui.binder.BatteryViewBinder",
+        "com.oplus.systemui.statusbar.pipeline.battery.ui.view.StatBatteryMeterView"
+      ],
+      "evidence": "updata_hook: fast_dex 命中 BatteryViewBinder/StatBatteryMeterView/LocationBasedBatteryViewModel/ChargeStateModel；decompile_one(单类 6~16s) 反编译 LocationBasedBatteryViewModel(98.6KB) 第 780~804 行 access$updateChargeColor 完整分支：heat→heat_state(橙)；superVooc&&>=100W&&voocSpecialColorShow→pps(紫)；superVooc&&>=33W&&voocSpecialColorShow→svooc1(蓝#FF0080FF)；wirelessVooc&&voocSpecialColorShow→svooc1；charging→vooc(绿#FF00BD13)；否则系统 tint。结果写 vm.chargeIconColor(public int)，被 getProgressColor(第927行) 与 drawable.setTint(第1045行) 消费。StatBatteryIcon.specialProgressColor 是 boolean，经 BatteryViewBinder.setSpecialColor 起作用。aapt dump resources 确认颜色链：pps→coui_color_additional_purple #FFA723FF(浅)/#FFAC33FF(深)，vooc→additional_green #FF00BD13(浅)/#FF24B232(深)，svooc1→additional_blue #FF0080FF。ColorOS16 的紫色资源在 V17 仍存在，只是 voocSpecialColorShow 判定被改窄，自家快充走不到紫色分支。真机 dumpsys battery: USB 充电中 ChargeFastCharger=false(普通充电) → 截图为绿色，符合。用户提供的两张截图(17:45)确认：未充电灰 58 / 充电绿 59+闪电，要改的是充电绿。",
+      "action": "已实现开关(自家快充紫/其余绿)；待真机快充状态实机观察（当前仅普通充电 USB）。紫色用系统 pps 资源跟随深浅主题，反射失败回退 #FFA723FF"
+    },
+    "liquid_cloud_live_alert": {
+      "status": "OK",
+      "hookPoint": "CapsuleViaLiveAlertHook(SystemUI)：hook OplusLiveAlertFilters.filterEntry 把 Via 下载通知 entryFlag 0→7，并 hook Notification.isPromotedOngoing() 对其返回 true；ViaDownloadCaptureHook(Via)：hook uz1$d.b()(NotificationCompat.Builder.build) 注入 android.requestPromotedOngoing=true + android.shortCriticalText=<pct>% 与 FLAG_PROMOTED_ONGOING(262144)；纯胶囊：isPromotedOngoing 调用栈限定 + entryToLiveAlert(entryFlag→1) + HideLocallyDismissedNotifsCoordinator$1.shouldFilterOut；isGroupSummary() 排除 GROUP_SUMMARY 摘要通知以消除空壳展开卡；FrontAppCapsuleHook(插件 ClassLoader via onPluginConnected → handleOnFrontAppSwitch) 实现前台显示胶囊；isDownloadNotification/isViaDownload 排除 FOREGROUND 频道以移除概要卡；Via 侧 uz1$d.n() 源头替换图标 + ViaCancelActionHook 追加取消按钮(PendingIntent→qg3.m())",
+      "classes": [
+        "com.oplus.systemui.statusbar.notification.livealert.data.repository.OplusLiveAlertFilters",
+        "com.oplus.systemui.statusbar.notification.livealert.data.repository.OplusLiveAlertNotificationsRepository",
+        "com.oplus.systemui.notification.livealert.data.repository.OplusLiveAlertFilterByNotification",
+        "uz1$d (Via NotificationCompat.Builder)"
+      ],
+      "evidence": "参考项目 ByteJuno/HuaweiPods-ColorOS docs/coloros17-deep-adaptation-20261030.md §2.8 + coloros17-adaptation.md；本机反编译 OplusLiveAlertFilters/filterByNotification/NotificationsRepository 确认 7 位掩码与 isPromotedOngoing 判定。实机日志：[胶囊提升] entryFlag 0→7、[胶囊通知] requestPromotedOngoing=true pct=0 ch=mark.via.FOREGROUND、isPromotedOngoing hook 已挂；dumpsys notification 出现 android.requestPromotedOngoing=Boolean(true) 与 android.shortCriticalText=String(100%)。",
+      "note": "最终形态：状态栏胶囊显示 Via 浏览器图标 + 下载百分比（前台/后台均显示）；点开胶囊展开一张详细下载卡，含「暂停/恢复」+「取消」两个按钮；下载完成后通知追加「查看」按钮(ACTION_VIEW 打开文件)并在 5 秒后自动 cancelAll 清除通知与胶囊（不含自动展开——用户明确不要），点取消真正取消并删除下载任务，并主动清除 Via 自己的活动通知使胶囊立即消失；通知栏/锁屏无卡片，无概要卡与空壳卡。"
     }
   }
 }

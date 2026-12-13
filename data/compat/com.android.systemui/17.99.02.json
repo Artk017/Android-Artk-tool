@@ -1,0 +1,22 @@
+{
+  "_schema": 1,
+  "package": "com.android.systemui",
+  "versionName": "17.99.02",
+  "versionCode": 0,
+  "verifiedAt": "2026-12-13T14:02:00+08:00",
+  "source": "fast_dex 秒级验证 + decompile_one 单类反编译（PJZ110 / ColorOS V17 / SystemUI.apk 实机抓取）",
+  "note": "ColorOS 系统应用。SystemUI 17.99.02 从 /system_ext/priv-app/SystemUI/SystemUI.apk 抓取(99MB)。状态栏文字/图标颜色由 DarkIconDispatcherImpl 统一分发，hook 单点即可全状态栏生效。",
+  "features": {
+    "statusbar_text_color": {
+      "status": "OK",
+      "hookPoint": "OplusDarkIconDispatcherExImpl.updateIconTint()I / updateLightIconTint()I → 返回绿色 ARGB 短路；DarkIconDispatcherImpl.applyDarkIntensity() 取这两个值混入 mIconTint 并分发给所有 DarkReceiver（时钟/电量/信号/WiFi/电池图标）",
+      "classes": [
+        "com.oplus.systemui.statusbar.phone.OplusDarkIconDispatcherExImpl",
+        "com.android.systemui.statusbar.phone.DarkIconDispatcherImpl",
+        "com.android.systemui.statusbar.phone.OplusDarkIconDispatcherEx"
+      ],
+      "evidence": "fast_dex 1.55s 确认三个类方法签名 + decompile_one 反编译方法体确认调用链。2026-12-13 真机验证：开关打开 + ksud soft-reboot 后，桌面状态栏时间「14:09」、NFC/5G信号/WiFi/电池图标全部变绿；截图像素采样时间文字主色 (103,173,91)=#67AD5B（目标 0xFF4CAF50 经深色背景混合结果），铁证生效。充电闪电图标为独立 drawable 不受 tint 分发，保持白色属正常。",
+      "action": "已验证绿色生效；后续可扩展自定义颜色选取（modeOptions/pref 读色）"
+    }
+  }
+}

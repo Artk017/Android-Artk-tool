@@ -3,7 +3,7 @@
   "package": "com.android.systemui",
   "versionName": "17.99.02",
   "versionCode": 0,
-  "verifiedAt": "2026-12-14T08:00:00+08:00",
+  "verifiedAt": "2026-12-14T08:11:00+08:00",
   "source": "fast_dex 秒级验证 + decompile_one 单类反编译（PJZ110 / ColorOS V17 / SystemUI.apk 实机抓取）",
   "note": "ColorOS 系统应用。SystemUI 17.99.02 从 /system_ext/priv-app/SystemUI/SystemUI.apk 抓取(99MB)。状态栏文字/图标颜色由 DarkIconDispatcherImpl 统一分发，hook 单点即可全状态栏生效。",
   "features": {
@@ -50,15 +50,16 @@
     },
     "charge_info_notification": {
       "status": "OK",
-      "hookPoint": "免注入：ChargeInfoService(specialUse FGS) 常驻监听 Intent.ACTION_BATTERY_CHANGED + android.intent.action.ADDITIONAL_BATTERY_CHANGED；读 level/batterycurrent/chargervoltage/chargertechnology/fast_chg_type/pps_chg_mode/chargeplugged 实时字段；技术名按 LuckyTool 1.3.5_beta StatusBarBatteryInfoNotify.sendNotification 的 OPlusOSVERSION>=34 分支映射（Normal/PD/QC/VOOC/AirVOOC/SUPERVOOC/PrivatePPS/PublicPPS/PublicUFCS/PrivateUFCS）",
+      "hookPoint": "SystemUI 侧 ChargeInfoNotifyHook：ArtkEntry.notifyHostStarted 的 Application.onCreate intercept 里 install()，注册 BATTERY_CHANGED + android.intent.action.ADDITIONAL_BATTERY_CHANGED 并 3 秒轮询兜底；读 level/batterycurrent/chargervoltage/chargertechnology/fast_chg_type/pps_chg_mode/chargeplugged 实时字段；技术名按 LuckyTool 1.3.5_beta StatusBarBatteryInfoNotify.sendNotification 的 OPlusOSVERSION>=34 分支映射（Normal/PD/QC/VOOC/AirVOOC/SUPERVOOC/PrivatePPS/PublicPPS/PublicUFCS/PrivateUFCS）",
       "classes": [
-        "com.artk.tool.core.ChargeInfoService",
-        "com.artk.tool.core.ChargeInfoController",
+        "com.artk.tool.hook.systemui.ChargeInfoNotifyHook",
+        "com.artk.tool.entry.ArtkEntry.notifyHostStarted",
+        "com.artk.tool.core.ChargeInfoController (仅清理旧 app 侧通知)",
         "com.luckyzyx.luckytool.hook.scopes.systemui.StatusBarBatteryInfoNotify (参考实现)",
         "com.itos.coui.navigation.NavigationBarKt$$ExternalSyntheticLambda15 (LuckyTool 广播回调)"
       ],
-      "evidence": "逆向 LuckyTool-1.3.5_beta.apk：fast_dex 命中 StatusBarBatteryInfoNotify，decompile_one 反编译见 getChargeInfo$1() 通过 SystemUI 的 OplusCharger.queryChargeInfo() 读 Properties；onHook 的 appLifecycle 注册 BATTERY_CHANGED 与 ADDITIONAL_BATTERY_CHANGED；回调从附加广播读 chargertechnology/chargewattage/pps_chg_mode/cpa_charge_wattage 后 initInfo()+initSend()。实机 dumpsys activity broadcasts 见 ADDITIONAL_BATTERY_CHANGED 由 uid=1000 频繁下发，extras 含 level=46, batterycurrent=-33, chargervoltage=4665, chargeplugged=2, chargertechnology=0, fast_chg_type=0, pps_chg_mode=0。旧实现只听标准 BATTERY_CHANGED 且 resolveTech(0,...) 恒返回 Normal，通知停在 41% / 4.39V 而 dumpsys battery 实际 46% / 3.889V；改为 FGS + 附加广播后通知显示 46% / 4.67V / 28.5°C / 33mA / 0.2W / Normal / USB，与系统数据一致。",
-      "action": "已实机验证：ChargeInfoService 运行中，dumpsys activity broadcasts 确认本模块动态接收者同时注册两个 action；dumpsys notification 显示实时文本。"
+      "evidence": "逆向 LuckyTool-1.3.5_beta.apk：fast_dex 命中 StatusBarBatteryInfoNotify，decompile_one 反编译见 getChargeInfo$1() 通过 SystemUI 的 OplusCharger.queryChargeInfo() 读 Properties；onHook 的 appLifecycle 注册 BATTERY_CHANGED 与 ADDITIONAL_BATTERY_CHANGED；回调从附加广播读 chargertechnology/chargewattage/pps_chg_mode/cpa_charge_wattage 后 initInfo()+initSend()。实机 dumpsys activity broadcasts 见 ADDITIONAL_BATTERY_CHANGED 由 uid=1000 频繁下发，extras 含 level=46, batterycurrent=-33, chargervoltage=4665, chargeplugged=2, chargertechnology=0, fast_chg_type=0, pps_chg_mode=0。旧实现只听标准 BATTERY_CHANGED 且 resolveTech(0,...) 恒返回 Normal，通知停在 41% / 4.39V 而 dumpsys battery 实际 46% / 3.889V。先改为 app 侧 FGS + 附加广播可实时更新，但用户重启后发现通知完全不显示：app 进程被 ColorOS 回收 / 自启被拦，FGS 起不来（dumpsys activity services 为空）。最终改为 SystemUI 侧常驻广播，与 LuckyTool 一致；2026-12-14 08:11 杀掉 SystemUI 进程让新模块注入后，日志出现『充电信息通知 SystemUI 侧就绪』且挂载 10 项，通知由 com.android.systemui 发布为 52% / 4.66V / 29.8°C / 172mA / 0.8W / Normal / USB，与广播 extras 一致。",
+      "action": "已实机验证：SystemUI 进程重启后 LSPosed 注入 10 项，dumpsys activity broadcasts 显示本模块 filter 收到 ADDITIONAL_BATTERY_CHANGED；dumpsys notification 的 appInfo=com.android.systemui。app 侧 ChargeInfoService 已删除，ChargeInfoController 只负责清理旧通知，避免双份。"
     },
     "liquid_cloud_live_alert": {
       "status": "OK",

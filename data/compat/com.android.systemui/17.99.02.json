@@ -3,7 +3,7 @@
   "package": "com.android.systemui",
   "versionName": "17.99.02",
   "versionCode": 0,
-  "verifiedAt": "2026-12-13T14:02:00+08:00",
+  "verifiedAt": "2026-12-14T08:00:00+08:00",
   "source": "fast_dex 秒级验证 + decompile_one 单类反编译（PJZ110 / ColorOS V17 / SystemUI.apk 实机抓取）",
   "note": "ColorOS 系统应用。SystemUI 17.99.02 从 /system_ext/priv-app/SystemUI/SystemUI.apk 抓取(99MB)。状态栏文字/图标颜色由 DarkIconDispatcherImpl 统一分发，hook 单点即可全状态栏生效。",
   "features": {
@@ -47,6 +47,18 @@
       ],
       "evidence": "updata_hook: fast_dex 命中 BatteryViewBinder/StatBatteryMeterView/LocationBasedBatteryViewModel/ChargeStateModel；decompile_one(单类 6~16s) 反编译 LocationBasedBatteryViewModel(98.6KB) 第 780~804 行 access$updateChargeColor 完整分支：heat→heat_state(橙)；superVooc&&>=100W&&voocSpecialColorShow→pps(紫)；superVooc&&>=33W&&voocSpecialColorShow→svooc1(蓝#FF0080FF)；wirelessVooc&&voocSpecialColorShow→svooc1；charging→vooc(绿#FF00BD13)；否则系统 tint。结果写 vm.chargeIconColor(public int)，被 getProgressColor(第927行) 与 drawable.setTint(第1045行) 消费。StatBatteryIcon.specialProgressColor 是 boolean，经 BatteryViewBinder.setSpecialColor 起作用。aapt dump resources 确认颜色链：pps→coui_color_additional_purple #FFA723FF(浅)/#FFAC33FF(深)，vooc→additional_green #FF00BD13(浅)/#FF24B232(深)，svooc1→additional_blue #FF0080FF。ColorOS16 的紫色资源在 V17 仍存在，只是 voocSpecialColorShow 判定被改窄，自家快充走不到紫色分支。真机 dumpsys battery: USB 充电中 ChargeFastCharger=false(普通充电) → 截图为绿色，符合。用户提供的两张截图(17:45)确认：未充电灰 58 / 充电绿 59+闪电，要改的是充电绿。",
       "action": "已实现开关(自家快充紫/其余绿)；待真机快充状态实机观察（当前仅普通充电 USB）。紫色用系统 pps 资源跟随深浅主题，反射失败回退 #FFA723FF"
+    },
+    "charge_info_notification": {
+      "status": "OK",
+      "hookPoint": "免注入：ChargeInfoService(specialUse FGS) 常驻监听 Intent.ACTION_BATTERY_CHANGED + android.intent.action.ADDITIONAL_BATTERY_CHANGED；读 level/batterycurrent/chargervoltage/chargertechnology/fast_chg_type/pps_chg_mode/chargeplugged 实时字段；技术名按 LuckyTool 1.3.5_beta StatusBarBatteryInfoNotify.sendNotification 的 OPlusOSVERSION>=34 分支映射（Normal/PD/QC/VOOC/AirVOOC/SUPERVOOC/PrivatePPS/PublicPPS/PublicUFCS/PrivateUFCS）",
+      "classes": [
+        "com.artk.tool.core.ChargeInfoService",
+        "com.artk.tool.core.ChargeInfoController",
+        "com.luckyzyx.luckytool.hook.scopes.systemui.StatusBarBatteryInfoNotify (参考实现)",
+        "com.itos.coui.navigation.NavigationBarKt$$ExternalSyntheticLambda15 (LuckyTool 广播回调)"
+      ],
+      "evidence": "逆向 LuckyTool-1.3.5_beta.apk：fast_dex 命中 StatusBarBatteryInfoNotify，decompile_one 反编译见 getChargeInfo$1() 通过 SystemUI 的 OplusCharger.queryChargeInfo() 读 Properties；onHook 的 appLifecycle 注册 BATTERY_CHANGED 与 ADDITIONAL_BATTERY_CHANGED；回调从附加广播读 chargertechnology/chargewattage/pps_chg_mode/cpa_charge_wattage 后 initInfo()+initSend()。实机 dumpsys activity broadcasts 见 ADDITIONAL_BATTERY_CHANGED 由 uid=1000 频繁下发，extras 含 level=46, batterycurrent=-33, chargervoltage=4665, chargeplugged=2, chargertechnology=0, fast_chg_type=0, pps_chg_mode=0。旧实现只听标准 BATTERY_CHANGED 且 resolveTech(0,...) 恒返回 Normal，通知停在 41% / 4.39V 而 dumpsys battery 实际 46% / 3.889V；改为 FGS + 附加广播后通知显示 46% / 4.67V / 28.5°C / 33mA / 0.2W / Normal / USB，与系统数据一致。",
+      "action": "已实机验证：ChargeInfoService 运行中，dumpsys activity broadcasts 确认本模块动态接收者同时注册两个 action；dumpsys notification 显示实时文本。"
     },
     "liquid_cloud_live_alert": {
       "status": "OK",

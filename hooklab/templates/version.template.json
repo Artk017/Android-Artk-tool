@@ -1,0 +1,18 @@
+{
+  "_template": "复制本文件到 version_db/<包名>/<版本号>.json 后填写。必填字段见 CONTRIBUTING.md。",
+  "package": "com.example.app",
+  "versionName": "1.2.3",
+  "versionCode": null,
+  "verifiedAt": "2026-01-01T00:00:00+08:00",
+  "source": "实机 LSPosed 日志 / 静态 dex 分析 / jadx 反编译确认",
+  "note": "可选：版本背景（如系统预装基线版、从新版回退等）",
+  "features": {
+    "your_feature_id": {
+      "status": "OK | OK_FEATURE_BASED | FIXED_FEATURE_BASED | PARTIAL | SUSPECT | HOOK_MISS | UNKNOWN",
+      "hookPoint": "改后的正确类名/方法名，或特征描述（优先写特征）",
+      "classes": ["com.example.Foo", "com.example.Bar"],
+      "evidence": "一句话证据：日志原文片段或实机现象",
+      "action": "可选：给下一个人的待办"
+    }
+  }
+}

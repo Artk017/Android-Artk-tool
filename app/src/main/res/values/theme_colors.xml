@@ -20,10 +20,4 @@
     <color name="accent_graphite">#FF3C3C43</color>
     <color name="accent_graphite_soft">#FFECECF0</color>
     <!-- 深色模式下的强调色版本 -->
-    <color name="accent_blue_dark">#FF5A9CF0</color>
-    <color name="accent_green_dark">#FF66C47E</color>
-    <color name="accent_orange_dark">#FFFFAD54</color>
-    <color name="accent_purple_dark">#FFB692F0</color>
-    <color name="accent_rose_dark">#FFFF7DAA</color>
-    <color name="accent_graphite_dark">#FFB0B0B8</color>
 </resources>

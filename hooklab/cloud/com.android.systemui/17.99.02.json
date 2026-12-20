@@ -1,0 +1,102 @@
+{
+  "_schema": 1,
+  "package": "com.android.systemui",
+  "versionName": "17.99.02",
+  "versionCode": 0,
+  "verifiedAt": "2026-12-20T11:14:00+08:00",
+  "source": "fast_dex 秒级验证 + decompile_one 单类反编译（PJZ110 / ColorOS V17 / SystemUI.apk 实机抓取）",
+  "note": "ColorOS 系统应用。SystemUI 17.99.02 从 /system_ext/priv-app/SystemUI/SystemUI.apk 抓取(99MB)。状态栏文字/图标颜色由 DarkIconDispatcherImpl 统一分发，hook 单点即可全状态栏生效。",
+  "features": {
+    "statusbar_clock_red_one": {
+      "status": "OK",
+      "hookPoint": "hook TextView.setText(CharSequence,BufferType)：当 owner 是时钟控件（StatClock/OplusKeyguardStatusBarClock/SimpleQsClock/Clock）且开关开时，用 chain.proceed([带 ForegroundColorSpan 的文本, SPANNABLE]) 从源头把小时位前 2 位里的 '1' 染红；颜色反射 com.android.systemui.R$color.red_clock_hour_color，失败回退 #FFE53935",
+      "classes": [
+        "com.oplus.systemui.statusbar.widget.StatClock",
+        "com.oplus.systemui.statusbar.widget.OplusKeyguardStatusBarClock",
+        "com.oplus.systemui.qs.widget.SimpleQsClock",
+        "com.android.systemui.statusbar.policy.Clock",
+        "com.oplus.systemui.common.clock.OplusClockExImpl",
+        "com.android.systemui.statusbar.policy.RedOneStyleObserver"
+      ],
+      "evidence": "★状态栏时钟真实类是 com.oplus.systemui.statusbar.widget.StatClock（继承 AOSP Clock），不是 Clock 本身——靠 hook 内诊断日志 [diag] 打出 owner 类名才发现。decompile_one 反编译 StatClock：它重写 setText(CharSequence,BufferType)，第 261 行有去重 if (TextUtils.equals(charSequence,getText())) return，所以『proceed 后再 setText 红色 Spannable』无效（toString 相同被去重拦截），这就是日志显示已上色但屏幕没红的原因。libxposed Chain 有 proceed(Object[] args)（javap 确认），用替换参数调用原方法从源头生效才对。另：OplusClockExImpl.setTextWithRedOneStyle 关闭分支会 textView.post(setText 普通文本) 异步覆盖，且 Clock.onDarkChanged 依赖其返回值决定是否 setTextColor(tint)，短路返回 true 会导致时间色与图标脱节——故最终只用 setText 源头 hook，不碰这两个方法。2026-12-13 真机验证：14:43 打开开关 soft-reboot 后小时位 1 变红（红色像素 323），14:44 时间跳变后仍红（366）——修复了『时间一变就失效』；深色/浅色背景下时间其余字符均与信号/电池图标同色，仅 1 恒红。",
+      "action": "已验证通过。颜色用系统 red_clock_hour_color（反射失败回退 #FFE53935）；如需自定义颜色可扩展 pref"
+    },
+    "statusbar_alarm_icon_window": {
+      "status": "OK",
+      "hookPoint": "hook com.android.systemui.statusbar.phone.ui.StatusBarIconControllerImpl.setIconVisibility(String,boolean)：仅闹钟 slot 生效，源头替换 visible 参数(chain.proceed(newArgs))；用该类 public final mContext 取 AlarmManager.getNextAlarmClock().getTriggerTime()，仅当 0 < triggerTime-now <= N*3600_000 时允许显示。模式 0/1/2/3/4 = 默认/12h/10h/8h/6h。2026-12-20 起改为 30 秒周期重判定：apply 时启动 Handler 轮询，缓存 owner/Method/slot 后反射调 setIconVisibility(slot,true) 触发本 hook，每次用 System.currentTimeMillis() 重读 nextAlarmClock，覆盖跨天/重复闹钟/深睡/SystemUI 进程重启；日志按窗口状态翻转或最长 10 分钟节流。",
+      "classes": [
+        "com.android.systemui.statusbar.phone.ui.StatusBarIconControllerImpl",
+        "com.oplus.systemui.statusbar.phone.OplusPhoneStatusBarPolicyExImpl",
+        "com.oplus.systemui.statusbar.observer.StatusBarAlarmStateObserver",
+        "com.oplusos.systemui.common.settingsvalue.CommonSettingsValueProxy",
+        "com.android.systemui.statusbar.policy.NextAlarmControllerImpl",
+        "com.android.systemui.statusbar.systemstatusicons.alarm.ui.viewmodel.NextAlarmIconViewModel"
+      ],
+      "evidence": "hooklab: fast_dex 1.33s 命中 38 个 Alarm 类；decompile_one 反编译 OplusPhoneStatusBarPolicyExImpl(69.9KB) 见第 962 行 updateAlarm(boolean) 有两条分支——!FeatureOption.isExpRegion()(国内正式版) 走 CommonSettingsValueProxy.getStatusBarAlarmIconState(context)==1 后直接 setIconVisibility 并 return，完全不读 getNextAlarmClock()；只有 isExpRegion() 才读 getNextAlarmClock(-2) 且仅判 triggerTime>0。StatusBarAlarmStateObserver.getKey()=KEY_STATUS_BAR_ALARM_ICON_STATUS、getUri()=toSystemUri()；真机 settings list system 见 ALARM_STATE=0 / next_alarm_formatted= 空(当前无闹钟)，印证国内版由闹钟 app 写该设置值，重复闹钟启用期间恒为 1 导致图标常驻 6 天。两分支最终都汇到 StatusBarIconControllerImpl.setIconVisibility(String,boolean)，其实现(第 372 行)有 if (iconHolder.isVisible()==z) return 去重，故必须源头替换参数；该类 mContext 为 public final Context 可取 AlarmManager。NextAlarmIconViewModel 有 RefactorFlagUtils.assertOnEngBuild，正式版不走 compose 新路径。",
+      "action": "已实现 12/10/8/6 小时四档 + 默认。2026-12-13 首次实机验证通过。2026-12-20 用户反馈使用一周后跨天失效：周一 10:00 显示、周二 10:00 及以后不显示，需重新开关闹钟才恢复；根因是旧版只在窗口起点/响铃时刻各 postDelayed 一次长延时刷新，Handler 基于 uptimeMillis（深睡冻结）导致几十小时任务被拖丢，SystemUI 进程重启后排期归零，而 ALARM_STATE 不变时系统不会再调 updateAlarm。已改为 30 秒周期重判定（短延时、wall clock 判定、进程重启自动重启轮询），并用 decompile_one 复核 StatusBarIconControllerImpl.java:372 的 isVisible 去重逻辑未变。"
+    },
+    "statusbar_charge_color": {
+      "status": "OK",
+      "hookPoint": "hook com.oplus.systemui.statusbar.pipeline.battery.ui.viewmodel.LocationBasedBatteryViewModel.access$updateChargeColor(vm) after：ChargeStateModel.getSuperVoocCharging()/getWirelessVoocCharging() 为真时，把 vm.chargeIconColor 字段覆盖为系统 pps 紫色(com.android.systemui:color/battery_progress_bar_color_pps → coui_color_additional_purple #FFA723FF 浅色/#FFAC33FF 深色)；普通充电(charging)与未充电完全放行原逻辑(普通充电本就是 #FF00BD13 绿色)",
+      "classes": [
+        "com.oplus.systemui.statusbar.pipeline.battery.ui.viewmodel.LocationBasedBatteryViewModel",
+        "com.oplus.systemui.statusbar.pipeline.battery.data.model.ChargeStateModel",
+        "com.oplus.systemui.statusbar.pipeline.battery.ui.model.StatBatteryIcon",
+        "com.oplus.systemui.statusbar.pipeline.battery.ui.binder.BatteryViewBinder",
+        "com.oplus.systemui.statusbar.pipeline.battery.ui.view.StatBatteryMeterView"
+      ],
+      "evidence": "hooklab: fast_dex 命中 BatteryViewBinder/StatBatteryMeterView/LocationBasedBatteryViewModel/ChargeStateModel；decompile_one(单类 6~16s) 反编译 LocationBasedBatteryViewModel(98.6KB) 第 780~804 行 access$updateChargeColor 完整分支：heat→heat_state(橙)；superVooc&&>=100W&&voocSpecialColorShow→pps(紫)；superVooc&&>=33W&&voocSpecialColorShow→svooc1(蓝#FF0080FF)；wirelessVooc&&voocSpecialColorShow→svooc1；charging→vooc(绿#FF00BD13)；否则系统 tint。结果写 vm.chargeIconColor(public int)，被 getProgressColor(第927行) 与 drawable.setTint(第1045行) 消费。StatBatteryIcon.specialProgressColor 是 boolean，经 BatteryViewBinder.setSpecialColor 起作用。aapt dump resources 确认颜色链：pps→coui_color_additional_purple #FFA723FF(浅)/#FFAC33FF(深)，vooc→additional_green #FF00BD13(浅)/#FF24B232(深)，svooc1→additional_blue #FF0080FF。ColorOS16 的紫色资源在 V17 仍存在，只是 voocSpecialColorShow 判定被改窄，自家快充走不到紫色分支。真机 dumpsys battery: USB 充电中 ChargeFastCharger=false(普通充电) → 截图为绿色，符合。用户提供的两张截图(17:45)确认：未充电灰 58 / 充电绿 59+闪电，要改的是充电绿。",
+      "action": "已实现开关(自家快充紫/其余绿)；待真机快充状态实机观察（当前仅普通充电 USB）。紫色用系统 pps 资源跟随深浅主题，反射失败回退 #FFA723FF"
+    },
+    "charge_info_notification": {
+      "status": "OK",
+      "hookPoint": "SystemUI 侧 ChargeInfoNotifyHook：ArtkEntry.notifyHostStarted 的 Application.onCreate intercept 里 install()，注册 BATTERY_CHANGED + android.intent.action.ADDITIONAL_BATTERY_CHANGED 并 3 秒轮询兜底；读 level/batterycurrent/chargervoltage/chargertechnology/fast_chg_type/pps_chg_mode/chargeplugged 实时字段；技术名按 LuckyTool 1.3.5_beta StatusBarBatteryInfoNotify.sendNotification 的 OPlusOSVERSION>=34 分支映射（Normal/PD/QC/VOOC/AirVOOC/SUPERVOOC/PrivatePPS/PublicPPS/PublicUFCS/PrivateUFCS）",
+      "classes": [
+        "com.artk.tool.hook.systemui.ChargeInfoNotifyHook",
+        "com.artk.tool.entry.ArtkEntry.notifyHostStarted",
+        "com.artk.tool.core.ChargeInfoController (仅清理旧 app 侧通知)",
+        "com.luckyzyx.luckytool.hook.scopes.systemui.StatusBarBatteryInfoNotify (参考实现)",
+        "com.itos.coui.navigation.NavigationBarKt$$ExternalSyntheticLambda15 (LuckyTool 广播回调)"
+      ],
+      "evidence": "逆向 LuckyTool-1.3.5_beta.apk：fast_dex 命中 StatusBarBatteryInfoNotify，decompile_one 反编译见 getChargeInfo$1() 通过 SystemUI 的 OplusCharger.queryChargeInfo() 读 Properties；onHook 的 appLifecycle 注册 BATTERY_CHANGED 与 ADDITIONAL_BATTERY_CHANGED；回调从附加广播读 chargertechnology/chargewattage/pps_chg_mode/cpa_charge_wattage 后 initInfo()+initSend()。实机 dumpsys activity broadcasts 见 ADDITIONAL_BATTERY_CHANGED 由 uid=1000 频繁下发，extras 含 level=46, batterycurrent=-33, chargervoltage=4665, chargeplugged=2, chargertechnology=0, fast_chg_type=0, pps_chg_mode=0。旧实现只听标准 BATTERY_CHANGED 且 resolveTech(0,...) 恒返回 Normal，通知停在 41% / 4.39V 而 dumpsys battery 实际 46% / 3.889V。先改为 app 侧 FGS + 附加广播可实时更新，但用户重启后发现通知完全不显示：app 进程被 ColorOS 回收 / 自启被拦，FGS 起不来（dumpsys activity services 为空）。最终改为 SystemUI 侧常驻广播，与 LuckyTool 一致；2026-12-14 08:11 杀掉 SystemUI 进程让新模块注入后，日志出现『充电信息通知 SystemUI 侧就绪』且挂载 10 项，通知由 com.android.systemui 发布为 52% / 4.66V / 29.8°C / 172mA / 0.8W / Normal / USB，与广播 extras 一致。",
+      "action": "已实机验证：SystemUI 进程重启后 LSPosed 注入 10 项，dumpsys activity broadcasts 显示本模块 filter 收到 ADDITIONAL_BATTERY_CHANGED；dumpsys notification 的 appInfo=com.android.systemui。app 侧 ChargeInfoService 已删除，ChargeInfoController 只负责清理旧通知，避免双份。小图标由 android.R.drawable.ic_dialog_info 改为模块资源 com.artk.tool:drawable/ic_charge_notify，通过 Icon.createWithResource 显式指定模块包；aapt 确认 id=0x7f070111。最终采用用户提供的 SVG（电池圆角轮廓 + 闪电镂空），用单色 + fillType=evenOdd 把闪电挖成透明孔以适配通知小图标统一着色；通知栏截图确认图标与功能对应。"
+    },
+    "liquid_cloud_live_alert": {
+      "status": "OK",
+      "hookPoint": "CapsuleViaLiveAlertHook(SystemUI)：hook OplusLiveAlertFilters.filterEntry 把 Via 下载通知 entryFlag 0→7，并 hook Notification.isPromotedOngoing() 对其返回 true；ViaDownloadCaptureHook(Via)：hook uz1$d.b()(NotificationCompat.Builder.build) 注入 android.requestPromotedOngoing=true + android.shortCriticalText=<pct>% 与 FLAG_PROMOTED_ONGOING(262144)；纯胶囊：isPromotedOngoing 调用栈限定 + entryToLiveAlert(entryFlag→1) + HideLocallyDismissedNotifsCoordinator$1.shouldFilterOut；isGroupSummary() 排除 GROUP_SUMMARY 摘要通知以消除空壳展开卡；FrontAppCapsuleHook(插件 ClassLoader via onPluginConnected → handleOnFrontAppSwitch) 实现前台显示胶囊；isDownloadNotification/isViaDownload 排除 FOREGROUND 频道以移除概要卡；Via 侧 uz1$d.n() 源头替换图标 + ViaCancelActionHook 追加取消按钮(PendingIntent→qg3.m())",
+      "classes": [
+        "com.oplus.systemui.statusbar.notification.livealert.data.repository.OplusLiveAlertFilters",
+        "com.oplus.systemui.statusbar.notification.livealert.data.repository.OplusLiveAlertNotificationsRepository",
+        "com.oplus.systemui.notification.livealert.data.repository.OplusLiveAlertFilterByNotification",
+        "uz1$d (Via NotificationCompat.Builder)"
+      ],
+      "evidence": "参考项目 ByteJuno/HuaweiPods-ColorOS docs/coloros17-deep-adaptation-20261030.md §2.8 + coloros17-adaptation.md；本机反编译 OplusLiveAlertFilters/filterByNotification/NotificationsRepository 确认 7 位掩码与 isPromotedOngoing 判定。实机日志：[胶囊提升] entryFlag 0→7、[胶囊通知] requestPromotedOngoing=true pct=0 ch=mark.via.FOREGROUND、isPromotedOngoing hook 已挂；dumpsys notification 出现 android.requestPromotedOngoing=Boolean(true) 与 android.shortCriticalText=String(100%)。",
+      "note": "最终形态：状态栏胶囊显示 Via 浏览器图标 + 下载百分比（前台/后台均显示）；点开胶囊展开一张详细下载卡，含「暂停/恢复」+「取消」两个按钮；下载完成后通知追加「查看」按钮(ACTION_VIEW 打开文件)并在 5 秒后自动 cancelAll 清除通知与胶囊（不含自动展开——用户明确不要），点取消真正取消并删除下载任务，并主动清除 Via 自己的活动通知使胶囊立即消失；通知栏/锁屏无卡片，无概要卡与空壳卡。"
+    },
+    "control_center_progress_percent": {
+      "status": "OK",
+      "hookPoint": "hook com.oplus.systemui.qs.base.seek.OplusQsVerticalSeekBar.onDraw(Canvas) after：ProgressBar.progress/max/min 算百分比，getBackgroundRect() 取 mBackgroundRect，getField(\"mProgressRect\") 取父类 COUIVerticalSeekBar public final 填充矩形；PercentTextDrawer 由填充与轨道的贴合关系判定自下而上/自上而下填充，取交界 edge，文字基线 = edge - 3dp - descent（即填充上沿上方），clamp 在轨道内，TextPaint 12dp 纯白粗体居中，无阴影/描边。抄 LuckyTool 1.3.5_beta 的 EnableControlCenterProgressPercentDisplay（key enable_control_center_progress_percent_display），但把固定 1/4 高度改为跟随真实位置。",
+      "classes": [
+        "com.oplus.systemui.qs.base.seek.OplusQsVerticalSeekBar",
+        "com.luckyzyx.luckytool.hook.scopes.systemui.EnableControlCenterProgressPercentDisplay (参考实现)",
+        "com.artk.tool.hook.systemui.ControlCenterProgressPercentHook",
+        "com.artk.tool.hook.systemui.PercentTextDrawer"
+      ],
+      "evidence": "逆向最新 LuckyTool_v1.3.5_beta_ci2612190103(24781)_debug.apk：dex_grep 命中 enable_control_center_progress_percent_display / custom_control_center_progress_percent_color；fast_dex + decompile_one 反编译 EnableControlCenterProgressPercentDisplay 见 onHook() hook OplusQsVerticalSeekBar.onDraw(Canvas) after，反射 getProgress/getMax/getWidth/getHeight 后 canvas.drawText(progress*100/max + '%')，12dp 白色粗体、x=width/2、y=height*0.25-density*10。再对 systemui_17.99.02.apk 做 fast_dex + decompile_one：OplusQsVerticalSeekBar.java 第 225 行 onDraw(Canvas) 存在、第 189 行 getBackgroundRect() public final 返回 mBackgroundRect，类继承 COUIVerticalSeekBar(ProgressBar 子类)。",
+      "action": "已实机验证：2026-12-20 开关打开后展开控制中心，截图见亮度条 48%、音量条 20% 白色百分比文字；LSPosed 日志『control_center_progress_percent 已 hook ...onDraw(Canvas)』。归入分类「控制中心」（2026-12-20 分类规范化，原「状态栏 · 控制中心」）。11:13 位置跟随版复验：日志 track=Rect(0,0-248,552)、fill=Rect(0,300-248,552) 对应亮度 46%，edge=300、baseline=276，截图文字紧贴白色填充上沿；音量 0% 时 fill=Rect(0,552-248,552)、baseline=528，文字落到底部，纯白无阴影。"
+    },
+    "volume_bar_percent_display": {
+      "status": "OK",
+      "hookPoint": "hook com.oplus.systemui.volume.OplusVolumeSeekBar.drawActiveTrack(Canvas) after：ProgressBar.progress/max/min 算百分比，copyBackgroundRect(Rect) 取父类 mBackgroundRect，getField(\"mProgressRect\") 取 public final 填充矩形；PercentTextDrawer 以填充交界 edge 定位，文字画在填充上沿上方（自下而上填充）/ 填充末端下方（自上而下填充），12dp 纯白粗体居中，无阴影/描边。抄 LuckyTool 1.3.5_beta 的 EnableVolumeBarPercentDisplay + VolumeBarPercentKt.drawVolumeBarPercent（key enable_volume_bar_percent_display），但把固定 1/4 高度改为跟随真实位置。",
+      "classes": [
+        "com.oplus.systemui.volume.OplusVolumeSeekBar",
+        "com.luckyzyx.luckytool.hook.scopes.systemui.EnableVolumeBarPercentDisplay (参考实现)",
+        "com.luckyzyx.luckytool.hook.utils.VolumeBarPercentKt (参考实现)",
+        "com.artk.tool.hook.systemui.VolumeBarPercentHook",
+        "com.artk.tool.hook.systemui.PercentTextDrawer"
+      ],
+      "evidence": "逆向最新 LuckyTool debug APK：dex_grep 命中 enable_volume_bar_percent_display / custom_volume_bar_percent_color；decompile_one 反编译 EnableVolumeBarPercentDisplay 见 hook OplusVolumeSeekBar.drawActiveTrack(Canvas) after，反射 getProgress/getMax 与父类字段 mBackgroundRect 后调 VolumeBarPercentKt.drawVolumeBarPercent(view,canvas,progress,max,rect,color)；后者反编译见 12dp 白色粗体、rect.exactCenterX()、y=(rect.top+rect.height*0.25-density*10) 并 coerceIn(textSize, view.height-textSize*0.25)。对 systemui_17.99.02.apk 的 fast_dex + decompile_one 确认 OplusVolumeSeekBar.java 第 384 行 drawActiveTrack(Canvas) public final、第 353 行 copyBackgroundRect(Rect) public final（内部 rect.set(mBackgroundRect)），类继承 COUIVerticalSeekBar(ProgressBar 子类)。",
+      "action": "已实机验证：2026-12-20 开关打开后按音量键，截图见音量面板音量条 26% 白色百分比文字；LSPosed 日志『volume_bar_percent_display 已 hook ...drawActiveTrack(Canvas)』。归入分类「声音与音量」（2026-12-20 分类规范化，原「杂项」）。11:12-11:13 位置跟随版复验：调高到 66% 时日志 track=Rect(77,16-106,703)、fill=Rect(77,253-106,703)、edge=253、baseline=229，文字位于条上部；降到 0% 时 fill=Rect(71,704-113,704)、baseline=679，文字落到条底；截图确认跟随且纯白无阴影。反编译父类 com_coui_appcompat_seekbar_COUIVerticalSeekBar.java 第 788-792 行确认 mProgressRect 每帧按动画/变形更新（top=thumbPosition，bottom=条底），故比按 progress 比例估算更准。"
+    }
+  }
+}

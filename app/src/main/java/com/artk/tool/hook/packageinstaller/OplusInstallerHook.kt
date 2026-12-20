@@ -12,20 +12,30 @@ import java.lang.reflect.Modifier
 /**
  * OPlus 定制安装器 `OPlusPackageInstallerActivity` 上的功能。
  *
- * ### 允许降级安装（installer_allow_downgrade）
- * 安装器在解析 APK 后比较版本：apkVersion < currentVersion 时调用 `v3(8)`
- * 弹出「已安装高版本…卸载后才能继续安装」对话框，其确认按钮只会 `finish()`，
- * 无法继续安装。处理方式是 Hook 版本弹窗方法（DexKit 按 `showDialogInner`
- * 字符串定位），参数 7/8 时不弹窗、直接调用安装流程方法 `g3()`（含
- * `startAppdetail…reason` 日志）。
- *
- * 0.4.3 修复：早期硬编码 `showVersionDialog` / `startInstallFlow` 方法名，
- * 但 OPlusOS V17 上它们被混淆为 `v3` / `g3`，导致 Hook 从未挂载、开关无效。
- * 现在采用「候选方法名 + 签名校验」定位，并对两个版本名都兼容。
- *
  * ### 跳过 APK 扫描（installer_skip_scan）
- * before `checkToScanRisk(...)`，先手动调 `initiateInstall()` 再短路原方法。
- * V17 上该方法已被重命名/内联，找不到时安全跳过，不影响安装。
+ * `t2()` 是「是否需要扫描」的分支器：
+ * ```
+ * this.A2 = System.currentTimeMillis();
+ * if (this.L1 || this.P) { B3(); }                    // 需要扫描 → 扫描 UI
+ * else { this.G0.setVisibility(8); P2(); }            // 不扫描 → 继续安装
+ * ```
+ * 短路 t2() 并调 `P2()` 等价于它自身的 else 分支，只跳过耗时统计 A2 的赋值，
+ * 不改安装状态机，安全。
+ *
+ * ### 允许降级安装（installer_allow_downgrade）— 照抄 LuckyTool
+ *
+ * V17 混淆对应关系（dexdump 字符串特征反查确认）：
+ *  - `showVersionDialog(int)` = **`v3(I)V`**（字符串 `showDialogInner` 所在方法）
+ *  - `startInstallFlow()`    = **`g3()V`**（字符串 `startAppdetail` + `reason` 所在方法）
+ *
+ * LuckyTool 的实现（HookOplusPackageInstallerActivity.java）：
+ *   intercept v3(int)：参数 7 或 8 时，调 `g3()` 后 **return null**（短路原方法，不弹窗）；
+ *   其他参数 `chain.proceed()`。
+ *
+ * ⚠️ 之前失败的原因不是"方法选错"，而是没有正确短路原方法。
+ * 必须 `intercept` + `return null`，让 v3(7/8) 的方法体（showDialog）完全不执行；
+ * 若错误地让原方法继续执行，g3() 内部 e3() 会再次触发 v3(7)，形成无限递归。
+ * 这里额外加 [inInstallFlow] 重入保护作为双保险。
  */
 object OplusInstallerHook {
 
@@ -34,15 +44,6 @@ object OplusInstallerHook {
 
     private const val TAG = "ArtkTool"
     private const val CLASS_ACTIVITY = "com.android.packageinstaller.oplus.OPlusPackageInstallerActivity"
-
-    /**
-     * 版本确认弹窗方法候选名。V17 混淆为 v3；旧版 / 未混淆为 showVersionDialog。
-     * 签名统一为 `void (int)`。
-     */
-    private val VERSION_DIALOG_METHODS = arrayOf("v3", "showVersionDialog")
-
-    /** 继续安装流程方法候选名。V17 混淆为 g3；旧版为 startInstallFlow。无参 void。 */
-    private val CONTINUE_INSTALL_METHODS = arrayOf("g3", "startInstallFlow")
 
     /**
      * 扫描判定入口候选名。V17 混淆为 t2（内部决定走 B3 扫描还是 P2 继续安装），
@@ -56,8 +57,15 @@ object OplusInstallerHook {
      */
     private val CONTINUE_AFTER_SCAN_METHODS = arrayOf("P2", "initiateInstall")
 
-    /** 弹窗状态码：7=同版本替换，8=低版本（降级）。两者都应跳过确认弹窗。 */
-    private val SKIP_DIALOG_CODES = setOf(7, 8)
+    /** 版本异常对话框分发器（LuckyTool: showVersionDialog，V17 混淆为 v3）。 */
+    private val VERSION_DIALOG_METHODS = arrayOf("v3", "showVersionDialog")
+
+    /** 真正进入安装流程的方法（LuckyTool: startInstallFlow，V17 混淆为 g3）。 */
+    private val START_INSTALL_METHODS = arrayOf("g3", "startInstallFlow")
+
+    /** 重入保护：正在 g3() 里时，v3 一律放行，杜绝 v3→g3→e3→v3 递归。 */
+    @Volatile
+    private var inInstallFlow = false
 
     @Volatile
     private var applied = false
@@ -74,26 +82,30 @@ object OplusInstallerHook {
 
         var anyHooked = false
 
-        // 1) 允许降级安装：hook 版本弹窗方法，7/8 时直接走继续安装流程。
-        val versionDialog = findMethod(clazz, VERSION_DIALOG_METHODS) { m ->
-            m.parameterTypes.size == 1 && m.parameterTypes[0] == java.lang.Integer.TYPE &&
-                m.returnType == java.lang.Void.TYPE
+        // 「允许降级安装」：照抄 LuckyTool —— intercept v3(int)，7/8 时调 g3() 并 return null。
+        val versionDialog = findMethod(clazz, VERSION_DIALOG_METHODS) {
+            it.parameterTypes.size == 1 && it.parameterTypes[0] == java.lang.Integer.TYPE &&
+                it.returnType == java.lang.Void.TYPE && !Modifier.isStatic(it.modifiers)
         }
-        val continueInstall = findMethod(clazz, CONTINUE_INSTALL_METHODS) { m ->
-            m.parameterTypes.isEmpty() && m.returnType == java.lang.Void.TYPE
+        val startInstall = findMethod(clazz, START_INSTALL_METHODS) {
+            it.parameterTypes.isEmpty() && it.returnType == java.lang.Void.TYPE &&
+                !Modifier.isStatic(it.modifiers)
         }
-        if (versionDialog != null && continueInstall != null) {
+        if (versionDialog != null && startInstall != null) {
             val registered = runCatching {
                 xp.hook(versionDialog).setExceptionMode(ExceptionMode.PROTECTIVE).intercept { chain ->
-                    if (HookPrefs.isEnabled(prefs, FEATURE_ALLOW_DOWNGRADE)) {
-                        val code = chain.getArg(0) as? Int
-                        if (code in SKIP_DIALOG_CODES) {
-                            // 跳过「已安装高版本」弹窗，直接继续安装（等价点“替换当前应用”）。
-                            continueInstall.invoke(chain.thisObject)
-                            null
-                        } else {
-                            chain.proceed()
+                    val type = chain.args[0] as? Int ?: -1
+                    if (HookPrefs.isEnabled(prefs, FEATURE_ALLOW_DOWNGRADE) &&
+                        (type == 7 || type == 8) && !inInstallFlow
+                    ) {
+                        inInstallFlow = true
+                        try {
+                            startInstall.invoke(chain.thisObject)
+                        } finally {
+                            inInstallFlow = false
                         }
+                        // 关键：短路原方法，v3 的 showDialog 不执行（LuckyTool return null）
+                        null
                     } else {
                         chain.proceed()
                     }
@@ -103,27 +115,21 @@ object OplusInstallerHook {
                 anyHooked = true
                 xp.log(
                     Log.INFO, TAG,
-                    "已 hook ${versionDialog.declaringClass.simpleName}.${versionDialog.name} " +
-                        "→ 参数 7/8 时调 ${continueInstall.name}（允许降级安装）"
+                    "已 hook OPlusPackageInstallerActivity.${versionDialog.name}(int) → ${startInstall.name}（允许降级，带重入保护）"
                 )
             } else {
-                xp.log(
-                    Log.WARN, TAG,
-                    "installer_allow_downgrade hook 失败: ${registered.exceptionOrNull()?.message}"
-                )
+                xp.log(Log.WARN, TAG, "hook ${versionDialog.name} 失败: ${registered.exceptionOrNull()?.message}")
             }
         } else {
             xp.log(
                 Log.WARN, TAG,
-                "installer_allow_downgrade 未挂载：versionDialog=${versionDialog?.name} continueInstall=${continueInstall?.name}"
+                "installer_allow_downgrade 未挂载：dialog=${versionDialog?.name} start=${startInstall?.name}"
             )
         }
 
-        // 2) 跳过 APK 扫描
-        // 处理方式：before checkToScanRisk → 先调 initiateInstall() → 短路原方法。
-        // V17 上 checkToScanRisk 混淆为 t2()（决定走 B3 病毒扫描还是 P2 继续安装），
-        // initiateInstall 对应 P2()（解析包信息、进入安装确认页）。
-        // 开关开时：t2() 被短路，直接调 P2() 进入安装确认，跳过整个扫描阶段。
+        // 2) 跳过 APK 扫描：t2() 是「是否需要扫描」的分支器，短路它并调 P2() 等价于自身的
+        //    else 分支（t2 源码：if (需要扫描) B3(); else { G0.setVisibility(8); P2(); }），
+        //    只跳过耗时统计基准 A2 的赋值，不影响安装状态机，安全。
         val scanMethod = findMethod(clazz, SCAN_METHODS) {
             it.parameterTypes.isEmpty() && it.returnType == java.lang.Void.TYPE &&
                 !Modifier.isStatic(it.modifiers)

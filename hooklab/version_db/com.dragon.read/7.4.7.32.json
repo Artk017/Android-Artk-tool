@@ -1,0 +1,38 @@
+{
+  "package": "com.dragon.read",
+  "version": "7.4.7.32",
+  "versionName": "7.4.7.32",
+  "versionCode": 74732,
+  "verifiedAt": "2026-12-13T22:36:00+08:00",
+  "note": "参考逆向对象：HookVip v4.1.7 如何跳过番茄免费小说会员（非本模块 hook，仅记录研究成果）",
+  "features": {
+    "hookvip_vip_bypass_research": {
+      "status": "RESEARCH_ONLY",
+      "source": "HookVip-v4.1.7-release.Apk / top.hookvip.pro.core.C1112 (AES-CBC+XOR 字符串加密，key/iv 在 m6206(byte[],byte[]))",
+      "hookClass": "com.dragon.read.user.model.VipInfoModel",
+      "hookMethod": "<init>(String expireTime,String isVip,String leftTime,boolean isAutoCharge,boolean isUnionVip,int unionSource,boolean isAdVip,VipCommonSubType subType)",
+      "evidence": [
+        "C1112.mo668() 解密=com.dragon.read；mo669()=番茄免费小说；mo667()=解锁会员/去广告；mo666()=全版本通杀",
+        "C1112.mo670() 用 DexKit(C0972/C0855(9)) 找 VipInfoModel 所有构造器 → AbstractC2084.m4741(constructor,50,new C0609(22))",
+        "C0609.case22: args[0]='113143670061'(expireTime) args[1]='1'(isVip) args[2]='113143670061'(leftTime)；遍历参数 boolean→TRUE、int→1000000",
+        "反编译 com.dragon.read.user.model.VipInfoModel 构造器确认 8 参签名与字段映射",
+        "另两个 hook: C0609(23) 把 canFollow=false 的对象 followUserNum=5200000/fansNum=13140000/recvDiggNum=9990000；C0609(24) 命中 default 把某方法 args[0]=null(去广告)"
+      ]
+    },
+    "fanqie_unlock_vip": {
+      "status": "OK",
+      "hookClass": "com.artk.tool.hook.fanqie.FanqieVipHook",
+      "hookPoint": "VipInfoModel 全部构造器 before 改参数 + PrivilegeManager 10 个 native 判定方法 before 返回 true/1",
+      "evidence": [
+        "反编译 classes26.dex VipInfoModel(String,String,String,boolean,boolean,int,boolean,VipCommonSubType)，8 参字段映射确认",
+        "反编译 classes4.dex PrivilegeManager：isVip/hasPrivilege/hasNoAdPrivilege 等 12 个 native 方法，getInstance() 单例，updateVipInfoList 手动 new VipInfoModel",
+        "FanqieMineFragmentV2.java:1781 nsVipApi.privilegeManager().isVip() 决定我的页会员标识 → 已被 hook 接管",
+        "实机日志：VipInfoModel 构造参数已伪装 (8 参)；已 hook PrivilegeManager 判定方法 10 个；构造对象 toString 为 expireTime=113143670061,isVip=1",
+        "SVIP 购买页「暂未开通」为 Lynx/H5 + 服务器下发文案，本地 hook 无法改（与 HookVip 功能边界一致：仅本地会员权益）",
+        "全量 jadx 反编译 153402 个类后全量 grep「暂未开通」零命中 → 该文案确实不在 Java 层",
+        "isVip() 消费点覆盖 ReadFlowOneStopAdLine / ContentInTouchAdRequestManager / BrandTopViewDisplayStrategy(开屏广告) / 启动任务 / 音频特权等，本地免广告权益链路已被 hook 接管"
+      ],
+      "note": "方案源自逆向 HookVip v4.1.7 的 C1112/C0609.case22，并额外覆盖当前版本 PrivilegeManager native 判定。服务器侧权益/购买页状态不可用。"
+    }
+  }
+}

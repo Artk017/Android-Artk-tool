@@ -36,6 +36,9 @@ object ModulePrefs {
     /** 已生效基线的存储文件（app 侧私有，不进 RemotePreferences）。 */
     private const val STATE_FILE = "artk_state_prefs"
 
+    /** 每个功能最近一次改配置的时间戳前缀，配合宿主启动戳判断手动重启。 */
+    private const val KEY_CHANGED_PREFIX = "changed_"
+
     /** 本地缓存（服务未连上时兜底，保证 UI 不卡顿）。 */
     @Volatile
     private var localPrefs: SharedPreferences? = null
@@ -209,8 +212,14 @@ object ModulePrefs {
     fun isEnabled(context: Context, id: String): Boolean =
         isMasterEnabled(context) && rawEnabled(context, id)
 
+    /** 静默写入（状态校正用）：不记 changed 时间戳，避免被误判为需要重启。 */
+    fun setEnabledQuiet(context: Context, id: String, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_PREFIX + id, enabled).apply()
+    }
+
     fun setEnabled(context: Context, id: String, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_PREFIX + id, enabled).apply()
+        markChanged(context, id)
     }
 
     /**
@@ -230,6 +239,7 @@ object ModulePrefs {
 
     fun setMode(context: Context, id: String, value: String) {
         prefs(context).edit().putString(KEY_PREFIX + id, value).apply()
+        markChanged(context, id)
     }
 
     // region 已生效基线：精确判定「哪个功能真的需要重启」
@@ -262,6 +272,7 @@ object ModulePrefs {
     fun readStates(context: Context, features: List<Feature>): Map<String, FeatureState> {
         val all = runCatching { prefs(context).all }.getOrDefault(emptyMap())
         val sp = statePrefs(context)
+        reconcileHostRestarts(context, all, sp)
         val applied = runCatching { sp.all }.getOrDefault(emptyMap())
 
         val out = HashMap<String, FeatureState>(features.size)
@@ -309,6 +320,53 @@ object ModulePrefs {
         val editor = statePrefs(context).edit()
         features.forEach { editor.putString(appliedKey(it.id), valueOf(it, all)) }
         editor.apply()
+    }
+
+    /** 记录配置变更时刻；宿主在它之后重启过，就算手动重启也已生效。 */
+    private fun markChanged(context: Context, id: String) {
+        statePrefs(context).edit().putLong(KEY_CHANGED_PREFIX + id, System.currentTimeMillis()).apply()
+    }
+
+    private fun changedAt(sp: SharedPreferences, id: String): Long =
+        runCatching { sp.getLong(KEY_CHANGED_PREFIX + id, 0L) }.getOrDefault(0L)
+
+    /** HostStartedReceiver 写入：某作用域最近一次被注入/重启的时刻。 */
+    fun markHostStarted(context: Context, packageName: String) {
+        statePrefs(context).edit()
+            .putLong(HookPrefs.KEY_HOST_START_PREFIX + packageName, System.currentTimeMillis())
+            .apply()
+    }
+
+    private fun hostStartedAt(context: Context, packageName: String): Long =
+        runCatching {
+            statePrefs(context).getLong(HookPrefs.KEY_HOST_START_PREFIX + packageName, 0L)
+        }.getOrDefault(0L)
+
+    /**
+     * 宿主进程自己重启过的情况：Hook 侧写入的 host_start_<pkg> 晚于配置变更时刻，
+     * 就把这些功能的基线推到当前值，不再要求用户走模块内的「重启作用域」。
+     */
+    private fun reconcileHostRestarts(
+        context: Context,
+        all: Map<String, Any?>,
+        sp: SharedPreferences
+    ) {
+        val editor = sp.edit()
+        var reconciled = false
+        FeatureCatalog.allFeatures.forEach { feature ->
+            if (!feature.needsRestart) return@forEach
+            val started = hostStartedAt(context, feature.scope.packageName)
+            if (started <= 0L) return@forEach
+            val at = changedAt(sp, feature.id)
+            if (at > started) return@forEach
+            val value = valueOf(feature, all)
+            val key = appliedKey(feature.id)
+            if (sp.getString(key, null) != value) {
+                editor.putString(key, value)
+                reconciled = true
+            }
+        }
+        if (reconciled) editor.apply()
     }
 
     private fun statePrefs(context: Context): SharedPreferences =

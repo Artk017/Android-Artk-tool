@@ -23,13 +23,20 @@ object RunGate {
         }
     }
 
+    /**
+     * Root 是否可用。参照 LuckyTool：模块 hook 能生效本身就证明设备已 root，
+     * 以 libxposed 服务连接为首选依据；服务未连（模块未激活）时用只读环境探测兜底。
+     * 不再依赖 isRootVerified（UI 重构后已无设置入口，永远是 false）。
+     */
     fun isRootGranted(context: Context): Boolean =
-        RootChecker.detectEnvironment(context) != RootChecker.Env.NONE &&
-            ModulePrefs.isRootVerified(context)
+        ModulePrefs.isRemoteReady || RootChecker.detectEnvironment(context) != RootChecker.Env.NONE
 
-    /** 模块在 LSPosed 中是否启用；内部有 30s 缓存，避免频繁 su。 */
-    fun isModuleEnabled(context: Context): Boolean =
-        isRootGranted(context) && LsposedState.detect(context).enabled
+    /** 模块在 LSPosed 中是否激活：以 libxposed 服务连接为准（LuckyTool 同款做法），零 root、零卡顿。 */
+    fun isModuleEnabled(context: Context): Boolean = ModulePrefs.isRemoteReady
+
+    /** LSPosed 激活状态对应的显示文案，供 UI 直接用。 */
+    fun lsposedStatusLabel(): String =
+        if (ModulePrefs.isRemoteReady) "已激活 · 服务已连接" else "未激活 · 请在 LSPosed 勾选本模块"
 
     /**
      * 功能开关是否允许操作。
@@ -39,9 +46,7 @@ object RunGate {
      * LSPosed 状态由 MainActivity 在后台预热并通过广播刷新，这里绝不主动探测。
      */
     fun isReady(context: Context): Boolean =
-        isRootGranted(context) &&
-            ModulePrefs.isMasterEnabled(context) &&
-            LsposedState.cached()?.enabled == true
+        ModulePrefs.isRemoteReady && ModulePrefs.isMasterEnabled(context)
 
     /**
      * 底栏「功能 / 搜索」是否可见。
@@ -50,7 +55,5 @@ object RunGate {
      * 这里同步调用 su 会造成主线程卡顿（甚至 ANR），因此绝不在主线程重新探测。
      */
     fun canUseFeatures(context: Context): Boolean =
-        isRootGranted(context) &&
-            ModulePrefs.isMasterEnabled(context) &&
-            LsposedState.cached()?.enabled == true
+        ModulePrefs.isRemoteReady && ModulePrefs.isMasterEnabled(context)
 }

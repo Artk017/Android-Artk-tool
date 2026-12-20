@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="white">#FFFFFFFF</color>
-    <color name="black">#FF000000</color>
 
     <color name="bg">#FFF3F4F6</color>
     <color name="card">#FFFFFFFF</color>
-    <color name="accent">#FF2B7DE9</color>
     <color name="accent_soft">#FFE8F0FD</color>
     <color name="text_primary">#FF1B1B1F</color>
     <color name="text_secondary">#FF8A8A8E</color>
@@ -21,12 +19,7 @@
     <color name="cat_market">#FF32ADE6</color>
     <color name="cat_browser">#FF5B6CFF</color>
     <color name="cat_launcher">#FFFF6B6B</color>
-
-    <color name="status_ready">#FF2E7D32</color>
-    <color name="status_probe">#FFF9A825</color>
-    <color name="status_disabled">#FF9E9E9E</color>
-    <color name="status_no_inject">#FF1565C0</color>
-    <color name="status_module_only">#FF6A1B9A</color>
+    <color name="cat_ads">#FFFF6B9A</color>
     <color name="glass_card_top">#F5FFFFFF</color>
     <color name="glass_card_bottom">#EEFFFFFF</color>
     <color name="glass_card_stroke">#B3FFFFFF</color>

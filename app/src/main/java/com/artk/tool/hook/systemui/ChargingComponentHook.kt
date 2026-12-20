@@ -162,20 +162,31 @@ object ChargingComponentHook {
             ?.get(owner) as? View
         val wattView = findField(owner.javaClass, "chargeWattage", "TextView")
             ?.get(owner) as? TextView
-        wattLayout?.visibility = View.VISIBLE
+        wattLayout?.let { layout ->
+            layout.visibility = View.VISIBLE
+            // 宿主自带的 chargeWattageLayout 会画一个深色椭圆底托；
+            // 不清掉它，瓦数胶囊下面就会多出一块突兀的黑影。
+            layout.background = null
+            layout.setPadding(0, 0, 0, 0)
+            (layout as? android.view.ViewGroup)?.let { group ->
+                group.clipChildren = false
+                group.clipToPadding = false
+            }
+        }
         wattView?.let { v ->
             v.visibility = View.VISIBLE
             val density = v.resources.displayMetrics.density
             v.text = text
             v.gravity = android.view.Gravity.CENTER
-            v.setPadding((10 * density).toInt(), (4 * density).toInt(),
-                (10 * density).toInt(), (4 * density).toInt())
+            v.setPadding((8 * density).toInt(), (3 * density).toInt(),
+                (8 * density).toInt(), (3 * density).toInt())
             v.background = buildGlassCapsule(density)
-            v.setTextColor(android.graphics.Color.WHITE)
-            v.textSize = 13f
+            v.setTextColor(android.graphics.Color.argb(244, 255, 255, 255))
+            v.textSize = 12.5f
             v.typeface = Typeface.DEFAULT_BOLD
-            v.setShadowLayer(2 * density, 0f, 0.6f * density,
-                android.graphics.Color.argb(160, 0, 0, 0))
+            v.setIncludeFontPadding(false)
+            v.setShadowLayer(0.8f * density, 0f, 0.3f * density,
+                android.graphics.Color.argb(90, 0, 0, 0))
             v.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
             val lp = v.layoutParams
             if (lp != null) {
@@ -221,44 +232,31 @@ object ChargingComponentHook {
     }
 
     /**
-     * Artk 液态玻璃胶囊背景：双层叠加——
-     *  底层深色半透明渐变玻璃，上层半透明白高光描边，营造悬浮玻璃质感。
+     * 轻量磨砂胶囊：低对比半透明底 + 极细描边。
+     * 刻意不加厚重阴影和内高光，避免锁屏充电环下方出现突兀的椭圆底托。
      */
     private fun buildGlassCapsule(density: Float): android.graphics.drawable.Drawable {
-        val radius = 11 * density
+        val radius = 9 * density
         val body = android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.RECTANGLE
             cornerRadius = radius
             orientation = android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM
             colors = intArrayOf(
-                android.graphics.Color.argb(215, 40, 44, 60),  // 顶部：玻璃反光
-                android.graphics.Color.argb(235, 16, 18, 30)   // 底部：深玻璃
+                android.graphics.Color.argb(96, 24, 26, 34),
+                android.graphics.Color.argb(76, 12, 13, 20)
             )
         }
-        // 顶部内高光：模拟玻璃材质受光面的反光条
-        val highlight = android.graphics.drawable.GradientDrawable().apply {
-            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-            cornerRadius = radius
-            orientation = android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM
-            colors = intArrayOf(
-                android.graphics.Color.argb(110, 255, 255, 255),
-                android.graphics.Color.argb(0, 255, 255, 255)
-            )
-        }
-        val highlightInset = android.graphics.drawable.InsetDrawable(
-            highlight, 0, 0, 0, (6 * density).toInt()
-        )
         val border = android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.RECTANGLE
             cornerRadius = radius
-            setStroke((1 * density).toInt().coerceAtLeast(1),
-                android.graphics.Color.argb(190, 255, 255, 255))
+            setStroke(
+                (0.8f * density).toInt().coerceAtLeast(1),
+                android.graphics.Color.argb(54, 255, 255, 255)
+            )
             setColor(android.graphics.Color.TRANSPARENT)
         }
-        // 层级：底(深玻璃) → 高光 → 描边
-        return android.graphics.drawable.LayerDrawable(
-            arrayOf(body, highlightInset, border)
-        )
+        // 层级：半透明底 → 极细描边；不再叠白色高光条，避免出现廉价塑料感。
+        return android.graphics.drawable.LayerDrawable(arrayOf(body, border))
     }
 
     private fun callInt(target: Any, name: String): Int? = runCatching {

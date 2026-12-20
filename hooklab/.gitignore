@@ -1,0 +1,14 @@
+# 本地大文件与自动产物，不进仓库
+apks/
+cache/
+__pycache__/
+*.pyc
+*.log
+
+# 全量反编译 / 解包产物（体积大、可重建）：reports 下的目录一律忽略，
+# 只放行按需单类反编译报告与 dex 检索结果。
+reports/*/
+!reports/single/
+!reports/dex_grep/
+
+# 保留：reports/single/、reports/dex_grep/ 与 reports/*.json 配置

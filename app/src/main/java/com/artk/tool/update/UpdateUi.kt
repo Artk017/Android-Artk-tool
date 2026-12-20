@@ -4,7 +4,6 @@ import android.app.Activity
 import android.widget.Toast
 import com.artk.tool.BuildConfig
 import com.artk.tool.R
-import com.artk.tool.ui.ArtkDialog
 
 /**
  * 更新检查的界面层：后台线程取版本，回主线程弹窗。
@@ -32,9 +31,9 @@ object UpdateUi {
     private fun show(activity: Activity, releases: List<ReleaseInfo>) {
         val preferred = UpdateChecker.preferred(releases)
         if (preferred == null) {
-            ArtkDialog.showMessage(activity,
-                activity.getString(R.string.update_title),
-                activity.getString(R.string.update_failed))
+            android.widget.Toast.makeText(activity,
+                activity.getString(R.string.update_failed),
+                android.widget.Toast.LENGTH_SHORT).show()
             return
         }
         val hasUpdate = UpdateChecker.compareVersion(preferred.version, BuildConfig.VERSION_NAME) > 0

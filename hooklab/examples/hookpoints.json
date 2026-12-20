@@ -1,0 +1,15 @@
+{
+  "_doc": "hookpoints.json 示例：给 verify_hookpoints.py 用，从 jadx 反编译源码验证类/方法是否存在。",
+  "browser_remove_home_shortcuts": {
+    "class": "com.heytap.browser.browser_navi.simple.ui.SimpleHotsContainer",
+    "methods": ["onFinishInflate"]
+  },
+  "browser_remove_search_suggest_title": {
+    "class": "com.heytap.browser.main.home.simple.navi.SimpleNaviTitleView",
+    "methods": ["i0", "j0"]
+  },
+  "browser_remove_search_suggest_card": {
+    "class": "com.heytap.browser.search.suggest.card.viewholder.DarkWordCard",
+    "methods": ["setVisible", "A"]
+  }
+}

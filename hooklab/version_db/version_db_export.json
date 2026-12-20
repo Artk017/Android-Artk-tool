@@ -1,0 +1,495 @@
+{
+  "schema": 1,
+  "exportedAt": "2026-12-20T11:22:17+08:00",
+  "description": "Artk Tool Hook 点版本兼容性数据库",
+  "versions": [
+    {
+      "_schema": 1,
+      "package": "com.android.systemui",
+      "versionName": "17.99.02",
+      "versionCode": 0,
+      "verifiedAt": "2026-12-20T11:14:00+08:00",
+      "source": "fast_dex 秒级验证 + decompile_one 单类反编译（PJZ110 / ColorOS V17 / SystemUI.apk 实机抓取）",
+      "note": "ColorOS 系统应用。SystemUI 17.99.02 从 /system_ext/priv-app/SystemUI/SystemUI.apk 抓取(99MB)。状态栏文字/图标颜色由 DarkIconDispatcherImpl 统一分发，hook 单点即可全状态栏生效。",
+      "features": {
+        "statusbar_clock_red_one": {
+          "status": "OK",
+          "hookPoint": "hook TextView.setText(CharSequence,BufferType)：当 owner 是时钟控件（StatClock/OplusKeyguardStatusBarClock/SimpleQsClock/Clock）且开关开时，用 chain.proceed([带 ForegroundColorSpan 的文本, SPANNABLE]) 从源头把小时位前 2 位里的 '1' 染红；颜色反射 com.android.systemui.R$color.red_clock_hour_color，失败回退 #FFE53935",
+          "classes": [
+            "com.oplus.systemui.statusbar.widget.StatClock",
+            "com.oplus.systemui.statusbar.widget.OplusKeyguardStatusBarClock",
+            "com.oplus.systemui.qs.widget.SimpleQsClock",
+            "com.android.systemui.statusbar.policy.Clock",
+            "com.oplus.systemui.common.clock.OplusClockExImpl",
+            "com.android.systemui.statusbar.policy.RedOneStyleObserver"
+          ],
+          "evidence": "★状态栏时钟真实类是 com.oplus.systemui.statusbar.widget.StatClock（继承 AOSP Clock），不是 Clock 本身——靠 hook 内诊断日志 [diag] 打出 owner 类名才发现。decompile_one 反编译 StatClock：它重写 setText(CharSequence,BufferType)，第 261 行有去重 if (TextUtils.equals(charSequence,getText())) return，所以『proceed 后再 setText 红色 Spannable』无效（toString 相同被去重拦截），这就是日志显示已上色但屏幕没红的原因。libxposed Chain 有 proceed(Object[] args)（javap 确认），用替换参数调用原方法从源头生效才对。另：OplusClockExImpl.setTextWithRedOneStyle 关闭分支会 textView.post(setText 普通文本) 异步覆盖，且 Clock.onDarkChanged 依赖其返回值决定是否 setTextColor(tint)，短路返回 true 会导致时间色与图标脱节——故最终只用 setText 源头 hook，不碰这两个方法。2026-12-13 真机验证：14:43 打开开关 soft-reboot 后小时位 1 变红（红色像素 323），14:44 时间跳变后仍红（366）——修复了『时间一变就失效』；深色/浅色背景下时间其余字符均与信号/电池图标同色，仅 1 恒红。",
+          "action": "已验证通过。颜色用系统 red_clock_hour_color（反射失败回退 #FFE53935）；如需自定义颜色可扩展 pref"
+        },
+        "statusbar_alarm_icon_window": {
+          "status": "OK",
+          "hookPoint": "hook com.android.systemui.statusbar.phone.ui.StatusBarIconControllerImpl.setIconVisibility(String,boolean)：仅闹钟 slot 生效，源头替换 visible 参数(chain.proceed(newArgs))；用该类 public final mContext 取 AlarmManager.getNextAlarmClock().getTriggerTime()，仅当 0 < triggerTime-now <= N*3600_000 时允许显示。模式 0/1/2/3/4 = 默认/12h/10h/8h/6h。2026-12-20 起改为 30 秒周期重判定：apply 时启动 Handler 轮询，缓存 owner/Method/slot 后反射调 setIconVisibility(slot,true) 触发本 hook，每次用 System.currentTimeMillis() 重读 nextAlarmClock，覆盖跨天/重复闹钟/深睡/SystemUI 进程重启；日志按窗口状态翻转或最长 10 分钟节流。",
+          "classes": [
+            "com.android.systemui.statusbar.phone.ui.StatusBarIconControllerImpl",
+            "com.oplus.systemui.statusbar.phone.OplusPhoneStatusBarPolicyExImpl",
+            "com.oplus.systemui.statusbar.observer.StatusBarAlarmStateObserver",
+            "com.oplusos.systemui.common.settingsvalue.CommonSettingsValueProxy",
+            "com.android.systemui.statusbar.policy.NextAlarmControllerImpl",
+            "com.android.systemui.statusbar.systemstatusicons.alarm.ui.viewmodel.NextAlarmIconViewModel"
+          ],
+          "evidence": "hooklab: fast_dex 1.33s 命中 38 个 Alarm 类；decompile_one 反编译 OplusPhoneStatusBarPolicyExImpl(69.9KB) 见第 962 行 updateAlarm(boolean) 有两条分支——!FeatureOption.isExpRegion()(国内正式版) 走 CommonSettingsValueProxy.getStatusBarAlarmIconState(context)==1 后直接 setIconVisibility 并 return，完全不读 getNextAlarmClock()；只有 isExpRegion() 才读 getNextAlarmClock(-2) 且仅判 triggerTime>0。StatusBarAlarmStateObserver.getKey()=KEY_STATUS_BAR_ALARM_ICON_STATUS、getUri()=toSystemUri()；真机 settings list system 见 ALARM_STATE=0 / next_alarm_formatted= 空(当前无闹钟)，印证国内版由闹钟 app 写该设置值，重复闹钟启用期间恒为 1 导致图标常驻 6 天。两分支最终都汇到 StatusBarIconControllerImpl.setIconVisibility(String,boolean)，其实现(第 372 行)有 if (iconHolder.isVisible()==z) return 去重，故必须源头替换参数；该类 mContext 为 public final Context 可取 AlarmManager。NextAlarmIconViewModel 有 RefactorFlagUtils.assertOnEngBuild，正式版不走 compose 新路径。",
+          "action": "已实现 12/10/8/6 小时四档 + 默认。2026-12-13 首次实机验证通过。2026-12-20 用户反馈使用一周后跨天失效：周一 10:00 显示、周二 10:00 及以后不显示，需重新开关闹钟才恢复；根因是旧版只在窗口起点/响铃时刻各 postDelayed 一次长延时刷新，Handler 基于 uptimeMillis（深睡冻结）导致几十小时任务被拖丢，SystemUI 进程重启后排期归零，而 ALARM_STATE 不变时系统不会再调 updateAlarm。已改为 30 秒周期重判定（短延时、wall clock 判定、进程重启自动重启轮询），并用 decompile_one 复核 StatusBarIconControllerImpl.java:372 的 isVisible 去重逻辑未变。"
+        },
+        "statusbar_charge_color": {
+          "status": "OK",
+          "hookPoint": "hook com.oplus.systemui.statusbar.pipeline.battery.ui.viewmodel.LocationBasedBatteryViewModel.access$updateChargeColor(vm) after：ChargeStateModel.getSuperVoocCharging()/getWirelessVoocCharging() 为真时，把 vm.chargeIconColor 字段覆盖为系统 pps 紫色(com.android.systemui:color/battery_progress_bar_color_pps → coui_color_additional_purple #FFA723FF 浅色/#FFAC33FF 深色)；普通充电(charging)与未充电完全放行原逻辑(普通充电本就是 #FF00BD13 绿色)",
+          "classes": [
+            "com.oplus.systemui.statusbar.pipeline.battery.ui.viewmodel.LocationBasedBatteryViewModel",
+            "com.oplus.systemui.statusbar.pipeline.battery.data.model.ChargeStateModel",
+            "com.oplus.systemui.statusbar.pipeline.battery.ui.model.StatBatteryIcon",
+            "com.oplus.systemui.statusbar.pipeline.battery.ui.binder.BatteryViewBinder",
+            "com.oplus.systemui.statusbar.pipeline.battery.ui.view.StatBatteryMeterView"
+          ],
+          "evidence": "hooklab: fast_dex 命中 BatteryViewBinder/StatBatteryMeterView/LocationBasedBatteryViewModel/ChargeStateModel；decompile_one(单类 6~16s) 反编译 LocationBasedBatteryViewModel(98.6KB) 第 780~804 行 access$updateChargeColor 完整分支：heat→heat_state(橙)；superVooc&&>=100W&&voocSpecialColorShow→pps(紫)；superVooc&&>=33W&&voocSpecialColorShow→svooc1(蓝#FF0080FF)；wirelessVooc&&voocSpecialColorShow→svooc1；charging→vooc(绿#FF00BD13)；否则系统 tint。结果写 vm.chargeIconColor(public int)，被 getProgressColor(第927行) 与 drawable.setTint(第1045行) 消费。StatBatteryIcon.specialProgressColor 是 boolean，经 BatteryViewBinder.setSpecialColor 起作用。aapt dump resources 确认颜色链：pps→coui_color_additional_purple #FFA723FF(浅)/#FFAC33FF(深)，vooc→additional_green #FF00BD13(浅)/#FF24B232(深)，svooc1→additional_blue #FF0080FF。ColorOS16 的紫色资源在 V17 仍存在，只是 voocSpecialColorShow 判定被改窄，自家快充走不到紫色分支。真机 dumpsys battery: USB 充电中 ChargeFastCharger=false(普通充电) → 截图为绿色，符合。用户提供的两张截图(17:45)确认：未充电灰 58 / 充电绿 59+闪电，要改的是充电绿。",
+          "action": "已实现开关(自家快充紫/其余绿)；待真机快充状态实机观察（当前仅普通充电 USB）。紫色用系统 pps 资源跟随深浅主题，反射失败回退 #FFA723FF"
+        },
+        "charge_info_notification": {
+          "status": "OK",
+          "hookPoint": "SystemUI 侧 ChargeInfoNotifyHook：ArtkEntry.notifyHostStarted 的 Application.onCreate intercept 里 install()，注册 BATTERY_CHANGED + android.intent.action.ADDITIONAL_BATTERY_CHANGED 并 3 秒轮询兜底；读 level/batterycurrent/chargervoltage/chargertechnology/fast_chg_type/pps_chg_mode/chargeplugged 实时字段；技术名按 LuckyTool 1.3.5_beta StatusBarBatteryInfoNotify.sendNotification 的 OPlusOSVERSION>=34 分支映射（Normal/PD/QC/VOOC/AirVOOC/SUPERVOOC/PrivatePPS/PublicPPS/PublicUFCS/PrivateUFCS）",
+          "classes": [
+            "com.artk.tool.hook.systemui.ChargeInfoNotifyHook",
+            "com.artk.tool.entry.ArtkEntry.notifyHostStarted",
+            "com.artk.tool.core.ChargeInfoController (仅清理旧 app 侧通知)",
+            "com.luckyzyx.luckytool.hook.scopes.systemui.StatusBarBatteryInfoNotify (参考实现)",
+            "com.itos.coui.navigation.NavigationBarKt$$ExternalSyntheticLambda15 (LuckyTool 广播回调)"
+          ],
+          "evidence": "逆向 LuckyTool-1.3.5_beta.apk：fast_dex 命中 StatusBarBatteryInfoNotify，decompile_one 反编译见 getChargeInfo$1() 通过 SystemUI 的 OplusCharger.queryChargeInfo() 读 Properties；onHook 的 appLifecycle 注册 BATTERY_CHANGED 与 ADDITIONAL_BATTERY_CHANGED；回调从附加广播读 chargertechnology/chargewattage/pps_chg_mode/cpa_charge_wattage 后 initInfo()+initSend()。实机 dumpsys activity broadcasts 见 ADDITIONAL_BATTERY_CHANGED 由 uid=1000 频繁下发，extras 含 level=46, batterycurrent=-33, chargervoltage=4665, chargeplugged=2, chargertechnology=0, fast_chg_type=0, pps_chg_mode=0。旧实现只听标准 BATTERY_CHANGED 且 resolveTech(0,...) 恒返回 Normal，通知停在 41% / 4.39V 而 dumpsys battery 实际 46% / 3.889V。先改为 app 侧 FGS + 附加广播可实时更新，但用户重启后发现通知完全不显示：app 进程被 ColorOS 回收 / 自启被拦，FGS 起不来（dumpsys activity services 为空）。最终改为 SystemUI 侧常驻广播，与 LuckyTool 一致；2026-12-14 08:11 杀掉 SystemUI 进程让新模块注入后，日志出现『充电信息通知 SystemUI 侧就绪』且挂载 10 项，通知由 com.android.systemui 发布为 52% / 4.66V / 29.8°C / 172mA / 0.8W / Normal / USB，与广播 extras 一致。",
+          "action": "已实机验证：SystemUI 进程重启后 LSPosed 注入 10 项，dumpsys activity broadcasts 显示本模块 filter 收到 ADDITIONAL_BATTERY_CHANGED；dumpsys notification 的 appInfo=com.android.systemui。app 侧 ChargeInfoService 已删除，ChargeInfoController 只负责清理旧通知，避免双份。小图标由 android.R.drawable.ic_dialog_info 改为模块资源 com.artk.tool:drawable/ic_charge_notify，通过 Icon.createWithResource 显式指定模块包；aapt 确认 id=0x7f070111。最终采用用户提供的 SVG（电池圆角轮廓 + 闪电镂空），用单色 + fillType=evenOdd 把闪电挖成透明孔以适配通知小图标统一着色；通知栏截图确认图标与功能对应。"
+        },
+        "liquid_cloud_live_alert": {
+          "status": "OK",
+          "hookPoint": "CapsuleViaLiveAlertHook(SystemUI)：hook OplusLiveAlertFilters.filterEntry 把 Via 下载通知 entryFlag 0→7，并 hook Notification.isPromotedOngoing() 对其返回 true；ViaDownloadCaptureHook(Via)：hook uz1$d.b()(NotificationCompat.Builder.build) 注入 android.requestPromotedOngoing=true + android.shortCriticalText=<pct>% 与 FLAG_PROMOTED_ONGOING(262144)；纯胶囊：isPromotedOngoing 调用栈限定 + entryToLiveAlert(entryFlag→1) + HideLocallyDismissedNotifsCoordinator$1.shouldFilterOut；isGroupSummary() 排除 GROUP_SUMMARY 摘要通知以消除空壳展开卡；FrontAppCapsuleHook(插件 ClassLoader via onPluginConnected → handleOnFrontAppSwitch) 实现前台显示胶囊；isDownloadNotification/isViaDownload 排除 FOREGROUND 频道以移除概要卡；Via 侧 uz1$d.n() 源头替换图标 + ViaCancelActionHook 追加取消按钮(PendingIntent→qg3.m())",
+          "classes": [
+            "com.oplus.systemui.statusbar.notification.livealert.data.repository.OplusLiveAlertFilters",
+            "com.oplus.systemui.statusbar.notification.livealert.data.repository.OplusLiveAlertNotificationsRepository",
+            "com.oplus.systemui.notification.livealert.data.repository.OplusLiveAlertFilterByNotification",
+            "uz1$d (Via NotificationCompat.Builder)"
+          ],
+          "evidence": "参考项目 ByteJuno/HuaweiPods-ColorOS docs/coloros17-deep-adaptation-20261030.md §2.8 + coloros17-adaptation.md；本机反编译 OplusLiveAlertFilters/filterByNotification/NotificationsRepository 确认 7 位掩码与 isPromotedOngoing 判定。实机日志：[胶囊提升] entryFlag 0→7、[胶囊通知] requestPromotedOngoing=true pct=0 ch=mark.via.FOREGROUND、isPromotedOngoing hook 已挂；dumpsys notification 出现 android.requestPromotedOngoing=Boolean(true) 与 android.shortCriticalText=String(100%)。",
+          "note": "最终形态：状态栏胶囊显示 Via 浏览器图标 + 下载百分比（前台/后台均显示）；点开胶囊展开一张详细下载卡，含「暂停/恢复」+「取消」两个按钮；下载完成后通知追加「查看」按钮(ACTION_VIEW 打开文件)并在 5 秒后自动 cancelAll 清除通知与胶囊（不含自动展开——用户明确不要），点取消真正取消并删除下载任务，并主动清除 Via 自己的活动通知使胶囊立即消失；通知栏/锁屏无卡片，无概要卡与空壳卡。"
+        },
+        "control_center_progress_percent": {
+          "status": "OK",
+          "hookPoint": "hook com.oplus.systemui.qs.base.seek.OplusQsVerticalSeekBar.onDraw(Canvas) after：ProgressBar.progress/max/min 算百分比，getBackgroundRect() 取 mBackgroundRect，getField(\"mProgressRect\") 取父类 COUIVerticalSeekBar public final 填充矩形；PercentTextDrawer 由填充与轨道的贴合关系判定自下而上/自上而下填充，取交界 edge，文字基线 = edge - 3dp - descent（即填充上沿上方），clamp 在轨道内，TextPaint 12dp 纯白粗体居中，无阴影/描边。抄 LuckyTool 1.3.5_beta 的 EnableControlCenterProgressPercentDisplay（key enable_control_center_progress_percent_display），但把固定 1/4 高度改为跟随真实位置。",
+          "classes": [
+            "com.oplus.systemui.qs.base.seek.OplusQsVerticalSeekBar",
+            "com.luckyzyx.luckytool.hook.scopes.systemui.EnableControlCenterProgressPercentDisplay (参考实现)",
+            "com.artk.tool.hook.systemui.ControlCenterProgressPercentHook",
+            "com.artk.tool.hook.systemui.PercentTextDrawer"
+          ],
+          "evidence": "逆向最新 LuckyTool_v1.3.5_beta_ci2612190103(24781)_debug.apk：dex_grep 命中 enable_control_center_progress_percent_display / custom_control_center_progress_percent_color；fast_dex + decompile_one 反编译 EnableControlCenterProgressPercentDisplay 见 onHook() hook OplusQsVerticalSeekBar.onDraw(Canvas) after，反射 getProgress/getMax/getWidth/getHeight 后 canvas.drawText(progress*100/max + '%')，12dp 白色粗体、x=width/2、y=height*0.25-density*10。再对 systemui_17.99.02.apk 做 fast_dex + decompile_one：OplusQsVerticalSeekBar.java 第 225 行 onDraw(Canvas) 存在、第 189 行 getBackgroundRect() public final 返回 mBackgroundRect，类继承 COUIVerticalSeekBar(ProgressBar 子类)。",
+          "action": "已实机验证：2026-12-20 开关打开后展开控制中心，截图见亮度条 48%、音量条 20% 白色百分比文字；LSPosed 日志『control_center_progress_percent 已 hook ...onDraw(Canvas)』。归入分类「控制中心」（2026-12-20 分类规范化，原「状态栏 · 控制中心」）。11:13 位置跟随版复验：日志 track=Rect(0,0-248,552)、fill=Rect(0,300-248,552) 对应亮度 46%，edge=300、baseline=276，截图文字紧贴白色填充上沿；音量 0% 时 fill=Rect(0,552-248,552)、baseline=528，文字落到底部，纯白无阴影。"
+        },
+        "volume_bar_percent_display": {
+          "status": "OK",
+          "hookPoint": "hook com.oplus.systemui.volume.OplusVolumeSeekBar.drawActiveTrack(Canvas) after：ProgressBar.progress/max/min 算百分比，copyBackgroundRect(Rect) 取父类 mBackgroundRect，getField(\"mProgressRect\") 取 public final 填充矩形；PercentTextDrawer 以填充交界 edge 定位，文字画在填充上沿上方（自下而上填充）/ 填充末端下方（自上而下填充），12dp 纯白粗体居中，无阴影/描边。抄 LuckyTool 1.3.5_beta 的 EnableVolumeBarPercentDisplay + VolumeBarPercentKt.drawVolumeBarPercent（key enable_volume_bar_percent_display），但把固定 1/4 高度改为跟随真实位置。",
+          "classes": [
+            "com.oplus.systemui.volume.OplusVolumeSeekBar",
+            "com.luckyzyx.luckytool.hook.scopes.systemui.EnableVolumeBarPercentDisplay (参考实现)",
+            "com.luckyzyx.luckytool.hook.utils.VolumeBarPercentKt (参考实现)",
+            "com.artk.tool.hook.systemui.VolumeBarPercentHook",
+            "com.artk.tool.hook.systemui.PercentTextDrawer"
+          ],
+          "evidence": "逆向最新 LuckyTool debug APK：dex_grep 命中 enable_volume_bar_percent_display / custom_volume_bar_percent_color；decompile_one 反编译 EnableVolumeBarPercentDisplay 见 hook OplusVolumeSeekBar.drawActiveTrack(Canvas) after，反射 getProgress/getMax 与父类字段 mBackgroundRect 后调 VolumeBarPercentKt.drawVolumeBarPercent(view,canvas,progress,max,rect,color)；后者反编译见 12dp 白色粗体、rect.exactCenterX()、y=(rect.top+rect.height*0.25-density*10) 并 coerceIn(textSize, view.height-textSize*0.25)。对 systemui_17.99.02.apk 的 fast_dex + decompile_one 确认 OplusVolumeSeekBar.java 第 384 行 drawActiveTrack(Canvas) public final、第 353 行 copyBackgroundRect(Rect) public final（内部 rect.set(mBackgroundRect)），类继承 COUIVerticalSeekBar(ProgressBar 子类)。",
+          "action": "已实机验证：2026-12-20 开关打开后按音量键，截图见音量面板音量条 26% 白色百分比文字；LSPosed 日志『volume_bar_percent_display 已 hook ...drawActiveTrack(Canvas)』。归入分类「声音与音量」（2026-12-20 分类规范化，原「杂项」）。11:12-11:13 位置跟随版复验：调高到 66% 时日志 track=Rect(77,16-106,703)、fill=Rect(77,253-106,703)、edge=253、baseline=229，文字位于条上部；降到 0% 时 fill=Rect(71,704-113,704)、baseline=679，文字落到条底；截图确认跟随且纯白无阴影。反编译父类 com_coui_appcompat_seekbar_COUIVerticalSeekBar.java 第 788-792 行确认 mProgressRect 每帧按动画/变形更新（top=thumbPosition，bottom=条底），故比按 progress 比例估算更准。"
+        }
+      }
+    },
+    {
+      "_schema": 1,
+      "package": "com.coloros.weather2",
+      "versionName": "17.13.4",
+      "versionCode": 17013004,
+      "verifiedAt": "2026-12-07T01:09:35+08:00",
+      "source": "实机 LSPosed 日志 + fast_dex 秒级验证（PJZ110 / ColorOS V17）",
+      "note": "ColorOS 系统应用。Hook 用混淆类名，版本升级后需用 fast_dex 重新确认类名/方法名。",
+      "features": {
+        "weather_remove_ad": {
+          "status": "OK",
+          "hookPoint": "OperationsCardAdManager.getOperationsCardAd() 返回空列表 + BannerController.setBannerData(List,int,boolean,boolean) 剔除 adUid != null 的 BannerItem + OPPOFeedAdItemCreator.create() 返回 null",
+          "classes": [
+            "com.oplus.weather.ad.OperationsCardAdManager",
+            "com.oplus.weather.indexoperations.BannerController",
+            "com.oplus.weather.main.view.itemview.OPPOFeedAdItemCreator"
+          ],
+          "evidence": "01:09 实机日志: 天气移除广告 Hook 已注册 (轮播=true, 信息流=true)；fast_dex 0.87s 确认三个类及方法均存在"
+        }
+      }
+    },
+    {
+      "package": "com.dragon.read",
+      "version": "7.4.7.32",
+      "versionName": "7.4.7.32",
+      "versionCode": 74732,
+      "verifiedAt": "2026-12-13T22:36:00+08:00",
+      "note": "参考逆向对象：HookVip v4.1.7 如何跳过番茄免费小说会员（非本模块 hook，仅记录研究成果）",
+      "features": {
+        "hookvip_vip_bypass_research": {
+          "status": "RESEARCH_ONLY",
+          "source": "HookVip-v4.1.7-release.Apk / top.hookvip.pro.core.C1112 (AES-CBC+XOR 字符串加密，key/iv 在 m6206(byte[],byte[]))",
+          "hookClass": "com.dragon.read.user.model.VipInfoModel",
+          "hookMethod": "<init>(String expireTime,String isVip,String leftTime,boolean isAutoCharge,boolean isUnionVip,int unionSource,boolean isAdVip,VipCommonSubType subType)",
+          "evidence": [
+            "C1112.mo668() 解密=com.dragon.read；mo669()=番茄免费小说；mo667()=解锁会员/去广告；mo666()=全版本通杀",
+            "C1112.mo670() 用 DexKit(C0972/C0855(9)) 找 VipInfoModel 所有构造器 → AbstractC2084.m4741(constructor,50,new C0609(22))",
+            "C0609.case22: args[0]='113143670061'(expireTime) args[1]='1'(isVip) args[2]='113143670061'(leftTime)；遍历参数 boolean→TRUE、int→1000000",
+            "反编译 com.dragon.read.user.model.VipInfoModel 构造器确认 8 参签名与字段映射",
+            "另两个 hook: C0609(23) 把 canFollow=false 的对象 followUserNum=5200000/fansNum=13140000/recvDiggNum=9990000；C0609(24) 命中 default 把某方法 args[0]=null(去广告)"
+          ]
+        },
+        "fanqie_unlock_vip": {
+          "status": "OK",
+          "hookClass": "com.artk.tool.hook.fanqie.FanqieVipHook",
+          "hookPoint": "VipInfoModel 全部构造器 before 改参数 + PrivilegeManager 10 个 native 判定方法 before 返回 true/1",
+          "evidence": [
+            "反编译 classes26.dex VipInfoModel(String,String,String,boolean,boolean,int,boolean,VipCommonSubType)，8 参字段映射确认",
+            "反编译 classes4.dex PrivilegeManager：isVip/hasPrivilege/hasNoAdPrivilege 等 12 个 native 方法，getInstance() 单例，updateVipInfoList 手动 new VipInfoModel",
+            "FanqieMineFragmentV2.java:1781 nsVipApi.privilegeManager().isVip() 决定我的页会员标识 → 已被 hook 接管",
+            "实机日志：VipInfoModel 构造参数已伪装 (8 参)；已 hook PrivilegeManager 判定方法 10 个；构造对象 toString 为 expireTime=113143670061,isVip=1",
+            "SVIP 购买页「暂未开通」为 Lynx/H5 + 服务器下发文案，本地 hook 无法改（与 HookVip 功能边界一致：仅本地会员权益）",
+            "全量 jadx 反编译 153402 个类后全量 grep「暂未开通」零命中 → 该文案确实不在 Java 层",
+            "isVip() 消费点覆盖 ReadFlowOneStopAdLine / ContentInTouchAdRequestManager / BrandTopViewDisplayStrategy(开屏广告) / 启动任务 / 音频特权等，本地免广告权益链路已被 hook 接管"
+          ],
+          "note": "方案源自逆向 HookVip v4.1.7 的 C1112/C0609.case22，并额外覆盖当前版本 PrivilegeManager native 判定。服务器侧权益/购买页状态不可用。"
+        }
+      }
+    },
+    {
+      "_schema": 1,
+      "_doc": "Hook 点版本兼容性数据库。每次实机验证后由一个版本生成一条记录。数据只存电脑（_ref/version_db/），不写手机，避免占用设备空间。攒够后一次性导出到 GitHub/Gitee。",
+      "package": "com.heytap.browser",
+      "versionName": "40.10.23.9.1",
+      "versionCode": null,
+      "verifiedAt": "2026-12-06T23:56:00+08:00",
+      "source": "实机 LSPosed 日志（PJZ110 / Android 17）",
+      "note": "这是系统预装基线版本。此前验证过的新版 40.10.26.1 更新被真机 reboot 清掉，当前跑在基线版。",
+      "features": {
+        "browser_remove_home_shortcuts": {
+          "status": "OK_FEATURE_BASED",
+          "hookPoint": "onFinishInflate + setVisibility(int) 兜底（严格判断 thisObject 是 SimpleHotsContainer 实例）",
+          "classes": [
+            "com.heytap.browser.browser_navi.simple.ui.SimpleHotsContainer"
+          ],
+          "evidence": "00:24 实机: 简洁模式主页搜索栏下方无快捷入口 ✅；中途踩坑 hook View.setVisibility 未判断实例导致黑屏，已修",
+          "fallback": "inflate 兜底应生效，需实机确认快捷入口是否真的隐藏"
+        },
+        "browser_remove_search_suggest": {
+          "status": "FIXED_FEATURE_BASED",
+          "hookPoint": "TitleBarHome abstract boolean 无参方法(j0) + DarkWordCard.setVisible + TextView.setHint(parent链含BrowserInputComboView时清空)",
+          "classes": [
+            "com.heytap.browser.home.TitleBarHome",
+            "com.heytap.browser.search.suggest.card.viewholder.DarkWordCard",
+            "com.heytap.browser.search.input.BrowserInputComboView"
+          ],
+          "evidence": "00:30 实机: 特征定位 V1/H2/j1 + hook TextView.setHint(parent校验) → 输入框热词hint完全清空，无痕模式保留 ✅",
+          "effect": "搜索页搜索框下方推荐词有效（DarkWordCard 生效），首页搜索栏热词无效（i0 未命中）"
+        },
+        "browser_remove_search_assist": {
+          "status": "OK",
+          "hookPoint": "InputCursorBar.textView0..3 GONE",
+          "classes": [
+            "com.heytap.browser.search.assist.InputCursorBar"
+          ],
+          "evidence": "输入助手栏前4项已隐藏，无痕模式保留（uiautomator 确认）"
+        }
+      }
+    },
+    {
+      "_schema": 1,
+      "package": "com.heytap.browser",
+      "versionName": "40.10.26.1",
+      "versionCode": null,
+      "verifiedAt": "2026-12-06T22:00:00+08:00",
+      "source": "实机 LSPosed 日志 + jadx 反编译确认（原默认适配版本）",
+      "note": "默认适配版本。当前设备回退到基线 40.10.23.9.1（真机 reboot 清掉更新）。",
+      "features": {
+        "browser_remove_search_suggest": {
+          "status": "OK",
+          "hookPoint": "TitleBarHome.i0() 恒 false + DarkWordCard.setVisible() 恒 false + BrowserInputComboView.d2(TextView, DarkWordItem)",
+          "evidence": "40.10.26.1 实机验证；基线版方法改名为 j0/V1，已通过特征定位兼容"
+        },
+        "browser_remove_home_shortcuts": {
+          "status": "OK",
+          "hookPoint": "SimpleHotsContainer.onFinishInflate() 后 setVisibility(GONE)",
+          "evidence": "40.10.26.1 实机验证"
+        },
+        "browser_remove_search_assist": {
+          "status": "OK",
+          "hookPoint": "第一栏 g 与第二栏 InputCursorBar 前 4 个 TextView 设 GONE，保留无痕模式",
+          "evidence": "40.10.26.1 实机验证"
+        }
+      }
+    },
+    {
+      "_schema": 1,
+      "package": "com.heytap.browser",
+      "versionName": "40.10.27.1",
+      "versionCode": null,
+      "verifiedAt": "2026-12-13T12:45:00+08:00",
+      "source": "fast_dex 秒级验证关键类存在（PJZ110 / ColorOS V17 / 浏览器 40.10.27.1）",
+      "note": "浏览器商店更新后的新版本。关键 Hook 类均存在：DarkWordCard / BrowserInputComboView / TitleBarHome / SimpleHotsContainer / SimpleFrame。特征定位方式不变。此版本修复了移除搜索栏推荐后 setHint 递归导致的点击搜索卡顿（加 ThreadLocal 递归保护）。 修复：关闭通知开关此前未接 controller（只写偏好不执行 pm revoke），已接 FeatureControllerDispatch。",
+      "features": {
+        "browser_remove_search_suggest": {
+          "status": "OK_FEATURE_BASED",
+          "hookPoint": "TitleBarHome abstract boolean 无参方法(特征定位) + DarkWordCard.setVisible/A + BrowserInputComboView 的 void(TextView,DarkWordItem) + TextView.setHint(parent 链校验，带递归保护)",
+          "classes": [
+            "com.heytap.browser.home.TitleBarHome",
+            "com.heytap.browser.search.suggest.card.viewholder.DarkWordCard",
+            "com.heytap.browser.search.input.BrowserInputComboView"
+          ],
+          "evidence": "12:45 fast_dex 4.2s 确认 DarkWordCard(21方法) / BrowserInputComboView(253方法) / TitleBarHome 均存在；修复 setHint 清空 hint 递归调用自身导致点击搜索框卡顿"
+        },
+        "browser_remove_home_shortcuts": {
+          "status": "OK_FEATURE_BASED",
+          "hookPoint": "SimpleHotsContainer.onFinishInflate 后 setVisibility(GONE)",
+          "classes": [
+            "com.heytap.browser.browser_navi.simple.ui.SimpleHotsContainer"
+          ],
+          "evidence": "12:45 fast_dex 确认 SimpleHotsContainer(21方法) 存在"
+        },
+        "browser_remove_search_assist": {
+          "status": "OK_FEATURE_BASED",
+          "hookPoint": "SimpleFrame 内第一栏与第二栏 TextView 设 GONE",
+          "classes": [
+            "com.heytap.browser.main.home.simple.ui.SimpleFrame"
+          ],
+          "evidence": "12:45 fast_dex 确认 SimpleFrame(91方法) 存在"
+        },
+        "browser_remove_exit_button": {
+          "status": "OK_FEATURE_BASED",
+          "hookPoint": "SimpleFrame 内退出按钮 GONE",
+          "classes": [
+            "com.heytap.browser.main.home.simple.ui.SimpleFrame"
+          ],
+          "evidence": "12:45 fast_dex 确认 SimpleFrame 存在"
+        },
+        "browser_disable_notification": {
+          "status": "OK",
+          "hookPoint": "免注入：root pm revoke/grant android.permission.POST_NOTIFICATIONS；状态读取兼容 appops 新格式 POST_NOTIFICATION: ignore（不再依赖 Uid mode 前缀）",
+          "classes": [],
+          "evidence": "12:42 实机确认 appops 输出为 'POST_NOTIFICATION: allow'（无 Uid mode 前缀），已修正解析并加入进页面静默校正；13:05 实机验证点开关后系统变 Uid mode: ignore，重进页面开关保持开启。"
+        }
+      }
+    },
+    {
+      "_schema": 1,
+      "package": "com.heytap.market",
+      "versionName": "26.11.3_CN",
+      "versionCode": null,
+      "verifiedAt": "2026-12-06T22:00:00+08:00",
+      "source": "实机 LSPosed 日志 + jadx 反编译确认（原默认适配版本）",
+      "note": "用户所说的默认适配版本。此前真机 reboot 导致更新被清，当前设备回退到 26.8.60_CN。Hook 点实现仍以此版本为主路径。",
+      "features": {
+        "market_remove_update_ads": {
+          "status": "OK",
+          "hookPoint": "a.a.a.no2.processData after 剔除 40065/40071/100019/7002；addDataAndNotifyChanged 兜底",
+          "classes": [
+            "a.a.a.no2",
+            "UpdateListAdapter",
+            "ExpUpdateListAdapter"
+          ],
+          "evidence": "26.11.3_CN 日志已确认命中并拿到 code 分布"
+        },
+        "market_expand_update_list": {
+          "status": "OK",
+          "hookPoint": "UpdateListAdapter/ExpUpdateListAdapter 装配 List 前把展开标记置 true",
+          "classes": [
+            "UpdateListAdapter",
+            "ExpUpdateListAdapter"
+          ],
+          "evidence": "26.11.3_CN 实机验证默认展开"
+        },
+        "market_remove_splash_ads": {
+          "status": "OK",
+          "hookPoint": "SplashDtoV4 数据校验返回 false 走无闪屏分支",
+          "evidence": "26.11.3_CN 实测"
+        },
+        "market_remove_mine_ads": {
+          "status": "OK",
+          "hookPoint": "MineFragment 数据过滤剔除 100011/155",
+          "evidence": "26.11.3_CN 实测"
+        },
+        "market_remove_search_ads": {
+          "status": "OK",
+          "hookPoint": "SearchHomeCardAdapterPresenter 剔除四个推荐模块",
+          "evidence": "26.11.3_CN 实测"
+        }
+      }
+    },
+    {
+      "_schema": 1,
+      "package": "com.heytap.market",
+      "versionName": "26.8.60_CN",
+      "versionCode": 260860,
+      "verifiedAt": "2026-12-06T23:17:00+08:00",
+      "source": "静态 dex strings 分析（4 个版本批量锚点测试）",
+      "note": "系统预装基线版本。此前验证过的新版 26.11.3_CN 更新被真机 reboot 清掉。",
+      "staticAnchorTest": {
+        "method": "zipfile + ASCII strings，锚点全部命中即 OK",
+        "anchors": {
+          "market_remove_splash_ads": [
+            "SplashDtoV4",
+            "getSplashData"
+          ],
+          "market_remove_update_ads": [
+            "processData+mDataUtil",
+            "processData+no2"
+          ],
+          "market_remove_mine_ads": [
+            "MineFragment",
+            "MineActionBarView"
+          ],
+          "market_expand_update_list": [
+            "UpdateListAdapter",
+            "ExpUpdateListAdapter"
+          ],
+          "market_remove_search_ads": [
+            "SearchHomeCardAdapterPresenter"
+          ]
+        },
+        "result": "5/5 锚点命中（26.6.1/26.6.2/26.6.4/26.7.2 全部通过）",
+        "caveat": "⚠️ 静态锚点命中 ≠ Hook 生效！这正是当前静默检测的盲区。"
+      },
+      "features": {
+        "market_remove_update_ads": {
+          "status": "OK",
+          "hookPoint": "addDataAndNotifyChanged(List) after 过滤 code 40065/7002（26.8.60_CN 实测 code 分布确认）",
+          "candidates": [
+            "a.a.a.no2",
+            "a.a.a.xp2",
+            "a.a.a.ky7"
+          ],
+          "evidence": "00:17 实机: code分布[40065,7002×7]，过滤后更新页无广告横幅/推荐卡 ✅"
+        },
+        "market_expand_update_list": {
+          "status": "OK_FEATURE_BASED",
+          "hookPoint": "特征定位：Adapter 唯一 boolean 字段 + 父类 abstract void(List) 方法，before 置 true",
+          "classes": [
+            "com.heytap.market.appmanage.core.upgrade.upgrademgr.recyclerview.UpdateListAdapter",
+            "com.heytap.market.appmanage.core.upgrade.upgrademgr.recyclerview.ExpUpdateListAdapter"
+          ],
+          "evidence": "00:19 实机: 特征定位到 UpdateListAdapter.ࢺ+[ޅ,ގ]，5个应用全部展开无折叠按钮 ✅"
+        }
+      }
+    },
+    {
+      "_schema": 1,
+      "package": "com.oplus.pantanal.ums",
+      "versionName": "17.26.6",
+      "versionCode": null,
+      "verifiedAt": "2026-12-13T18:12:00+08:00",
+      "source": "真机 adb pull + fast_dex + decompile_one 反编译（hooklab/apks/com.oplus.pantanal.ums.apk 89M）",
+      "note": "智能服务 / 流体云(流云体胶囊)卡片引擎。/product/priv-app/UMS 是 17.22.12 旧版，生效的是 /data/app 下 17.26.6。seedling 卡片体系，widgetCode 格式 card: 前缀 + 10 个 & 分隔字段；widget 模板(UPK)由 OPPO 下发，serviceId 可能有白名单。",
+      "features": {
+        "liquid_cloud_capsule_bridge": {
+          "status": "PROBING",
+          "hookPoint": "CapsuleUmsBridgeHook：hook com.oplus.pantanal.seedling.util.SeedlingTool.updateData 的重载，打印真实 SeedlingCard/JSONObject/SeedlingCardOptions 取证；动态注册 BroadcastReceiver 收 Via 下载广播验证跨进程链路。基础设施，在 ArtkEntry.onPackageLoaded 对 UMS 包无条件挂载",
+          "classes": [
+            "com.oplus.pantanal.seedling.util.SeedlingTool",
+            "com.oplus.pantanal.seedling.bean.SeedlingCard",
+            "com.oplus.pantanal.seedling.SeedlingCardWidgetProvider",
+            "com.oplus.pantanal.seedling.convertor.WidgetCodeToSeedlingCardConvertor",
+            "com.oplus.ums.content.intent.IntentProvider",
+            "com.oplus.ums.content.intent.IntentProviderManager"
+          ],
+          "evidence": "fast_dex 命中 SeedlingTool(23)/SeedlingCard(48)/NewSeedlingCardOptions(62)/SeedlingCardWidgetProvider(14)/IntentProviderManager(19)。反编译 WidgetCodeToSeedlingCardConvertor：CARD_PREFIX='card:'、CARD_SPLIT='&'，字段索引 cardId/cardIndex/hostId/serviceId/subscribeType/size/entrance/pageId/upkVersionCode/serviceInstanceId，to() 可解析任意该格式串。SystemUI 的 SeedlingCardEventProvider.call 需 ASSISTANT_PERMISSION 且只处理 3 个上报 method，普通 app 推不了卡片。",
+          "note": "第一阶段取证，拿到设备上现成 serviceId/widgetCode/JSON schema 后再构造 Via 下载胶囊卡片"
+        }
+      }
+    },
+    {
+      "_schema": 1,
+      "package": "mark.via",
+      "versionName": "7.6.1",
+      "versionCode": 20261210,
+      "verifiedAt": "2026-12-13T18:12:00+08:00",
+      "source": "真机 adb pull + fast_dex + decompile_one 反编译（hooklab/apks/mark.via.apk 2.7M）",
+      "note": "Via 浏览器（轻量 2.7M）。下载用自己的引擎 + DownloadService 前台服务通知，不用系统 DownloadManager。DownloadController 是单字母混淆方法（禁止按混淆名猜语义）；下载任务 rp0.toString() 自描述全字段，优先用它解析而非调混淆 getter。",
+      "features": {
+        "capsule_via": {
+          "status": "OK",
+          "hookPoint": "hook mark.via.service.DownloadService.V(rp0,long,long)(进度)/x(rp0,int,int)(状态)，解析 DownloadTask.toString() 取 name/downloadedSize/totalSize/speed/status，显式广播 com.artk.tool.action.CAPSULE_VIA_DOWNLOAD 到 com.oplus.pantanal.ums；仅 mode=1(适配下载信息) 生效",
+          "classes": [
+            "mark.via.service.DownloadService",
+            "defpackage.rp0 (DownloadTask)",
+            "defpackage.dp0 (通知更新)",
+            "mark.via.download.a (下载管理 UI, 103 methods)"
+          ],
+          "evidence": "decompile_one 反编译 DownloadService.java：onCreate 注册 qg3/callback，d() 用 channel 'progress' startForeground(1,...)；V(rp0,long,long)→f(rp0)→dp0.h(rp0)；x(rp0,int,int) 完成/失败调 yr0.f。反编译 rp0.java 的 toString() 暴露 DownloadTask{id,name,downloadedSize,totalSize,speed,status,url,chunks,path,mimeType,fileUri,headers,priority,flags,createdAt,updatedAt}。",
+          "note": "最终形态：状态栏胶囊显示 Via 浏览器图标 + 下载百分比（前台/后台均显示）；点开胶囊展开一张详细下载卡，含「暂停/恢复」+「取消」两个按钮；下载完成后通知追加「查看」按钮(ACTION_VIEW 打开文件)并在 5 秒后自动 cancelAll 清除通知与胶囊（不含自动展开——用户明确不要），点取消真正取消并删除下载任务，并主动清除 Via 自己的活动通知使胶囊立即消失；通知栏/锁屏无卡片，无概要卡与空壳卡。；图标 hook 在 uz1$d.n()，取消按钮在 ViaCancelActionHook.kt。"
+        }
+      }
+    },
+    {
+      "_schema": 1,
+      "package": "org.telegram.messenger",
+      "versionName": "13.4.2",
+      "versionCode": null,
+      "verifiedAt": "2026-12-07T01:10:00+08:00",
+      "source": "fast_dex 秒级验证 + 代码定位（TLRPC 协议类特征）",
+      "note": "工具型入口（非 Hook 开关）。定位用 TLRPC 协议类（org.telegram.tgnet.TLRPC$TL_messages_dialogs.readParams），Telegram 的 R8 混淆不碰协议类，因此跨版本极稳。读 cache4.db 需 su -M（isolated mount namespace）。",
+      "features": {
+        "telegram_read_chat_list": {
+          "status": "OK_FEATURE_BASED",
+          "hookPoint": "TLRPC$TL_messages_dialogs / TL_messages_dialogsSlice.readParams(InputSerializedData, boolean) hookAfter → 反射读 dialogs/chats/users",
+          "classes": [
+            "org.telegram.tgnet.TLRPC$TL_messages_dialogs",
+            "org.telegram.tgnet.TLRPC$TL_messages_dialogsSlice"
+          ],
+          "evidence": "01:10 fast_dex 0.37s 确认 readParams(InputSerializedData, Z) 存在；协议类不混淆，13.4.2 实测可用"
+        },
+        "telegram_remove_forward_limit": {
+          "status": "OK",
+          "hookPoint": "TLRPC$TL_message.readParams after → 反射清 noforwards（字段在父类 TLRPC$Message）；频道级 TL_channelFull/TL_chatFull/TL_channel 同清",
+          "classes": [
+            "org.telegram.tgnet.TLRPC$TL_message",
+            "org.telegram.tgnet.TLRPC$Message",
+            "org.telegram.tgnet.TLRPC$TL_channelFull"
+          ],
+          "evidence": "01:28 实机日志: TL_message.readParams Hook 已注册 + 频道级 1 类；测试频道 Cos涩涩大杂烩 长按消息出现多选+转发按钮（受限时无此入口）",
+          "note": "noforwards 声明在父类 TLRPC$Message，必须沿继承链找字段（getDeclaredField 子类找不到）"
+        },
+        "telegram_remove_ads": {
+          "status": "OK",
+          "hookPoint": "TL_messages_getSponsoredMessages.deserializeResponse → TL_messages_sponsoredMessagesEmpty 空响应；TL_messages_sponsoredMessages.readParams after → 清空 messages（字段在基类）",
+          "classes": [
+            "org.telegram.tgnet.TLRPC$TL_messages_getSponsoredMessages",
+            "org.telegram.tgnet.TLRPC$TL_messages_sponsoredMessagesEmpty",
+            "org.telegram.tgnet.TLRPC$TL_messages_sponsoredMessages"
+          ],
+          "evidence": "01:50 实机日志: 两层 Hook 均注册；用户确认测试频道广告文字已被拦截消失",
+          "note": "仅拦截 Telegram 官方赞助消息（Premium 才能关的那种）。频道主自己发的推广文字属普通消息，不处理。"
+        },
+        "telegram_show_download_progress": {
+          "status": "SUSPECT",
+          "hookPoint": "ui6.didReceivedNotification：W1(142)=进度(objArr[0]文件名/[1]已下载/[2]总量)、X1/Y1(143/144)=完成→强制100%。按文件名分组速度(400ms采样真实字节差)。悬浮按钮+弹窗+通知栏。",
+          "classes": [
+            "dl3",
+            "k85"
+          ],
+          "evidence": "02:46 Hook 注册成功；用户实测反馈驱动修复（17.5mb速度/缓存乱跳/99%卡住/通知不实时）",
+          "note": "⚠️ 关键：TG 下载完成是独立事件 X1/Y1，不是进度到100%——只 hook W1 会卡99%。dd.n/k85 已停用（无文件名，缓存下载污染）。待用户最终实测。"
+        },
+        "telegram_speed_boost": {
+          "status": "SUSPECT",
+          "hookPoint": "f64.r() (FileLoadOperation.updateParams) after → n(chunk)=1MB, o/p(maxRequests)=12, q(maxCdnParts)=2000",
+          "classes": [
+            "f64"
+          ],
+          "evidence": "03:09 Hook 注册成功；参考 Telegram Speed Hook / Re:Telegram SpeedBoostHook 同款实现",
+          "note": "只提高客户端并行度，服务端账号限速无法突破。待用户实测速度是否提升。"
+        }
+      }
+    }
+  ]
+}

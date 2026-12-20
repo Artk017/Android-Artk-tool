@@ -50,23 +50,64 @@ object RootShell {
         return true
     }
 
-    fun exec(command: String, timeoutSeconds: Long = 6): String? {
+    /**
+     * 后台执行长脚本，不阻塞调用线程、不读 stdout。
+     *
+     * 用于「一键检测」这类需要 60 秒以上、且 App 可能被切到后台的流程：
+     * 脚本交给独立 su 进程跑，不依赖 App 进程是否存活/被冻结；
+     * 结束后把 EXIT_CODE 写到 [markerFile]，调用方轮询该文件判断完成。
+     *
+     * 输出重定向到 /dev/null，避免子进程继承 stdout 导致管道不关闭。
+     */
+    fun execLongBackground(command: String, markerFile: File): Boolean = runCatching {
+        markerFile.delete()
+        val script = "($command); echo \$? > '${markerFile.absolutePath}'"
+        ProcessBuilder("su", "-c", "nohup sh -c '$script' >/dev/null 2>&1 &")
+            .redirectErrorStream(true)
+            .start()
+            .destroy()
+        true
+    }.getOrDefault(false)
+
+    fun exec(command: String, timeoutSeconds: Long = 6, mountMaster: Boolean = false): String? {
         return try {
-            val process = ProcessBuilder("su", "-c", command)
+            val process = if (mountMaster) {
+                ProcessBuilder("su", "-M", "-c", command)
+            } else {
+                ProcessBuilder("su", "-c", command)
+            }
                 .redirectErrorStream(true)
                 .start()
-            val output = process.inputStream.bufferedReader().use { it.readText() }
+
+            // ⚠️ 必须先 waitFor 再读 stdout：
+            // 原来的写法 `inputStream.readText()` 会阻塞到流关闭，如果 su 派生的子进程
+            // （如 am start 拉起的应用）继承了 stdout，readText 会一直卡住，
+            // timeoutSeconds 完全失效——表现就是「检测卡在某一步，回到 App 才好」。
+            // 这里把输出读取放到独立线程，主线程严格按 timeout 等待。
+            val output = StringBuilder()
+            val reader = Thread {
+                try {
+                    process.inputStream.bufferedReader().use { it.readText() }.let {
+                        synchronized(output) { output.append(it) }
+                    }
+                } catch (_: Throwable) {
+                }
+            }.apply { isDaemon = true }
+            reader.start()
+
             val finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS)
             if (!finished) {
                 process.destroyForcibly()
                 AppLog.w("RootShell", "exec 超时: $command")
                 return null
             }
+            reader.join(500)
             val code = process.exitValue()
+            val text = synchronized(output) { output.toString() }
             if (code == 0) {
-                output
+                text
             } else {
-                AppLog.e("RootShell", "exec 失败(code=$code): ${output.take(200).replace('\n', ' ')}")
+                AppLog.e("RootShell", "exec 失败(code=$code): ${text.take(200).replace('\n', ' ')}")
                 null
             }
         } catch (t: Throwable) {

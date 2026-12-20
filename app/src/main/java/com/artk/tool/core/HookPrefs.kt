@@ -23,6 +23,23 @@ object HookPrefs {
     const val KEY_MASTER = "master_enabled"
     const val KEY_ROOT_VERIFIED = "root_verified"
 
+    /** 宿主进程被注入后向模块 app 广播的启动通知（RemotePreferences 对宿主只读，不能写）。 */
+    const val ACTION_HOST_STARTED = "com.artk.tool.action.HOST_STARTED"
+
+    /** app → 宿主进程：请求静默重探测（宿主进程内纯反射，不抢前台、不重启应用）。 */
+    const val ACTION_REQUEST_PROBE = "com.artk.tool.action.REQUEST_PROBE"
+
+    /** 宿主进程回传功能可用性探测结果（多行 `id|status|detail`）。 */
+    const val ACTION_PROBE_RESULT = "com.artk.tool.action.PROBE_RESULT"
+    const val EXTRA_PROBE_LINES = "probe_lines"
+    const val EXTRA_PROBE_TIME = "probe_time"
+    const val EXTRA_HOST_PACKAGE = "host_package"
+    const val HOST_START_TOKEN = "artk-host-start-20261206"
+    const val MODULE_PACKAGE = "com.artk.tool"
+
+    /** 宿主启动戳在 app 侧状态文件里的键前缀：host_start_<包名>。 */
+    const val KEY_HOST_START_PREFIX = "host_start_"
+
     private const val KEY_PREFIX = "feature_"
 
     /** 快照有效期：开关切换的最大延迟，同时也是高频调用的 IPC 摊薄窗口。 */

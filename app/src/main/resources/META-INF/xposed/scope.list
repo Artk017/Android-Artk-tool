@@ -1,9 +1,10 @@
 system
 android
 com.android.systemui
-com.android.settings
 com.android.packageinstaller
 com.heytap.market
 com.heytap.browser
 com.android.launcher
-com.oplus.battery
+com.coloros.weather2
+org.telegram.messenger
+com.dragon.read

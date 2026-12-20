@@ -1,0 +1,326 @@
+package com.artk.tool.ui.coui
+
+import android.os.Build
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import com.itos.coui.topappbar.TopAppBarButton
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import android.widget.Toast
+import com.itos.coui.dialog.SingleChoiceDialog
+import com.itos.coui.dialog.CouiSingleChoiceItem
+import com.artk.tool.core.ScopeRestart
+import com.artk.tool.core.RootShell
+import com.artk.tool.core.ScopeProcess
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.core.view.WindowCompat
+import androidx.compose.ui.unit.dp
+import com.artk.tool.core.ThemePrefs
+import com.artk.tool.core.UiPrefs
+import com.artk.tool.ui.coui.screens.CategoryScreen
+import com.artk.tool.ui.coui.screens.ChatListScreen
+import com.artk.tool.ui.coui.screens.FeatureTestScreen
+import com.artk.tool.ui.coui.screens.FeaturesScreen
+import com.artk.tool.ui.coui.screens.HomeScreen
+import com.artk.tool.ui.coui.screens.LogsScreen
+import com.artk.tool.ui.coui.screens.SearchScreen
+import com.artk.tool.ui.coui.screens.SettingsScreen
+import com.artk.tool.ui.coui.screens.SoftwareGroupScreen
+import com.artk.tool.ui.coui.screens.UiSettingsScreen
+import com.itos.coui.icons.CouiIcons
+import com.artk.tool.ui.coui.ArtkIcons
+import com.itos.coui.layout.CouiPageDefaults
+import com.itos.coui.layout.Scaffold
+import com.itos.coui.navigation.CouiNavigationItem
+import com.itos.coui.navigation.NavigationBar
+import com.itos.coui.switch.Switch
+import com.itos.coui.text.CouiTextKind
+import com.itos.coui.text.Text
+import com.itos.coui.theme.CouiPresets
+import com.itos.coui.theme.CouiTheme
+import com.itos.coui.topappbar.TopAppBar
+
+/** 导航栈持有者，供各页面打开/关闭二级页。 */
+class NavState(
+    val stack: SnapshotStateList<Screen>,
+    val tab: MutableIntState
+) {
+    /** 最近一次导航的方向，决定页面过渡动线（推进/返回/切页签）。 */
+    val direction = mutableStateOf(CouiMotion.Direction.Tab)
+
+    /** 页面退出（back/切tab）时重置滚动位置；进入子页再返回则由 PageScrollMemory 保留。 */
+    private fun resetScroll(screen: Screen) {
+        val key = when (screen) {
+            Screen.Home -> "home"
+            Screen.Features -> "features"
+            is Screen.SoftwareGroup -> "software_group"
+            Screen.ChatList -> "chatlist"
+            Screen.Logs -> "logs"
+            Screen.FeatureTest -> "feature_test"
+            Screen.UiSettings -> "ui_settings"
+            Screen.Search -> "search"
+            Screen.Settings -> "settings"
+            is Screen.Category -> "category_${screen.title}"
+        }
+        PageScrollMemory.offsets.remove(key)
+    }
+
+    fun open(screen: Screen) {
+        direction.value = CouiMotion.Direction.Push
+        stack.add(screen)
+    }
+    fun back() {
+        if (stack.isNotEmpty()) {
+            direction.value = CouiMotion.Direction.Pop
+            resetScroll(stack.removeAt(stack.lastIndex))
+        }
+    }
+    fun selectTab(index: Int) {
+        direction.value = CouiMotion.Direction.Tab
+        stack.forEach { resetScroll(it) }
+        tab.intValue = index
+        stack.clear()
+    }
+    val current: Screen get() = stack.lastOrNull() ?: RootTab.values()[tab.intValue].screen
+}
+
+@Composable
+fun ArtkRoot() {
+    val tab = rememberSaveable { mutableIntStateOf(RootTab.HOME.ordinal) }
+    // 保存导航栈的 key 列表：Activity 被系统回收后重建仍能返回上一页，而非直接退到桌面
+    val savedStackKeys = rememberSaveable { mutableStateListOf<String>() }
+    val stack = remember { mutableStateListOf<Screen>() }
+    LaunchedEffect(Unit) {
+        if (stack.isEmpty() && savedStackKeys.isNotEmpty()) {
+            savedStackKeys.mapNotNull { screenFromKey(it) }.forEach { stack.add(it) }
+        }
+    }
+    // 栈变化时同步到可保存的 key 列表
+    LaunchedEffect(stack.size, stack.lastOrNull()) {
+        savedStackKeys.clear()
+        savedStackKeys.addAll(stack.map { it.saveKey() })
+    }
+    val nav = remember { NavState(stack, tab) }
+    val tick = rememberPrefTick()
+    @Suppress("UNUSED_VARIABLE") val revision = tick.intValue
+    val context = LocalContext.current
+    val animMs = UiPrefs.animMs(context)
+    var restartChooserOpen by remember { mutableStateOf(false) }
+    var scopeChooserOpen by remember { mutableStateOf(false) }
+
+    // 主题设置真正驱动 COUI：深浅与强调色都从偏好读取，切换后无需重建 Activity
+    val dark = ThemePrefs.isDark(context)
+    val scheme = (if (dark) CouiPresets.Dark else CouiPresets.Light)
+        .copy(accent = accentFor(ThemePrefs.style(context)))
+    // 状态栏跟随 COUI 深浅：深色界面用浅色状态栏图标，否则用户看不见
+    val view = LocalView.current
+    DisposableEffect(dark, view) {
+        val activity = view.context as? ComponentActivity
+        if (activity != null && !view.isInEditMode) {
+            val window = activity.window
+            window.statusBarColor = scheme.background.toArgb()
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !dark
+        }
+        onDispose { }
+    }
+
+    CouiTheme(darkTheme = dark, colorScheme = scheme) {
+        val screen = nav.current
+        val title = DebugMarks.mark(DebugMarks.pageCode(screen), screenTitle(screen))
+        val colors = CouiPageDefaults.themeColors()
+
+        BackHandler(enabled = stack.isNotEmpty()) { nav.back() }
+
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = {
+                        // 标题跟着页面节奏柔和切换，且不与旧标题重叠
+                        AnimatedContent(
+                            targetState = title,
+                            transitionSpec = {
+                                if (animMs <= 0) androidx.compose.animation.EnterTransition.None togetherWith
+                                    androidx.compose.animation.ExitTransition.None
+                                else CouiMotion.TitleEnter togetherWith CouiMotion.TitleExit
+                            },
+                            label = "topBarTitle"
+                        ) { t -> Text(text = t, kind = CouiTextKind.TopBar) }
+                    },
+                    actions = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                            // 重启与软重启合并为一个入口，点击后自行选择
+                            TopAppBarButton(onClick = { restartChooserOpen = true }) {
+                                Icon(painterResource(com.artk.tool.R.drawable.ic_restart), "重启")
+                            }
+                            // 没有待重启作用域时完全不显示
+                            if (ScopeRestart.hasPending(context)) {
+                                TopAppBarButton(onClick = { scopeChooserOpen = true }) {
+                                    Icon(ArtkIcons.Scope, "重启作用域")
+                                }
+                            }
+                        }
+                    },
+                    navigationIcon = {
+                        if (stack.isNotEmpty() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                            TopAppBarButton(onClick = { nav.back() }) {
+                                Icon(CouiIcons.Filled.Back, "返回")
+                            }
+                        }
+                    }
+                )
+            },
+            bottomBar = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    NavigationBar(
+                        items = RootTab.values().mapIndexed { i, t ->
+                            CouiNavigationItem(
+                                DebugMarks.mark(DebugMarks.tabCode(i), t.label),
+                                when (t) {
+                                    RootTab.FEATURES -> ArtkIcons.Apps
+                                    RootTab.HOME -> ArtkIcons.Home
+                                    RootTab.SEARCH -> ArtkIcons.Search
+                                    RootTab.SETTINGS -> ArtkIcons.Settings
+                                },
+                                when (t) {
+                                    RootTab.FEATURES -> ArtkIcons.Apps
+                                    RootTab.HOME -> ArtkIcons.Home
+                                    RootTab.SEARCH -> ArtkIcons.Search
+                                    RootTab.SETTINGS -> ArtkIcons.Settings
+                                }
+                            )
+                        },
+                        selectedIndex = tab.intValue,
+                        selectedColor = colors.accent,
+                        unselectedColor = Color(0xFF8A8A8E),
+                        onSelection = { nav.selectTab(it) }
+                    )
+                } else {
+                    Row(Modifier.fillMaxWidth().padding(8.dp)) {
+                        RootTab.values().forEachIndexed { i, t ->
+                            Switch(checked = tab.intValue == i,
+                                onCheckedChange = { nav.selectTab(i) })
+                            Text(text = t.label, kind = CouiTextKind.ItemTitle)
+                        }
+                    }
+                }
+            },
+            containerColor = colors.background
+        ) { padding ->
+            // 页面切换：推进/返回用 COUI 官方曲线做视差滑动，切页签用无塌陷交叉淡入
+            val direction = nav.direction.value
+            AnimatedContent(
+                targetState = screen,
+                transitionSpec = { CouiMotion.pageTransform(direction, animMs) },
+                label = "page"
+            ) { target ->
+                // 每个过渡页面自带不透明底色：层级推进时新页整屏实色覆盖旧页，
+                // 否则非卡片区域透明，旧页文字会从顶/底部透出来形成叠影。
+                Box(Modifier.fillMaxSize().background(colors.background)
+                    .tag(DebugMarks.pageTag(target))
+                ) {
+                    when (target) {
+                        Screen.Home -> HomeScreen(padding, nav, tick)
+                        Screen.Features -> FeaturesScreen(padding, nav, tick)
+                        Screen.Search -> SearchScreen(padding, nav, tick)
+                        Screen.Settings -> SettingsScreen(padding, nav, tick)
+                        is Screen.SoftwareGroup -> SoftwareGroupScreen(padding, nav, tick, target.title)
+                        is Screen.Category -> CategoryScreen(padding, nav, tick, target.title)
+                        Screen.ChatList -> ChatListScreen(padding, nav)
+                        Screen.Logs -> LogsScreen(padding)
+                        Screen.FeatureTest -> FeatureTestScreen(padding, tick)
+                        Screen.UiSettings -> UiSettingsScreen(padding, tick)
+                    }
+                }
+            }
+        }
+
+        // 重启方式：重启全部作用域 / 软重启
+        SingleChoiceDialog(
+            visible = restartChooserOpen,
+            onDismissRequest = { restartChooserOpen = false },
+            title = "选择重启方式",
+            items = listOf(
+                CouiSingleChoiceItem("all", "重启"),
+                CouiSingleChoiceItem("soft", "软重启")
+            ),
+            selectedValue = "",
+            onItemSelected = { value: String ->
+                if (value == "soft") {
+                    runCatching {
+                        RootShell.exec("ksud soft-reboot", timeoutSeconds = 6)
+                        Toast.makeText(context, "已执行 soft-reboot（保留系统应用更新）", Toast.LENGTH_SHORT).show()
+                    }.onFailure { Toast.makeText(context, "软重启失败：${it.message}", Toast.LENGTH_SHORT).show() }
+                } else if (!ScopeRestart.restartAll(context, view) { tick.intValue++ }) {
+                    Toast.makeText(context, "请先授权 root / 没有待重启作用域", Toast.LENGTH_SHORT).show()
+                }
+                restartChooserOpen = false
+            }
+        )
+
+        // 重启作用域：列出真正需要重启的项，点一个只重启那一个
+        val pendingScopes = ScopeRestart.pendingScopes(context)
+        val scopeItems = pendingScopes.map { CouiSingleChoiceItem(it.name, it.label) }
+            .ifEmpty { listOf(CouiSingleChoiceItem("", "暂无待重启作用域")) }
+        SingleChoiceDialog(
+            visible = scopeChooserOpen,
+            onDismissRequest = { scopeChooserOpen = false },
+            title = "重启作用域",
+            items = scopeItems,
+            selectedValue = "",
+            onItemSelected = { value: String ->
+                runCatching { ScopeProcess.valueOf(value) }.getOrNull()?.let { scope ->
+                    if (!ScopeRestart.restart(context, scope, view) { tick.intValue++ })
+                        Toast.makeText(context, "请先授权 root", Toast.LENGTH_SHORT).show()
+                }
+                scopeChooserOpen = false
+            }
+        )
+    }
+}
+
+/** 主题风格 → COUI 强调色，让主题设置在 COUI 界面真正可见。 */
+private fun accentFor(style: Int): Color = when (style) {
+    ThemePrefs.STYLE_GREEN -> Color(0xFF129B6F)
+    ThemePrefs.STYLE_ORANGE -> Color(0xFFF27A1C)
+    ThemePrefs.STYLE_PURPLE -> Color(0xFF8B5CF6)
+    ThemePrefs.STYLE_ROSE -> Color(0xFFE2508C)
+    ThemePrefs.STYLE_GRAPHITE -> Color(0xFF5F6B7A)
+    else -> Color(0xFF2B7DE9) // 科技蓝 = COUI 原生强调色
+}
+
+private fun screenTitle(screen: Screen): String = when (screen) {
+    Screen.Home -> "Artk Tool"
+    Screen.Features -> "功能"
+    Screen.Search -> "搜索"
+    Screen.Settings -> "设置"
+    is Screen.SoftwareGroup -> screen.title
+    is Screen.Category -> screen.title
+    Screen.ChatList -> "会话列表"
+    Screen.Logs -> "运行日志"
+    Screen.FeatureTest -> "功能测试"
+    Screen.UiSettings -> "界面设置"
+}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  FileProvider 路径：只暴露 cache 目录下的触发用 APK。
+  安装器只接受 content:// scheme，没法直接丢 file:// 给它，所以必须由本模块
+  通过 FileProvider 提供一个带读权限的 content URI。
+-->
+<paths>
+    <cache-path name="probe" path="." />
+</paths>

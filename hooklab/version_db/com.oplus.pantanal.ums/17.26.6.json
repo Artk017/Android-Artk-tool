@@ -1,0 +1,25 @@
+{
+  "_schema": 1,
+  "package": "com.oplus.pantanal.ums",
+  "versionName": "17.26.6",
+  "versionCode": null,
+  "verifiedAt": "2026-12-13T18:12:00+08:00",
+  "source": "真机 adb pull + fast_dex + decompile_one 反编译（hooklab/apks/com.oplus.pantanal.ums.apk 89M）",
+  "note": "智能服务 / 流体云(流云体胶囊)卡片引擎。/product/priv-app/UMS 是 17.22.12 旧版，生效的是 /data/app 下 17.26.6。seedling 卡片体系，widgetCode 格式 card: 前缀 + 10 个 & 分隔字段；widget 模板(UPK)由 OPPO 下发，serviceId 可能有白名单。",
+  "features": {
+    "liquid_cloud_capsule_bridge": {
+      "status": "PROBING",
+      "hookPoint": "CapsuleUmsBridgeHook：hook com.oplus.pantanal.seedling.util.SeedlingTool.updateData 的重载，打印真实 SeedlingCard/JSONObject/SeedlingCardOptions 取证；动态注册 BroadcastReceiver 收 Via 下载广播验证跨进程链路。基础设施，在 ArtkEntry.onPackageLoaded 对 UMS 包无条件挂载",
+      "classes": [
+        "com.oplus.pantanal.seedling.util.SeedlingTool",
+        "com.oplus.pantanal.seedling.bean.SeedlingCard",
+        "com.oplus.pantanal.seedling.SeedlingCardWidgetProvider",
+        "com.oplus.pantanal.seedling.convertor.WidgetCodeToSeedlingCardConvertor",
+        "com.oplus.ums.content.intent.IntentProvider",
+        "com.oplus.ums.content.intent.IntentProviderManager"
+      ],
+      "evidence": "fast_dex 命中 SeedlingTool(23)/SeedlingCard(48)/NewSeedlingCardOptions(62)/SeedlingCardWidgetProvider(14)/IntentProviderManager(19)。反编译 WidgetCodeToSeedlingCardConvertor：CARD_PREFIX='card:'、CARD_SPLIT='&'，字段索引 cardId/cardIndex/hostId/serviceId/subscribeType/size/entrance/pageId/upkVersionCode/serviceInstanceId，to() 可解析任意该格式串。SystemUI 的 SeedlingCardEventProvider.call 需 ASSISTANT_PERMISSION 且只处理 3 个上报 method，普通 app 推不了卡片。",
+      "note": "第一阶段取证，拿到设备上现成 serviceId/widgetCode/JSON schema 后再构造 Via 下载胶囊卡片"
+    }
+  }
+}

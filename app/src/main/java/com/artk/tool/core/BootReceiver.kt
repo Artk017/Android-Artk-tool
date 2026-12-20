@@ -10,11 +10,12 @@ import android.content.Intent
  * **Hook 侧不需要自启动**：LSPosed 在宿主进程（SystemUI / system_server / 安装器…）
  * 启动时会自行注入模块并调用 `ArtkEntry.onPackageLoaded`，这里不做任何事。
  *
- * 这个 receiver 只为「跑在 App 进程里」的功能服务：充电信息通知需要常驻
- * BATTERY_CHANGED 监听并在充电时发通知，而 App 进程不启动就完全不会执行。
+ * 充电信息通知已改由 SystemUI 侧的 `ChargeInfoNotifyHook` 常驻发布，
+ * 不再依赖 App 进程自启动。这个 receiver 现在主要用于恢复偏好连接，
+ * 并清理旧版 app 侧前台服务可能残留的通知。
  *
- * `Application.onCreate` 里已经做过 init，所以这里主要是**触发进程启动**，
- * 顺带幂等地补一次初始化（`init` 内部有 registered 标记，重复调用无副作用）。
+ * `Application.onCreate` 里已经做过 init，所以这里顺带幂等补一次初始化
+ * （无副作用）。
  */
 class BootReceiver : BroadcastReceiver() {
 

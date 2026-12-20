@@ -1,0 +1,51 @@
+{
+  "_schema": 1,
+  "package": "com.heytap.browser",
+  "versionName": "40.10.27.1",
+  "versionCode": null,
+  "verifiedAt": "2026-12-13T12:45:00+08:00",
+  "source": "fast_dex 秒级验证关键类存在（PJZ110 / ColorOS V17 / 浏览器 40.10.27.1）",
+  "note": "浏览器商店更新后的新版本。关键 Hook 类均存在：DarkWordCard / BrowserInputComboView / TitleBarHome / SimpleHotsContainer / SimpleFrame。特征定位方式不变。此版本修复了移除搜索栏推荐后 setHint 递归导致的点击搜索卡顿（加 ThreadLocal 递归保护）。 修复：关闭通知开关此前未接 controller（只写偏好不执行 pm revoke），已接 FeatureControllerDispatch。",
+  "features": {
+    "browser_remove_search_suggest": {
+      "status": "OK_FEATURE_BASED",
+      "hookPoint": "TitleBarHome abstract boolean 无参方法(特征定位) + DarkWordCard.setVisible/A + BrowserInputComboView 的 void(TextView,DarkWordItem) + TextView.setHint(parent 链校验，带递归保护)",
+      "classes": [
+        "com.heytap.browser.home.TitleBarHome",
+        "com.heytap.browser.search.suggest.card.viewholder.DarkWordCard",
+        "com.heytap.browser.search.input.BrowserInputComboView"
+      ],
+      "evidence": "12:45 fast_dex 4.2s 确认 DarkWordCard(21方法) / BrowserInputComboView(253方法) / TitleBarHome 均存在；修复 setHint 清空 hint 递归调用自身导致点击搜索框卡顿"
+    },
+    "browser_remove_home_shortcuts": {
+      "status": "OK_FEATURE_BASED",
+      "hookPoint": "SimpleHotsContainer.onFinishInflate 后 setVisibility(GONE)",
+      "classes": [
+        "com.heytap.browser.browser_navi.simple.ui.SimpleHotsContainer"
+      ],
+      "evidence": "12:45 fast_dex 确认 SimpleHotsContainer(21方法) 存在"
+    },
+    "browser_remove_search_assist": {
+      "status": "OK_FEATURE_BASED",
+      "hookPoint": "SimpleFrame 内第一栏与第二栏 TextView 设 GONE",
+      "classes": [
+        "com.heytap.browser.main.home.simple.ui.SimpleFrame"
+      ],
+      "evidence": "12:45 fast_dex 确认 SimpleFrame(91方法) 存在"
+    },
+    "browser_remove_exit_button": {
+      "status": "OK_FEATURE_BASED",
+      "hookPoint": "SimpleFrame 内退出按钮 GONE",
+      "classes": [
+        "com.heytap.browser.main.home.simple.ui.SimpleFrame"
+      ],
+      "evidence": "12:45 fast_dex 确认 SimpleFrame 存在"
+    },
+    "browser_disable_notification": {
+      "status": "OK",
+      "hookPoint": "免注入：root pm revoke/grant android.permission.POST_NOTIFICATIONS；状态读取兼容 appops 新格式 POST_NOTIFICATION: ignore（不再依赖 Uid mode 前缀）",
+      "classes": [],
+      "evidence": "12:42 实机确认 appops 输出为 'POST_NOTIFICATION: allow'（无 Uid mode 前缀），已修正解析并加入进页面静默校正；13:05 实机验证点开关后系统变 Uid mode: ignore，重进页面开关保持开启。"
+    }
+  }
+}

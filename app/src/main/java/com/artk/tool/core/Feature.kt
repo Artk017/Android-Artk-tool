@@ -1,8 +1,18 @@
 package com.artk.tool.core
 
+import android.content.Context
+
 /**
  * 功能可行性等级，取自 _ref/00-功能清单-总索引.md 的口径。
  */
+/** 软件相关页面里功能的性质分类。 */
+enum class FeatureKind(val label: String) {
+    /** 去广告 / 去推荐 / 去推广 */
+    AD("广告类"),
+    /** 界面与行为设置调整 */
+    SETTINGS("设置类")
+}
+
 enum class Feasibility(val label: String) {
     READY("可写"),
     NEEDS_PROBE("待取证"),
@@ -19,9 +29,21 @@ enum class ScopeProcess(val packageName: String, val label: String) {
     SETTINGS("com.android.settings", "设置"),
     MARKET("com.heytap.market", "软件商店"),
     BROWSER("com.heytap.browser", "浏览器"),
-    LAUNCHER("com.android.launcher", "桌面");
+    WEATHER("com.coloros.weather2", "天气"),
+    LAUNCHER("com.android.launcher", "桌面"),
+    TELEGRAM("org.telegram.messenger", "Telegram"),
+    // 待开发功能的作用域（只渲染开关，尚未实现 Hook）
+    FANQIE_NOVEL("com.dragon.read", "番茄小说");
 
     val prefKey: String get() = packageName
+
+    /**
+     * 系统级应用：SystemUI / system_server / 安装器 / 设置。
+     * 这些保持现有逻辑（改设置后提示重启作用域）。
+     * 其余（商店/浏览器/天气/桌面/Telegram）是常规软件：未运行不提示、运行中改完直接重启。
+     */
+    val isSystem: Boolean get() = this == SYSTEM_UI || this == SYSTEM_SERVER ||
+        this == PACKAGE_INSTALLER || this == SETTINGS
 }
 
 /**
@@ -47,7 +69,17 @@ data class Feature(
     val feasibility: Feasibility,
     val verified: Boolean,
     val implemented: Boolean = false,
-    val modeOptions: List<String> = emptyList()
+    val modeOptions: List<String> = emptyList(),
+    /** 依赖开关：仅在指定功能已开启时本功能才在 UI 中显示。 */
+    val requireFeatureId: String? = null,
+    /** 动作型功能：隐藏开关，点击整行直接执行（如「读取聊天列表」）。 */
+    val isAction: Boolean = false,
+    /** 软件相关分组内按性质归类（广告类 / 设置类）。 */
+    val kind: FeatureKind = FeatureKind.SETTINGS,
+    /** 该开关对应软件包名：用于显示真实应用图标、未安装时置灰。 */
+    val targetPackage: String? = null,
+    /** 即使未实现也允许交互（用于显隐子功能的总开关）。 */
+    val forceInteractive: Boolean = false
 ) {
     val isModeFeature: Boolean get() = modeOptions.isNotEmpty()
 
@@ -60,8 +92,32 @@ data class Feature(
 
 data class Section(
     val title: String,
-    val subtitle: String,
     val features: List<Feature>,
     val iconRes: Int = 0,
-    val colorRes: Int = 0
+    val colorRes: Int = 0,
+    /** 本分类实际作用于的应用包名；展示真实应用图标、未安装时禁用会用到。 */
+    val targetPackage: String? = null
 )
+
+/** 二级分组：把若干同类 Section 收纳到一个顶层入口下。 */
+data class CategoryGroup(
+    val title: String,
+    val iconRes: Int,
+    val colorRes: Int,
+    val sectionTitles: List<String>
+)
+
+/** 功能页顶层入口：普通分类或分组。 */
+data class CategoryEntry(
+    val title: String,
+    val iconRes: Int,
+    val isGroup: Boolean,
+    /** 非空时展示该应用的真实图标；应用未安装时整行置灰禁用。 */
+    val targetPackage: String? = null
+)
+
+/** 按依赖开关过滤功能列表：用于分类页与搜索页，保证条件功能只在前置功能开启时出现。 */
+fun List<Feature>.visible(context: Context): List<Feature> = filter { feature ->
+    val dependency = feature.requireFeatureId
+    dependency == null || ModulePrefs.isEnabled(context, dependency)
+}

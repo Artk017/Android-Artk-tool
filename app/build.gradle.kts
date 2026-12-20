@@ -6,14 +6,17 @@ plugins {
 android {
     namespace = "com.artk.tool"
     compileSdk = 37
+    // COUI-Kit 17.0.0 的 AAR metadata 要求 compileSdk >= 37.1
+    compileSdkMinor = 1
     buildToolsVersion = "37.0.0"
 
     defaultConfig {
         applicationId = "com.artk.tool"
-        minSdk = 29
+        // COUI-Kit 要求 API 31+；本模块只面向 ColorOS 17，不再兼容更低系统
+        minSdk = 31
         targetSdk = 37
-        versionCode = 14
-        versionName = "0.4.3"
+        versionCode = 15
+        versionName = "0.5.0"
     }
 
     buildFeatures {
@@ -60,6 +63,7 @@ dependencies {
 
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.activity:activity-compose:1.11.0")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
     implementation("com.google.android.material:material:1.12.0")
 
@@ -68,4 +72,8 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
+
+    // COUI-Kit：ColorOS 17 凝光视效组件库（唯一 UI 组件来源）
+    implementation("io.github.itoseo:coui:17.0.0")
+    implementation("io.github.itoseo:coui-icons:17.0.0")
 }

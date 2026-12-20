@@ -1,0 +1,23 @@
+{
+  "_schema": 1,
+  "package": "mark.via",
+  "versionName": "7.6.1",
+  "versionCode": 20261210,
+  "verifiedAt": "2026-12-13T18:12:00+08:00",
+  "source": "真机 adb pull + fast_dex + decompile_one 反编译（hooklab/apks/mark.via.apk 2.7M）",
+  "note": "Via 浏览器（轻量 2.7M）。下载用自己的引擎 + DownloadService 前台服务通知，不用系统 DownloadManager。DownloadController 是单字母混淆方法（禁止按混淆名猜语义）；下载任务 rp0.toString() 自描述全字段，优先用它解析而非调混淆 getter。",
+  "features": {
+    "capsule_via": {
+      "status": "OK",
+      "hookPoint": "hook mark.via.service.DownloadService.V(rp0,long,long)(进度)/x(rp0,int,int)(状态)，解析 DownloadTask.toString() 取 name/downloadedSize/totalSize/speed/status，显式广播 com.artk.tool.action.CAPSULE_VIA_DOWNLOAD 到 com.oplus.pantanal.ums；仅 mode=1(适配下载信息) 生效",
+      "classes": [
+        "mark.via.service.DownloadService",
+        "defpackage.rp0 (DownloadTask)",
+        "defpackage.dp0 (通知更新)",
+        "mark.via.download.a (下载管理 UI, 103 methods)"
+      ],
+      "evidence": "decompile_one 反编译 DownloadService.java：onCreate 注册 qg3/callback，d() 用 channel 'progress' startForeground(1,...)；V(rp0,long,long)→f(rp0)→dp0.h(rp0)；x(rp0,int,int) 完成/失败调 yr0.f。反编译 rp0.java 的 toString() 暴露 DownloadTask{id,name,downloadedSize,totalSize,speed,status,url,chunks,path,mimeType,fileUri,headers,priority,flags,createdAt,updatedAt}。",
+      "note": "最终形态：状态栏胶囊显示 Via 浏览器图标 + 下载百分比（前台/后台均显示）；点开胶囊展开一张详细下载卡，含「暂停/恢复」+「取消」两个按钮；下载完成后通知追加「查看」按钮(ACTION_VIEW 打开文件)并在 5 秒后自动 cancelAll 清除通知与胶囊（不含自动展开——用户明确不要），点取消真正取消并删除下载任务，并主动清除 Via 自己的活动通知使胶囊立即消失；通知栏/锁屏无卡片，无概要卡与空壳卡。；图标 hook 在 uz1$d.n()，取消按钮在 ViaCancelActionHook.kt。"
+    }
+  }
+}

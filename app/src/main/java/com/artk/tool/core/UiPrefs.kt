@@ -24,9 +24,29 @@ object UiPrefs {
     /** 上次停留的底栏页签 id（主题切换 recreate 后恢复用） */
     const val KEY_LAST_TAB = "ui_last_tab"
 
+    /** 页面切换动画时长（ms）：0=关闭，其余为基准时长；默认取 COUI 官方 250ms */
+    const val KEY_ANIM_MS = "ui_anim_ms"
+    /** 首页状态卡是否显示 */
+    const val KEY_SHOW_HERO = "ui_show_hero"
+
     const val DEFAULT_CORNER = 32
     const val DEFAULT_SCALE = 1.0f
     const val DEFAULT_BAR_CORNER = 50
+    const val DEFAULT_ANIM_MS = 250 // = CouiMotion.ENTER_MS，来自 coui-17.0.0 官方曲线时长
+    const val DEFAULT_SHOW_HERO = true
+
+    fun animMs(context: Context): Int =
+        prefs(context).getInt(KEY_ANIM_MS, DEFAULT_ANIM_MS)
+
+    fun setAnimMs(context: Context, ms: Int) =
+        prefs(context).edit().putInt(KEY_ANIM_MS, ms).apply()
+
+    fun showHero(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_SHOW_HERO, DEFAULT_SHOW_HERO)
+
+    fun setShowHero(context: Context, show: Boolean) =
+        prefs(context).edit().putBoolean(KEY_SHOW_HERO, show).apply()
+
 
     private const val FILE_NAME = "artk_ui_prefs"
 

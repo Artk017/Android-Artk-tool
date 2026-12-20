@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "updatedAt": "2026-12-20T11:02:27+08:00",
-  "latestVerifiedAt": "2026-12-20T11:01:00+08:00",
+  "updatedAt": "2026-12-20T11:14:08+08:00",
+  "latestVerifiedAt": "2026-12-20T11:14:00+08:00",
   "description": "Artk Tool 适配数据索引。App 只下载已安装软件的版本文件。",
   "packages": [
     {
@@ -9,7 +9,7 @@
       "versions": [
         "17.99.02.json"
       ],
-      "updatedAt": "2026-12-20T11:01:00+08:00"
+      "updatedAt": "2026-12-20T11:14:00+08:00"
     },
     {
       "package": "com.coloros.weather2",

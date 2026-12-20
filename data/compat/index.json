@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updatedAt": "2026-12-20T10:38:00+08:00",
+  "updatedAt": "2026-12-20T10:51:06+08:00",
   "latestVerifiedAt": "2026-12-14T08:11:00+08:00",
   "description": "Artk Tool 适配数据索引。App 只下载已安装软件的版本文件。",
   "packages": [

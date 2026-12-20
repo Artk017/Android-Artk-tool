@@ -23,7 +23,7 @@
     },
     "statusbar_alarm_icon_window": {
       "status": "OK",
-      "hookPoint": "hook com.android.systemui.statusbar.phone.ui.StatusBarIconControllerImpl.setIconVisibility(String,boolean)：仅闹钟 slot 生效，源头替换 visible 参数(chain.proceed(newArgs))；用该类 public final mContext 取 AlarmManager.getNextAlarmClock().getTriggerTime()，仅当 0 < triggerTime-now <= N*3600_000 时允许显示。模式 0/1/2/3/4 = 默认/12h/10h/8h/6h。另用主线程 Handler 在窗口起点与响铃时刻各安排一次刷新（系统只在 settings 变化/NEXT_ALARM_CLOCK_CHANGED 时调 updateAlarm）。",
+      "hookPoint": "hook com.android.systemui.statusbar.phone.ui.StatusBarIconControllerImpl.setIconVisibility(String,boolean)：仅闹钟 slot 生效，源头替换 visible 参数(chain.proceed(newArgs))；用该类 public final mContext 取 AlarmManager.getNextAlarmClock().getTriggerTime()，仅当 0 < triggerTime-now <= N*3600_000 时允许显示。模式 0/1/2/3/4 = 默认/12h/10h/8h/6h。2026-12-20 起改为 30 秒周期重判定：apply 时启动 Handler 轮询，缓存 owner/Method/slot 后反射调 setIconVisibility(slot,true) 触发本 hook，每次用 System.currentTimeMillis() 重读 nextAlarmClock，覆盖跨天/重复闹钟/深睡/SystemUI 进程重启；日志按窗口状态翻转或最长 10 分钟节流。",
       "classes": [
         "com.android.systemui.statusbar.phone.ui.StatusBarIconControllerImpl",
         "com.oplus.systemui.statusbar.phone.OplusPhoneStatusBarPolicyExImpl",
@@ -33,7 +33,7 @@
         "com.android.systemui.statusbar.systemstatusicons.alarm.ui.viewmodel.NextAlarmIconViewModel"
       ],
       "evidence": "hooklab: fast_dex 1.33s 命中 38 个 Alarm 类；decompile_one 反编译 OplusPhoneStatusBarPolicyExImpl(69.9KB) 见第 962 行 updateAlarm(boolean) 有两条分支——!FeatureOption.isExpRegion()(国内正式版) 走 CommonSettingsValueProxy.getStatusBarAlarmIconState(context)==1 后直接 setIconVisibility 并 return，完全不读 getNextAlarmClock()；只有 isExpRegion() 才读 getNextAlarmClock(-2) 且仅判 triggerTime>0。StatusBarAlarmStateObserver.getKey()=KEY_STATUS_BAR_ALARM_ICON_STATUS、getUri()=toSystemUri()；真机 settings list system 见 ALARM_STATE=0 / next_alarm_formatted= 空(当前无闹钟)，印证国内版由闹钟 app 写该设置值，重复闹钟启用期间恒为 1 导致图标常驻 6 天。两分支最终都汇到 StatusBarIconControllerImpl.setIconVisibility(String,boolean)，其实现(第 372 行)有 if (iconHolder.isVisible()==z) return 去重，故必须源头替换参数；该类 mContext 为 public final Context 可取 AlarmManager。NextAlarmIconViewModel 有 RefactorFlagUtils.assertOnEngBuild，正式版不走 compose 新路径。",
-      "action": "已实现 12/10/8/6 小时四档 + 默认。2026-12-13 17:39 实机验证：ksud soft-reboot 后 LSPosed 模块日志确认 com.android.systemui 挂载 8 项（含「闹钟图标临近显示」）且 hook setIconVisibility(String,boolean) 注册成功；app 状态栏页 UI 显示新名称与「默认」下拉正常。端到端（设闹钟后观察窗口起点显示/响铃后隐藏）需用户实际设一个闹钟观察，模块日志会打印 窗口 Nh: systemVisible/allowed/trigger。"
+      "action": "已实现 12/10/8/6 小时四档 + 默认。2026-12-13 首次实机验证通过。2026-12-20 用户反馈使用一周后跨天失效：周一 10:00 显示、周二 10:00 及以后不显示，需重新开关闹钟才恢复；根因是旧版只在窗口起点/响铃时刻各 postDelayed 一次长延时刷新，Handler 基于 uptimeMillis（深睡冻结）导致几十小时任务被拖丢，SystemUI 进程重启后排期归零，而 ALARM_STATE 不变时系统不会再调 updateAlarm。已改为 30 秒周期重判定（短延时、wall clock 判定、进程重启自动重启轮询），并用 decompile_one 复核 StatusBarIconControllerImpl.java:372 的 isVisible 去重逻辑未变。"
     },
     "statusbar_charge_color": {
       "status": "OK",

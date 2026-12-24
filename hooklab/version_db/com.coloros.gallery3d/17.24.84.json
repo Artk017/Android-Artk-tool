@@ -1,0 +1,20 @@
+{
+  "_schema": 1,
+  "package": "com.coloros.gallery3d",
+  "versionName": "17.24.84",
+  "versionCode": 17024084,
+  "verifiedAt": "2026-12-24T13:32:00+08:00",
+  "source": "实机 LSPosed 日志 + fast_dex / jadx 单类反编译（PJZ110 / Android 17 / ColorOS V17）",
+  "note": "首次接入相册作用域。最近删除 → 彻底删除确认框的按钮倒计时由 CountDownTimer 子类 com.oplus.aiunit.vision.ml7 承载（classes18.dex，super(3000,1000)，onFinish 做 setText/setTextColor/setEnabled(true)）。当时实现按混淆类名精确匹配 start() 的 thisObject。",
+  "features": {
+    "gallery_remove_delete_countdown": {
+      "status": "OK",
+      "hookPoint": "hook android.os.CountDownTimer.start()，按 com.oplus.aiunit.vision.ml7 精确匹配后调用 onFinish() 并跳过 start()",
+      "classes": [
+        "com.oplus.aiunit.vision.ml7",
+        "com.oplus.gallery.business_lib.helper.BottomMenuHelper"
+      ],
+      "evidence": "13:07:50 与 13:32 force-stop 后 LSPosed 日志：com.coloros.gallery3d: 挂载 1 项 → 移除彻底删除倒计时，探测 1 项，可用 1 项；未实际点彻底删除以免动用户照片"
+    }
+  }
+}

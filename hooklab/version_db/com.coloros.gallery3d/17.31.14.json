@@ -1,0 +1,22 @@
+{
+  "_schema": 1,
+  "package": "com.coloros.gallery3d",
+  "versionName": "17.31.14",
+  "versionCode": 17031014,
+  "verifiedAt": "2026-12-25T03:44:59+08:00",
+  "source": "实机界面 dump + fast_dex / dex 索引解析 / jadx 单类反编译（PJZ110 / Android 17 / ColorOS V17）",
+  "note": "相册升级后「移除彻底删除倒计时」失效：承载倒计时的混淆类名由 ml7 变为 hw8（classes17.dex），旧实现 Class.forName(ml7) 返回 null，apply() 直接返回 false 不挂载。hw8 构造器仍是 (Button,String,Resources)、super(3000,1000)、onFinish 做 setText/setTextColor/setEnabled(true)，方法体与旧版完全同构；同 dex 另有一个 CountDownTimer 子类 ile（构造器 (hle,J,J)，非本功能）。改为按构造器签名特征定位，不再硬编码混淆类名。",
+  "features": {
+    "gallery_remove_delete_countdown": {
+      "status": "FIXED_FEATURE_BASED",
+      "hookPoint": "hook framework 的 android.os.CountDownTimer.start()，按「直接父类为 CountDownTimer + 声明构造器签名 (Button, String, Resources)」识别永久删除确认框倒计时（结果按 Class 缓存），命中时反射调用 onFinish() 让按钮立即可点并跳过 start()；启用失败则回落 chain.proceed() 让倒计时照常运行。探测锚点改用未混淆业务类 com.oplus.gallery.business_lib.helper.BottomMenuHelper + android.os.CountDownTimer",
+      "classes": [
+        "com.oplus.aiunit.vision.hw8",
+        "com.oplus.aiunit.vision.ml7",
+        "com.oplus.gallery.business_lib.helper.BottomMenuHelper",
+        "android.os.CountDownTimer"
+      ],
+      "evidence": "17.31.14 实机 uiautomator dump：最近删除「要删除全部项目吗？」确认框中 android:id/button3 text=彻底删除、enabled=true、clickable=true，无 (3) 倒计时后缀；模块日志无「永久删除倒计时 Hook 失败」WARN。17.31.14 APK 的 class_defs 解析只找到 hw8 / ile 两个 CountDownTimer 子类，fast_dex 对 ml7 命中 0 个类。"
+    }
+  }
+}

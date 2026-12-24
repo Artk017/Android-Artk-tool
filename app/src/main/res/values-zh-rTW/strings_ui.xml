@@ -291,4 +291,5 @@
     <string name="s_337b27c5ad">hook com.tencent.mm.storage.j9.ke(long, i9, boolean)：開關開啟且 i9.getType() 為 268445456 / 285222674（撤回系統消息）時，先 i9.A1() 克隆、setMsgId(0)、j9.Dc() 插入一條新的撤回提示，再短路原 ke 让原记录保持原样；d() 後续事件照常执行（微信 8.0.81 反编译確認）</string>
     <string name="s_9c44b9079c">重啟會強制停止全部待重啟作用域；軟重啟會重啟系統框架，保留系統應用更新</string>
     <string name="s_12ab5ff0b4">三层接管：VipInfoModel 全部构造器 before 改 expireTime/leftTime=113143670061(≈5555年)、isVip=1、boolean→true、int→1000000；PrivilegeManager legacy 判定（含 isAnyVip）與 KMP 入口 x / 實現 v 的 boolean 判定統一返回 true。7.4.9.32 起 KMP 链路會繞過 native 判定，必须同時接管</string>
+    <string name="s_84ff3e62f5">hook framework 的 CountDownTimer.start()，依「直接父類別為 CountDownTimer + 建構式簽名 (Button, String, Resources)」辨識永久刪除確認框倒數計時（17.24.84 為 ml7、17.31.14 為 hw8），命中時直接呼叫 onFinish() 讓按鈕立即可用並跳過 start()，保留二次確認與刪除流程</string>
 </resources>

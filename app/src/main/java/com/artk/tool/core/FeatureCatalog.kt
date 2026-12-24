@@ -390,7 +390,7 @@ object FeatureCatalog {
                     id = "gallery_remove_delete_countdown",
                     title = "移除彻底删除倒计时",
                     summary = "最近删除中点选彻底删除后可立即确认",
-                    hookPoint = "仅针对永久删除确认框的 3 秒按钮倒计时，保留二次确认和原删除流程",
+                    hookPoint = "hook framework 的 CountDownTimer.start()，按「直接父类为 CountDownTimer + 构造器签名 (Button, String, Resources)」识别永久删除确认框倒计时（17.24.84 为 ml7、17.31.14 为 hw8），命中时直接调用 onFinish() 让按钮立即可用并跳过 start()，保留二次确认与删除流程",
                     scope = GALLERY,
                     feasibility = READY,
                     verified = true,

@@ -106,9 +106,10 @@ object FeatureProbe {
             "com.dragon.read.component.biz.impl.privilege.PrivilegeManager",
             "com.dragon.read.user.model.VipInfoModel")
 
+        // Hook 按 CountDownTimer 子类构造器签名定位，探测不能以会变的混淆类名为锚点
         "gallery_remove_delete_countdown" -> requireClass(cl, feature.id,
             "com.oplus.gallery.business_lib.helper.BottomMenuHelper",
-            "com.oplus.aiunit.vision.ml7")
+            "android.os.CountDownTimer")
 
         "qq_save_favorite_emoticon" -> requireClass(cl, feature.id,
             "com.tencent.qqnt.emotion.widget.UniPopupPresets",

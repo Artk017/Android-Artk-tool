@@ -98,7 +98,8 @@
     <string name="s_4ff133709c">检查更新</string>
     <string name="s_5104580ebb">解除拷贝和转发限制</string>
     <string name="s_5145e5be16">相册</string>
-    <string name="s_514d14288c">仅针对永久删除确认框的 3 秒按钮倒计时，保留二次确认和原删除流程</string>
+    <string name="s_84ff3e62f5">hook framework 的 CountDownTimer.start()，按「直接父类为 CountDownTimer + 构造器签名 (Button, String, Resources)」识别永久删除确认框倒计时（17.24.84 为 ml7、17.31.14 为 hw8），命中时直接调用 onFinish() 让按钮立即可用并跳过 start()，保留二次确认与删除流程</string>
+
     <string name="s_5154ae17da">复制失败</string>
     <string name="s_52e6abbe5c">已复制</string>
     <string name="s_5360221d47">翡翠绿</string>

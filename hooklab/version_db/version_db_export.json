@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "exportedAt": "2026-12-25T02:09:25+08:00",
+  "exportedAt": "2026-12-25T03:45:16+08:00",
   "description": "Artk Tool Hook 点版本兼容性数据库",
   "versions": [
     {
@@ -102,6 +102,48 @@
           ],
           "evidence": "逆向最新 LuckyTool debug APK：dex_grep 命中 enable_volume_bar_percent_display / custom_volume_bar_percent_color；decompile_one 反编译 EnableVolumeBarPercentDisplay 见 hook OplusVolumeSeekBar.drawActiveTrack(Canvas) after，反射 getProgress/getMax 与父类字段 mBackgroundRect 后调 VolumeBarPercentKt.drawVolumeBarPercent(view,canvas,progress,max,rect,color)；后者反编译见 12dp 白色粗体、rect.exactCenterX()、y=(rect.top+rect.height*0.25-density*10) 并 coerceIn(textSize, view.height-textSize*0.25)。对 systemui_17.99.02.apk 的 fast_dex + decompile_one 确认 OplusVolumeSeekBar.java 第 384 行 drawActiveTrack(Canvas) public final、第 353 行 copyBackgroundRect(Rect) public final（内部 rect.set(mBackgroundRect)），类继承 COUIVerticalSeekBar(ProgressBar 子类)。",
           "action": "已实机验证：2026-12-20 开关打开后按音量键，截图见音量面板音量条 26% 白色百分比文字；LSPosed 日志『volume_bar_percent_display 已 hook ...drawActiveTrack(Canvas)』。归入分类「声音与音量」（2026-12-20 分类规范化，原「杂项」）。11:12-11:13 位置跟随版复验：调高到 66% 时日志 track=Rect(77,16-106,703)、fill=Rect(77,253-106,703)、edge=253、baseline=229，文字位于条上部；降到 0% 时 fill=Rect(71,704-113,704)、baseline=679，文字落到条底；截图确认跟随且纯白无阴影。反编译父类 com_coui_appcompat_seekbar_COUIVerticalSeekBar.java 第 788-792 行确认 mProgressRect 每帧按动画/变形更新（top=thumbPosition，bottom=条底），故比按 progress 比例估算更准。2026-12-24 优化复验：用户反馈缩小态仍用展开态大字导致溢出，改为按轨道宽度自适应字号，收缩动画日志 size=39→35→32→29→26→24、轨道宽 89→42，极窄时 label 由「0%」省略为「0」；展开态宽 184 时 size=48（12dp 不缩放）、25% baseline=450 仍在安全带内、onFill=false。截图确认细条上的小百分比与宽条上的大百分比各自协调。"
+        }
+      }
+    },
+    {
+      "_schema": 1,
+      "package": "com.coloros.gallery3d",
+      "versionName": "17.24.84",
+      "versionCode": 17024084,
+      "verifiedAt": "2026-12-24T13:32:00+08:00",
+      "source": "实机 LSPosed 日志 + fast_dex / jadx 单类反编译（PJZ110 / Android 17 / ColorOS V17）",
+      "note": "首次接入相册作用域。最近删除 → 彻底删除确认框的按钮倒计时由 CountDownTimer 子类 com.oplus.aiunit.vision.ml7 承载（classes18.dex，super(3000,1000)，onFinish 做 setText/setTextColor/setEnabled(true)）。当时实现按混淆类名精确匹配 start() 的 thisObject。",
+      "features": {
+        "gallery_remove_delete_countdown": {
+          "status": "OK",
+          "hookPoint": "hook android.os.CountDownTimer.start()，按 com.oplus.aiunit.vision.ml7 精确匹配后调用 onFinish() 并跳过 start()",
+          "classes": [
+            "com.oplus.aiunit.vision.ml7",
+            "com.oplus.gallery.business_lib.helper.BottomMenuHelper"
+          ],
+          "evidence": "13:07:50 与 13:32 force-stop 后 LSPosed 日志：com.coloros.gallery3d: 挂载 1 项 → 移除彻底删除倒计时，探测 1 项，可用 1 项；未实际点彻底删除以免动用户照片"
+        }
+      }
+    },
+    {
+      "_schema": 1,
+      "package": "com.coloros.gallery3d",
+      "versionName": "17.31.14",
+      "versionCode": 17031014,
+      "verifiedAt": "2026-12-25T03:44:59+08:00",
+      "source": "实机界面 dump + fast_dex / dex 索引解析 / jadx 单类反编译（PJZ110 / Android 17 / ColorOS V17）",
+      "note": "相册升级后「移除彻底删除倒计时」失效：承载倒计时的混淆类名由 ml7 变为 hw8（classes17.dex），旧实现 Class.forName(ml7) 返回 null，apply() 直接返回 false 不挂载。hw8 构造器仍是 (Button,String,Resources)、super(3000,1000)、onFinish 做 setText/setTextColor/setEnabled(true)，方法体与旧版完全同构；同 dex 另有一个 CountDownTimer 子类 ile（构造器 (hle,J,J)，非本功能）。改为按构造器签名特征定位，不再硬编码混淆类名。",
+      "features": {
+        "gallery_remove_delete_countdown": {
+          "status": "FIXED_FEATURE_BASED",
+          "hookPoint": "hook framework 的 android.os.CountDownTimer.start()，按「直接父类为 CountDownTimer + 声明构造器签名 (Button, String, Resources)」识别永久删除确认框倒计时（结果按 Class 缓存），命中时反射调用 onFinish() 让按钮立即可点并跳过 start()；启用失败则回落 chain.proceed() 让倒计时照常运行。探测锚点改用未混淆业务类 com.oplus.gallery.business_lib.helper.BottomMenuHelper + android.os.CountDownTimer",
+          "classes": [
+            "com.oplus.aiunit.vision.hw8",
+            "com.oplus.aiunit.vision.ml7",
+            "com.oplus.gallery.business_lib.helper.BottomMenuHelper",
+            "android.os.CountDownTimer"
+          ],
+          "evidence": "17.31.14 实机 uiautomator dump：最近删除「要删除全部项目吗？」确认框中 android:id/button3 text=彻底删除、enabled=true、clickable=true，无 (3) 倒计时后缀；模块日志无「永久删除倒计时 Hook 失败」WARN。17.31.14 APK 的 class_defs 解析只找到 hw8 / ile 两个 CountDownTimer 子类，fast_dex 对 ml7 命中 0 个类。"
         }
       }
     },

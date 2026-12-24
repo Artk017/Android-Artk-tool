@@ -295,4 +295,5 @@
     <string name="s_625fb26b4b">Cancel</string>
     <string name="s_9c44b9079c">Restart force-stops all pending scopes; soft reboot restarts the system framework and keeps system app updates</string>
     <string name="s_12ab5ff0b4">Three layers: spoof VipInfoModel constructor args (expireTime/leftTime=113143670061, isVip=1, booleans=true, int=1000000); force legacy PrivilegeManager checks (incl. isAnyVip) and KMP entry x / implementation v boolean checks to true. Since 7.4.9.32 the KMP chain bypasses native checks, so both must be hooked</string>
+    <string name="s_84ff3e62f5">Hook framework CountDownTimer.start(); identify the permanent-delete countdown by its direct superclass and (Button, String, Resources) constructor signature (ml7 in 17.24.84, hw8 in 17.31.14), invoke onFinish() and skip start() so the button is enabled immediately; confirmation and deletion flow unchanged</string>
 </resources>

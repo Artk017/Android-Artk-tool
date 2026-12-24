@@ -13,6 +13,13 @@ import java.lang.reflect.Modifier
 /**
  * OPlus 定制安装器 `OPlusPackageInstallerActivity` 上的功能。
  *
+ * ### 混淆名与版本（候选名按「当前版本 → 历史版本」排序）
+ * 安装器 17.0.1 把 Activity 的方法整体重排成单字母：扫描判定 `t2`→`t`、
+ * 继续安装 `P2`→`B`、版本对话框分发器 `v3`→`S`、安装入口 `g3`→`J`。
+ * 语义由反编译方法体确认（`t()` 的 else 分支调 `B()`；`S(int)` 内 removeDialog/showDialog；
+ * `J()` 含 `startAppdetail: ... reason:`）。候选名与探测共用 [SCAN_METHODS] 等常量，
+ * 下次混淆名再变只需同时补名单，并对 `onCreateDialog` 的 7/8 分支复核语义。
+ *
  * ### 跳过 APK 扫描（installer_skip_scan）
  * `t2()` 是「是否需要扫描」的分支器：
  * ```
@@ -50,19 +57,19 @@ object OplusInstallerHook {
      * 扫描判定入口候选名。V17 混淆为 t2（内部决定走 B3 扫描还是 P2 继续安装），
      * 内部对应 checkToScanRisk。无参 void 实例方法。
      */
-    private val SCAN_METHODS = arrayOf("t2", "checkToScanRisk")
+    internal val SCAN_METHODS = arrayOf("t", "t2", "checkToScanRisk")
 
     /**
      * 扫描后继续安装流程的方法。V17 为 P2（解析包信息、进入安装确认页），
      * 内部对应 initiateInstall。无参 void 实例方法。
      */
-    private val CONTINUE_AFTER_SCAN_METHODS = arrayOf("P2", "initiateInstall")
+    internal val CONTINUE_AFTER_SCAN_METHODS = arrayOf("B", "P2", "initiateInstall")
 
     /** 版本异常对话框分发器（LuckyTool: showVersionDialog，V17 混淆为 v3）。 */
-    private val VERSION_DIALOG_METHODS = arrayOf("v3", "showVersionDialog")
+    internal val VERSION_DIALOG_METHODS = arrayOf("S", "v3", "showVersionDialog")
 
     /** 真正进入安装流程的方法（LuckyTool: startInstallFlow，V17 混淆为 g3）。 */
-    private val START_INSTALL_METHODS = arrayOf("g3", "startInstallFlow")
+    internal val START_INSTALL_METHODS = arrayOf("J", "g3", "startInstallFlow")
 
     /** 重入保护：正在 g3() 里时，v3 一律放行，杜绝 v3→g3→e3→v3 递归。 */
     @Volatile
@@ -174,7 +181,7 @@ object OplusInstallerHook {
      * 在候选名列表里找方法，并用 [signature] 二次校验。
      * 同时放宽为「名字匹配 + 签名匹配」，避免混淆名变化导致漏挂。
      */
-    private fun findMethod(
+    internal fun findMethod(
         clazz: Class<*>,
         names: Array<String>,
         signature: (Method) -> Boolean

@@ -2,6 +2,8 @@ package com.artk.tool.core
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.artk.tool.hook.packageinstaller.DisableAppDetailHook
+import com.artk.tool.hook.packageinstaller.OplusInstallerHook
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier
 
@@ -163,51 +165,24 @@ object FeatureProbe {
         }
 
         "installer_disable_app_detail" -> {
-            // L2 主路径：候选类 + 静态 (Context,String)→int 签名
-            var hit = arrayOf(
-                "m1.c", "m1.b",
-                "com.oplus.appdetail.AppDetailRedirectionUtils",
-                "com.android.packageinstaller.oplus.AppDetailRedirectionUtils"
-            ).firstNotNullOfOrNull { name ->
-                val c = classOrNull(cl, name) ?: return@firstNotNullOfOrNull null
-                c.declaredMethods.firstOrNull {
-                    Modifier.isStatic(it.modifiers) &&
-                        it.returnType == java.lang.Integer.TYPE &&
-                        it.parameterTypes.size == 2 &&
-                        it.parameterTypes[0] == Context::class.java &&
-                        it.parameterTypes[1] == String::class.java
-                }?.let { FeatureLocator.Hit(name, it.name, "签名") }
-            }
-            // L3 兜底：LuckyTool 用 last_time_redirecting_app_detail 字符串定位，
-            // 宿主类里通常有同名常量字段。用"类里存在该字符串常量"反查。
-            if (hit == null) {
-                hit = arrayOf("m1.c", "m1.b").firstNotNullOfOrNull { name ->
-                    val c = classOrNull(cl, name) ?: return@firstNotNullOfOrNull null
-                    val hasAnchor = c.declaredFields.any {
-                        runCatching {
-                            it.isAccessible = true
-                            if (it.type == String::class.java && !Modifier.isStatic(it.modifiers)) {
-                                it.get(null)?.toString()?.contains("app_detail") == true
-                            } else false
-                        }.getOrDefault(false)
-                    }
-                    if (hasAnchor) {
-                        FeatureLocator.Hit(c.name, null, "字符串锚点:app_detail")
-                    } else null
-                }
-            }
-            hit?.let { ok(feature.id, it.detail) }
-                ?: miss(feature.id, "AppDetail 跳转判定方法未命中")
+            // 与 Hook 主路径完全同源：直接复用 Hook 的定位函数（含候选类与两种签名）
+            val m = DisableAppDetailHook.locateDecisionMethod(cl)
+            if (m == null) miss(feature.id, "AppDetail 跳转判定方法未命中")
+            else ok(feature.id, "${m.declaringClass.name}.${m.name}(${m.parameterTypes.size} 参)")
         }
 
         "installer_skip_scan" -> {
             val c = classOrNull(cl, "com.android.packageinstaller.oplus.OPlusPackageInstallerActivity")
             if (c == null) miss(feature.id, "OPlusPackageInstallerActivity 不存在")
             else {
-                val scan = noArgVoid(c, "t2") ?: noArgVoid(c, "checkToScanRisk")
-                val cont = noArgVoid(c, "P2") ?: noArgVoid(c, "initiateInstall")
-                if (scan == null) miss(feature.id, "扫描判定方法 t2 未命中")
-                else if (cont == null) miss(feature.id, "继续安装方法 P2 未命中")
+                val noArgVoidSig: (Method) -> Boolean = {
+                    it.parameterTypes.isEmpty() && it.returnType == java.lang.Void.TYPE &&
+                        !Modifier.isStatic(it.modifiers)
+                }
+                val scan = OplusInstallerHook.findMethod(c, OplusInstallerHook.SCAN_METHODS, noArgVoidSig)
+                val cont = OplusInstallerHook.findMethod(c, OplusInstallerHook.CONTINUE_AFTER_SCAN_METHODS, noArgVoidSig)
+                if (scan == null) miss(feature.id, "扫描判定方法未命中（${OplusInstallerHook.SCAN_METHODS.joinToString()}）")
+                else if (cont == null) miss(feature.id, "继续安装方法未命中（${OplusInstallerHook.CONTINUE_AFTER_SCAN_METHODS.joinToString()}）")
                 else ok(feature.id, "${scan.name} + ${cont.name}")
             }
         }
@@ -216,18 +191,19 @@ object FeatureProbe {
             val c = classOrNull(cl, "com.android.packageinstaller.oplus.OPlusPackageInstallerActivity")
             if (c == null) miss(feature.id, "OPlusPackageInstallerActivity 不存在")
             else {
-                val dlg = c.declaredMethods.firstOrNull {
-                    it.name == "v3" && it.parameterTypes.size == 1 &&
-                        it.parameterTypes[0] == java.lang.Integer.TYPE &&
-                        it.returnType == java.lang.Void.TYPE
+                val intVoidSig: (Method) -> Boolean = {
+                    it.parameterTypes.size == 1 && it.parameterTypes[0] == java.lang.Integer.TYPE &&
+                        it.returnType == java.lang.Void.TYPE && !Modifier.isStatic(it.modifiers)
                 }
-                val start = c.declaredMethods.firstOrNull {
-                    (it.name == "g3" || it.name == "startInstallFlow") &&
-                        it.parameterTypes.isEmpty() && it.returnType == java.lang.Void.TYPE
+                val noArgVoidSig: (Method) -> Boolean = {
+                    it.parameterTypes.isEmpty() && it.returnType == java.lang.Void.TYPE &&
+                        !Modifier.isStatic(it.modifiers)
                 }
-                if (dlg == null) miss(feature.id, "版本对话框分发器 v3(int) 未命中")
-                else if (start == null) miss(feature.id, "安装入口 g3() 未命中")
-                else ok(feature.id, "v3(int) → ${start.name}（带重入保护）")
+                val dlg = OplusInstallerHook.findMethod(c, OplusInstallerHook.VERSION_DIALOG_METHODS, intVoidSig)
+                val start = OplusInstallerHook.findMethod(c, OplusInstallerHook.START_INSTALL_METHODS, noArgVoidSig)
+                if (dlg == null) miss(feature.id, "版本对话框分发器未命中")
+                else if (start == null) miss(feature.id, "安装入口未命中")
+                else ok(feature.id, "${dlg.name}(int) → ${start.name}（带重入保护）")
             }
         }
 

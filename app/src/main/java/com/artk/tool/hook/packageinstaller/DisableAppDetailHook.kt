@@ -22,8 +22,11 @@ import java.lang.reflect.Modifier
  * 于是安装页面被一起拦掉，出现「点安装没反应 / 不显示安装页面」。
  * 正确做法是不碰 Activity 跳转，只改这个「要不要跳」的判定值。
  *
- * 判定类在 ColorOS 里是混淆名（本机 v17 为 `m1.c`），用固定候选类名 + 方法签名校验定位；
- * 任何一步对不上就放弃挂载，绝不退化成按包名拦截 Activity，以免再次破坏安装流程。
+ * 判定类在 ColorOS 里是混淆名：安装器 17.0.0 基线为 `m1.c` 的 `static int(Context,String)`，
+ * 17.0.1 重排为默认包 `x5.a(Context)`（内部返回 9 = customize api skip verification，
+ * `x5.f(Activity,boolean)` 由 InstallStart / UninstallerActivity 调用并透传 a() 的非 0 结果）。
+ * 用候选类名 + 两种签名校验定位；任何一步对不上就放弃挂载，绝不退化成按包名拦截 Activity，
+ * 以免再次破坏安装流程。探测与挂载共用 [locateDecisionMethod]，避免锚点漂移。
  */
 object DisableAppDetailHook {
 
@@ -39,8 +42,9 @@ object DisableAppDetailHook {
      * OPlus 每个版本类名不同（混淆器生成），这里收录已知样本；
      * 找不到就安全跳过，不影响安装。
      */
-    private val CANDIDATE_CLASSES = arrayOf(
-        "m1.c",                 // PJZ110 / OPlusOS V17.0.0 实测
+    internal val CANDIDATE_CLASSES = arrayOf(
+        "x5",                   // 安装器 17.0.1：默认包，AppDetailRedirectionUtils
+        "m1.c",                 // 17.0.0 基线实测
         "m1.b",                 // 相邻版本常见混淆名
         "com.oplus.appdetail.AppDetailRedirectionUtils",
         "com.android.packageinstaller.oplus.AppDetailRedirectionUtils"
@@ -75,19 +79,18 @@ object DisableAppDetailHook {
     }
 
     /**
-     * 定位判定方法：`static int *(Context, String)`，且类里出现 appdetail 相关字符串特征。
-     * 只做签名校验，不对 Activity 跳转做任何拦截。
+     * 定位判定方法：17.0.1 为 `static int(Context)`（x5.a），旧版为 `static int(Context, String)`。
+     * 只做签名校验，不对 Activity 跳转做任何拦截；探测直接复用本方法。
      */
-    private fun locateDecisionMethod(classLoader: ClassLoader): Method? {
+    internal fun locateDecisionMethod(classLoader: ClassLoader): Method? {
         for (className in CANDIDATE_CLASSES) {
             val method = runCatching {
                 val clazz = Class.forName(className, false, classLoader)
                 clazz.declaredMethods.firstOrNull {
-                    Modifier.isStatic(it.modifiers) &&
-                        it.returnType == java.lang.Integer.TYPE &&
-                        it.parameterTypes.size == 2 &&
-                        it.parameterTypes[0] == Context::class.java &&
-                        it.parameterTypes[1] == String::class.java
+                    if (!Modifier.isStatic(it.modifiers) || it.returnType != java.lang.Integer.TYPE) return@firstOrNull false
+                    val p = it.parameterTypes
+                    (p.size == 1 && p[0] == Context::class.java) ||
+                        (p.size == 2 && p[0] == Context::class.java && p[1] == String::class.java)
                 }?.apply { isAccessible = true }
             }.getOrNull()
             if (method != null) return method

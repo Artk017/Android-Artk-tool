@@ -1,7 +1,7 @@
 # Android Artk Tool
 
 面向 **ColorOS / OPlus（OPPO / OnePlus / Realme）** 的系统增强模块，基于 LSPosed。
-需要在已 root 且安装 LSPosed 的设备上使用；当前版本 **0.7.3**。
+需要在已 root 且安装 LSPosed 的设备上使用；当前版本 **0.7.4**。
 
 ![界面预览](docs/preview.png)
 

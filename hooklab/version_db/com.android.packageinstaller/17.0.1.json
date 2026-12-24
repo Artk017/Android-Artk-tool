@@ -1,0 +1,47 @@
+{
+  "_schema": 1,
+  "package": "com.android.packageinstaller",
+  "versionName": "17.0.1",
+  "versionCode": 17000001,
+  "verifiedAt": "2026-12-25T03:58:40+08:00",
+  "source": "实机 LSPosed 日志 + uiautomator dump + 静默探测 + jadx 全量/单类反编译（PJZ110 / Android 17 / ColorOS V17）",
+  "note": "系统预装安装器升级后，OPlusPackageInstallerActivity 的方法整体重排成单字母（t2→t、P2→B、v3→S、g3→J），AppDetail 判定类也由 m1.c 的 static int(Context,String) 变成默认包 x5.a(Context)，返回 9 仍表示 customize api skip verification / 不跳转。旧代码按混淆名硬编码候选，导致 installer_disable_app_detail / installer_allow_downgrade / installer_skip_scan 三项静默不挂载（03:50 模块日志有 3 条 WARN）；另外三项（跳过安装确认弹窗、显示更多安装包信息、移除安装后应用推荐）本来就正常，用户「都失效了」是笼统感受。修复把新旧名统一为共享候选常量 + 签名校验，并让 FeatureProbe 直接复用 Hook 的定位函数/常量，杜绝探测与挂载锚点漂移。反编译证据：hooklab/reports/installer_17.0.1 全量、hooklab/reports/single/com_android_packageinstaller_oplus_OPlusPackageInstallerActivity.java、x5.java（全量目录内）。",
+  "features": {
+    "installer_disable_app_detail": {
+      "status": "FIXED_FEATURE_BASED",
+      "hookPoint": "DisableAppDetailHook 候选类 x5 / m1.c / m1.b / 两个 AppDetailRedirectionUtils，按 static int(Context) 或 static int(Context,String) 签名定位后恒返回 9；17.0.1 命中 x5.a(Context)。探测复用同一 locateDecisionMethod()",
+      "classes": ["x5", "m1.c", "com.android.packageinstaller.oplus.OPlusPackageInstallerActivity"],
+      "evidence": "03:57:55 实机日志「已 hook x5.a → 恒返回 9（不跳 AppDetail）」；静默探测 installer_disable_app_detail|OK|x5.a(1 参)"
+    },
+    "installer_allow_downgrade": {
+      "status": "FIXED_FEATURE_BASED",
+      "hookPoint": "版本对话框分发器 void(int) 候选 S / v3 / showVersionDialog，参数 7/8 时调安装入口 J / g3 / startInstallFlow 并短路原方法，带 inInstallFlow 重入保护；17.0.1 命中 S(int)→J。onCreateDialog 的 case 7/8 仍是版本/降级提示，语义未变",
+      "classes": ["com.android.packageinstaller.oplus.OPlusPackageInstallerActivity"],
+      "evidence": "03:57:55 实机日志「已 hook OPlusPackageInstallerActivity.S(int) → J（允许降级，带重入保护）」；静默探测 installer_allow_downgrade|OK|S(int) → J（带重入保护）"
+    },
+    "installer_skip_scan": {
+      "status": "FIXED_FEATURE_BASED",
+      "hookPoint": "扫描判定无参 void 候选 t / t2 / checkToScanRisk，短路它并调继续安装方法 B / P2 / initiateInstall；17.0.1 命中 t→B（t() 的 else 分支本就是 D0.setVisibility(8) + B()）",
+      "classes": ["com.android.packageinstaller.oplus.OPlusPackageInstallerActivity"],
+      "evidence": "03:57:55 实机日志「已 hook OPlusPackageInstallerActivity.t → 调 B（跳过 APK 扫描）」；静默探测 installer_skip_scan|OK|t + B"
+    },
+    "installer_skip_install_permission": {
+      "status": "OK",
+      "hookPoint": "framework AppOpsManager.noteOpNoThrow int/String 首参重载，REQUEST_INSTALL_PACKAGES 恒返回 MODE_ALLOWED(0)；与宿主混淆无关",
+      "classes": ["android.app.AppOpsManager"],
+      "evidence": "03:57:55 实机日志三个重载均已 hook；拉起安装页直接出现确认页，无「允许安装应用吗？」弹窗；静默探测 OK"
+    },
+    "installer_more_apk_info": {
+      "status": "OK",
+      "hookPoint": "ApkInfo.<init>(int,String,String,String,int,String,long) / SourceInfo.<init>(String,String,boolean,int) after 缓存 + ApkInfoView 按签名定位 a(ApkInfo,SourceInfo,boolean,int) after 插卡片",
+      "classes": ["com.android.packageinstaller.oplus.common.ApkInfo", "com.android.packageinstaller.oplus.common.SourceInfo", "com.android.packageinstaller.oplus.view.ApkInfoView"],
+      "evidence": "03:57:55 实机日志三个 Hook 均已挂载；安装页 uiautomator dump 出现「安装包详情 / 包名 com.artk.tool / 安装包大小 43.45 MB / 最低·目标 SDK 31 / 37」；静默探测 OK"
+    },
+    "installer_hide_recommendations": {
+      "status": "OK",
+      "hookPoint": "hook View.setVisibility，命中 InstallAppProgress 完成页的 install_done_suggest_A / _title / suggest_A_scroll_layout 时改 GONE；dex 中资源名字符串仍在",
+      "classes": ["com.android.packageinstaller.oplus.InstallAppProgress"],
+      "evidence": "03:57:55 挂载 6 项含本功能、无 WARN；静默探测 OK。本次未安装完成后页，未做完成页界面实测"
+    }
+  }
+}

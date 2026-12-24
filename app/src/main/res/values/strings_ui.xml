@@ -38,7 +38,7 @@
     <string name="s_1ca716b7c8">跳过安装前的安全扫描等待</string>
     <string name="s_1cfdb56d51">移除天气广告</string>
     <string name="s_1f639b32a7">移除生活建议广告</string>
-    <string name="s_1fca61bcee">v3(int) intercept，参数 7/8 调 g3() 并 return null 短路；带重入保护防递归</string>
+    <string name="s_56ef893c0a">版本对话框分发器 void(int)：参数 7/8 调安装入口并短路原方法，带重入保护（17.0.1 为 S(int)→J()）</string>
     <string name="s_1fdf9d3eaa">关闭音量过高时的系统警告与耳机保护提示</string>
     <string name="s_20dce2c6fa">工具</string>
     <string name="s_21a2ae95a2">P03 搜索</string>
@@ -79,7 +79,7 @@
     <string name="s_3935809415">Artk Tool 图标</string>
     <string name="s_39e6f6d0a5">P10 界面设置</string>
     <string name="s_3d47347552">P08 运行日志</string>
-    <string name="s_3ee5be5be8">AppDetail 跳转判定方法 → 恒返回 9（跳过，不影响安装页）</string>
+    <string name="s_f20c285089">AppDetail 跳转判定 → 恒返回 9（跳过验证、不跳转）。安装器 17.0.1 为 x5.a(Context)，旧版为 m1.c 的 static int(Context,String)</string>
     <string name="s_41e8e8b993">深色</string>
     <string name="s_42dfccdda4">SearchHomeCardAdapterPresenter 剔除 5001(按标题)/100004/100203；FooterLoadingView.showNoMoreRoot 短路</string>
     <string name="s_44a4147c82">优化进度</string>
@@ -281,7 +281,7 @@
     <string name="s_e68636164d">个人中心不再插入推荐位</string>
     <string name="s_e7c7f9aaa0">解锁本地会员权益</string>
     <string name="s_e8a01dca93">上次</string>
-    <string name="s_e992909e90">OPlusPackageInstallerActivity.checkToScanRisk before → initiateInstall() 后短路</string>
+    <string name="s_fa31e39c72">OPlusPackageInstallerActivity 扫描判定 before → 调继续安装方法后短路（17.0.1 为 t()→B()，旧版 t2()→P2()）</string>
     <string name="s_ebd9c4a0cd">g / InputCursorBar 的 textView0..3 设 GONE，textView4(无痕模式)保留</string>
     <string name="s_ecf1108feb">Root 授权</string>
     <string name="s_ecf21df249">下载时在通知栏显示进度条（文件名/速度/百分比），退出页面也能看到</string>

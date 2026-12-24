@@ -292,4 +292,5 @@
     <string name="s_dc7c02623e">hook com.tencent.mm.ui.chatting.viewitems.mg 的 void(dg, int, t0, d, x, s0) 同簽名绑定方法組（8.0.81 為 j0/k0/l0/m0，折叠逻辑在 m0）：after 從首參 dg.k 取 holder ig，把 ig.e(MMNeat7extView) 的 setMaxLines 放大到 1000、ig.f(全文 TextView) 設為 GONE、ig.g gravity 復位，等价強制走宿主「不折叠」分支（微信 8.0.81 smali 確認）</string>
     <string name="s_e8e9a7d1e4">保留被撤回的原消息，并顯示「XXX撤回了一條消息」提示</string>
     <string name="s_337b27c5ad">hook com.tencent.mm.storage.j9.ke(long, i9, boolean)：開關開啟且 i9.getType() 為 268445456 / 285222674（撤回系統消息）時，先 i9.A1() 克隆、setMsgId(0)、j9.Dc() 插入一條新的撤回提示，再短路原 ke 让原记录保持原样；d() 後续事件照常执行（微信 8.0.81 反编译確認）</string>
+    <string name="s_9c44b9079c">重啟會強制停止全部待重啟作用域；軟重啟會重啟系統框架，保留系統應用更新</string>
 </resources>

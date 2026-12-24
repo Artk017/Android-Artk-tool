@@ -16,8 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import android.widget.Toast
-import com.itos.coui.dialog.SingleChoiceDialog
-import com.itos.coui.dialog.CouiSingleChoiceItem
+import com.itos.coui.dialog.CouiDialogAction
+import com.itos.coui.dialog.Dialog
+import com.itos.coui.dialog.CouiDialogPlacement
+import com.itos.coui.sheet.BottomSheet
 import com.artk.tool.core.ScopeRestart
 import com.artk.tool.core.RootShell
 import com.artk.tool.core.ScopeProcess
@@ -144,7 +146,8 @@ fun ArtkRoot() {
     PreloadAppIcons()
     val animMs = UiPrefs.animMs(context)
     var restartChooserOpen by remember { mutableStateOf(false) }
-    var scopeChooserOpen by remember { mutableStateOf(false) }
+    // COUI BottomSheet 需要 MutableState<Boolean> 句柄，而不是 by 委托
+    val scopeChooserVisible = remember { mutableStateOf(false) }
 
     // 保持返回回调挂在根组合层，不随主题内容重建；enabled 由已同步恢复的栈决定。
     BackHandler(enabled = stack.isNotEmpty()) { nav.back() }
@@ -193,7 +196,7 @@ fun ArtkRoot() {
                             }
                             // 没有待重启作用域时完全不显示
                             if (ScopeRestart.hasPending(context)) {
-                                TopAppBarButton(onClick = { scopeChooserOpen = true }) {
+                                TopAppBarButton(onClick = { scopeChooserVisible.value = true }) {
                                     Icon(ArtkIcons.Scope, "重启作用域")
                                 }
                             }
@@ -286,47 +289,66 @@ fun ArtkRoot() {
             }
         }
 
-        // 重启方式：重启全部作用域 / 软重启
-        SingleChoiceDialog(
-            visible = restartChooserOpen,
-            onDismissRequest = { restartChooserOpen = false },
-            title = L10n.of(context, "选择重启方式"),
-            items = listOf(
-                CouiSingleChoiceItem("all", L10n.of(context, "重启")),
-                CouiSingleChoiceItem("soft", L10n.of(context, "软重启"))
-            ),
-            selectedValue = "",
-            onItemSelected = { value: String ->
-                if (value == "soft") {
-                    runCatching {
-                        RootShell.exec("ksud soft-reboot", timeoutSeconds = 6)
-                        Toast.makeText(context, L10n.of(context, "已执行 soft-reboot（保留系统应用更新）"), Toast.LENGTH_SHORT).show()
-                    }.onFailure { Toast.makeText(context, L10n.of(context, "软重启失败：${it.message}"), Toast.LENGTH_SHORT).show() }
-                } else if (!ScopeRestart.restartAll(context, view) { tick.intValue++ }) {
-                    Toast.makeText(context, L10n.of(context, "请先授权 root / 没有待重启作用域"), Toast.LENGTH_SHORT).show()
-                }
-                restartChooserOpen = false
-            }
-        )
+        // 重启方式：COUI 官方确认弹窗（标题 + 说明 + 胶囊按钮栏）。
+        // 旧实现用 SingleChoiceDialog 的空白单选圈表示"点一下立即执行"的动作，语义与样式都不对；
+        // 软重启属于破坏性操作，放在 neutral 槽位由 COUI 用警示色绘制。
+        if (restartChooserOpen) {
+            Dialog(
+                onDismissRequest = { restartChooserOpen = false },
+                placement = CouiDialogPlacement.Center,
+                title = L10n.of(context, "重启"),
+                message = L10n.of(context, "重启会强制停止全部待重启作用域；软重启会重启系统框架，保留系统应用更新"),
+                confirmAction = CouiDialogAction(
+                    text = L10n.of(context, "重启"),
+                    onClick = {
+                        restartChooserOpen = false
+                        if (!ScopeRestart.restartAll(context, view) { tick.intValue++ }) {
+                            Toast.makeText(context, L10n.of(context, "请先授权 root / 没有待重启作用域"), Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                ),
+                neutralAction = CouiDialogAction(
+                    text = L10n.of(context, "软重启"),
+                    onClick = {
+                        restartChooserOpen = false
+                        runCatching {
+                            RootShell.exec("ksud soft-reboot", timeoutSeconds = 6)
+                            Toast.makeText(context, L10n.of(context, "已执行 soft-reboot（保留系统应用更新）"), Toast.LENGTH_SHORT).show()
+                        }.onFailure {
+                            Toast.makeText(context, L10n.of(context, "软重启失败：${it.message}"), Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                ),
+                dismissAction = CouiDialogAction(
+                    text = L10n.of(context, "取消"),
+                    onClick = { restartChooserOpen = false }
+                )
+            )
+        }
 
-        // 重启作用域：列出真正需要重启的项，点一个只重启那一个
+        // 重启作用域：COUI 底部操作面板，任意数量的待重启项都能装下，
+        // 用分组卡片 + 行组件与设置页保持一致，点一项只重启那一项。
         val pendingScopes = ScopeRestart.pendingScopes(context)
-        val scopeItems = pendingScopes.map { CouiSingleChoiceItem(it.name, it.label) }
-            .ifEmpty { listOf(CouiSingleChoiceItem("", L10n.of(context, "暂无待重启作用域"))) }
-        SingleChoiceDialog(
-            visible = scopeChooserOpen,
-            onDismissRequest = { scopeChooserOpen = false },
-            title = L10n.of(context, "重启作用域"),
-            items = scopeItems,
-            selectedValue = "",
-            onItemSelected = { value: String ->
-                runCatching { ScopeProcess.valueOf(value) }.getOrNull()?.let { scope ->
-                    if (!ScopeRestart.restart(context, scope, view) { tick.intValue++ })
-                        Toast.makeText(context, L10n.of(context, "请先授权 root"), Toast.LENGTH_SHORT).show()
+        BottomSheet(
+            visible = scopeChooserVisible,
+            onDismissRequest = { scopeChooserVisible.value = false }
+        ) {
+            CouiGroup(title = L10n.of(context, "重启作用域")) {
+                if (pendingScopes.isEmpty()) {
+                    NavRow(L10n.of(context, "暂无待重启作用域"), enabled = false) {}
+                } else {
+                    pendingScopes.forEachIndexed { index, scope ->
+                        if (index > 0) CouiDivider()
+                        NavRow(scope.label, icon = ArtkIcons.Scope) {
+                            scopeChooserVisible.value = false
+                            if (!ScopeRestart.restart(context, scope, view) { tick.intValue++ }) {
+                                Toast.makeText(context, L10n.of(context, "请先授权 root"), Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
                 }
-                scopeChooserOpen = false
             }
-        )
+        }
     }
 }
 

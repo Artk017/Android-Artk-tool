@@ -296,4 +296,6 @@
     <string name="s_dc7c02623e">hook all same-signature void(dg, int, t0, d, x, s0) binding methods of mg (8.0.81: j0/k0/l0/m0, collapse logic in m0): after each, read holder ig from dg.k, raise setMaxLines of ig.e(MMNeat7extView), hide ig.f (Full text TextView) and reset ig.g gravity, equivalent to the host\'s non-collapsed branch (verified on WeChat 8.0.81 smali)</string>
     <string name="s_e8e9a7d1e4">Keep the original message after recall and still show the recall notice</string>
     <string name="s_337b27c5ad">hook com.tencent.mm.storage.j9.ke(long, i9, boolean): when enabled and i9.getType() is a recall system type, clone via i9.A1(), setMsgId(0), insert a new recall notice with j9.Dc(), then short-circuit the original ke so the original record stays intact; later events in d() still run (verified on WeChat 8.0.81)</string>
+    <string name="s_625fb26b4b">Cancel</string>
+    <string name="s_9c44b9079c">Restart force-stops all pending scopes; soft reboot restarts the system framework and keeps system app updates</string>
 </resources>

@@ -15,8 +15,8 @@ android {
         // COUI-Kit 要求 API 31+；本模块只面向 ColorOS 17，不再兼容更低系统
         minSdk = 31
         targetSdk = 37
-        versionCode = 17
-        versionName = "0.7.0"
+        versionCode = 18
+        versionName = "0.7.1"
     }
 
     buildFeatures {

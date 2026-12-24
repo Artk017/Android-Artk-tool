@@ -9,6 +9,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.text.TextUtils
 import android.text.format.Formatter
+import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -26,12 +27,15 @@ import java.util.WeakHashMap
 /**
  * 安装页「更多安装包信息」卡片。
  *
- * 设计目标：作为宿主安装页里的一整张连续卡片，而不是多个割裂的小块。
- *  - 单张 COUI 风格卡片，统一圆角 / 内边距 / 取色，与宿主页列表项对齐
+ * 设计目标：作为宿主安装页里的一块连续内容，而不是另贴一张白卡。
+ *  - 宿主 `apk_info_view` 自身就是白底，整页到 `permission_panel` 之前都是白色；
+ *    再画一张 MATCH_PARENT 白卡会让圆角贴在屏幕左右边缘看不见、只在底部突然收尾，
+ *    看起来像白色背景溢出屏幕。故不设卡片背景，内容直接落在宿主底色上。
+ *  - 左右内边距与宿主「应用权限」标题对齐（dp(24)），上下留白收紧
  *  - 只有一层标题（卡片标题 + 小节标签），不再出现三个同级的 16sp 大标题
- *  - 版本对比收进一个淡色面板，中间用箭头连接，消除两栏之间的空洞
+ *  - 版本对比收进唯一的淡色面板，中间用箭头连接，消除两栏之间的空洞
  *  - 信息行固定标签宽度、值可换行，长包名 / 签名摘要不再被挤成省略号
- *  - 外层限高容器不显示滚动条、不画边缘渐变，看起来就是嵌入的一张卡片
+ *  - 外层限高容器不显示滚动条、不画边缘渐变，看起来就是嵌入的一段内容
  *
  * 所有文案直接硬编码，避免依赖宿主混淆资源或模块资源注入。
  */
@@ -116,36 +120,47 @@ object InstallerApkInfoCard {
         }
         details.removeAllViews()
 
+        // 只有「已安装且版本确实变化」才需要对比：同版本覆盖安装（0.6.0 → 0.6.0）
+        // 会画出两块一样的版本号；首次安装则没有可对比的旧版本。
+        val currentVersion = installed?.versionName
+        val currentCode = installed?.let { safeLongVersionCode(it) }
+        val newVersion = incoming?.versionName ?: meta.versionName
+        val newCode = incoming?.let { safeLongVersionCode(it) } ?: meta.versionCode.toLong()
+        val showVersionCompare = installed != null &&
+            (currentVersion != newVersion || currentCode != newCode)
+        Log.d(TAG, "版本对比 ${if (showVersionCompare) "显示" else "隐藏"}: " +
+            "$currentVersion/$currentCode → $newVersion/$newCode")
+
         val card = details.card().apply {
-            addView(header(details, source))
-            addView(versionPanel(details, installed, incoming, meta), sectionParams(details, 14))
-            addView(View(ctx).apply { setBackgroundColor(details.divider) },
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, details.dp(1)).apply {
-                    topMargin = details.dp(16)
-                    bottomMargin = details.dp(14)
-                })
-            addView(details.sectionLabel("安装包信息"))
-            infoRows(details, ctx, incoming, meta).forEach { addView(it) }
+            addView(header(details))
+            if (showVersionCompare) {
+                addView(versionPanel(details, installed, incoming, meta), sectionParams(details, 12))
+                addView(View(ctx).apply { setBackgroundColor(details.divider) },
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, details.dp(1)).apply {
+                        topMargin = details.dp(14)
+                        bottomMargin = details.dp(12)
+                    })
+                addView(details.sectionLabel("安装包信息"))
+            } else {
+                // 没有版本对比时整块只有一组信息，不再叠一层「安装包信息」小标题，
+                // 否则「安装包详情 / 安装包信息」双标题紧挨着反而割裂。
+            }
+            infoRows(details, ctx, incoming, meta).forEachIndexed { index, row ->
+                if (index == 0 && !showVersionCompare) addView(row, sectionParams(details, 12))
+                else addView(row)
+            }
         }
         details.addView(card)
         scroller.limitTo(container)
     }
 
-    /** 卡片头：左侧标题，右侧安装来源（有值时才显示），一行内解决，不另起标题块。 */
-    private fun header(v: DetailsView, source: SourceMeta?): LinearLayout =
+    /** 卡片头：只留一个与宿主同级的主标题；安装来源宿主本来就有「来自 …」，不再重复。 */
+    private fun header(v: DetailsView): LinearLayout =
         LinearLayout(v.context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            addView(v.text("安装包详情", 15f, v.primary, medium = true),
+            addView(v.text("安装包详情", 16f, v.primary, medium = true),
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            val name = source?.sourceName?.takeIf { it.isNotBlank() && !source.unknown }
-            if (!name.isNullOrBlank()) {
-                addView(v.text("来源 $name", 11f, v.secondary,
-                    ellipsize = TextUtils.TruncateAt.END).apply { gravity = Gravity.END },
-                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.6f).apply {
-                        marginStart = v.dp(12)
-                    })
-            }
         }
 
     /** 版本对比：淡色面板 + 小节标签 + 当前 → 即将安装，中间用箭头连起来。 */
@@ -156,10 +171,10 @@ object InstallerApkInfoCard {
         meta: ApkMeta
     ): LinearLayout = LinearLayout(v.context).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(v.dp(14), v.dp(12), v.dp(14), v.dp(14))
+        setPadding(v.dp(14), v.dp(12), v.dp(14), v.dp(12))
         background = GradientDrawable().apply {
             setColor(v.panel)
-            setCornerRadius(v.dp(14).toFloat())
+            setCornerRadius(v.dp(16).toFloat())
         }
         addView(v.sectionLabel("版本对比"))
 
@@ -285,19 +300,17 @@ object InstallerApkInfoCard {
             primary = themeColor(if (dark) 0xFFF2F2F2.toInt() else 0xFF191919.toInt(), "couiColorLabelPrimary")
             secondary = themeColor(if (dark) 0xFFAAAAAA.toInt() else 0xFF757575.toInt(), "couiColorLabelSecondary")
             cardColor = themeColor(if (dark) 0xFF242424.toInt() else 0xFFFFFFFF.toInt(), "couiColorCardBackground")
-            panel = mix(cardColor, secondary, 0.10f)
-            divider = mix(cardColor, primary, 0.09f)
+            panel = mix(cardColor, secondary, 0.08f)
+            divider = mix(cardColor, primary, 0.07f)
             orientation = VERTICAL
-            setPadding(0, dp(12), 0, dp(8))
+            setPadding(0, dp(4), 0, dp(4))
         }
 
         fun card(): LinearLayout = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(16), dp(16), dp(16))
-            background = GradientDrawable().apply {
-                setColor(cardColor)
-                setCornerRadius(dp(20).toFloat())
-            }
+            // 宿主 apk_info_view 已是白底；这里只负责对齐内边距，不画背景/圆角，
+            // 否则 MATCH_PARENT 白卡贴满屏幕左右边缘，圆角看不见、只在底部突兀收尾。
+            setPadding(dp(24), dp(8), dp(24), dp(8))
             layoutParams = LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT

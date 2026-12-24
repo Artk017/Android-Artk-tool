@@ -1,5 +1,6 @@
 package com.artk.tool.hook.launcher
 
+import com.artk.tool.core.HookLog
 import android.content.SharedPreferences
 import android.util.Log
 import com.artk.tool.core.HookPrefs
@@ -87,7 +88,7 @@ object LauncherRamInfoHook {
             }
             hookedUpdate = registered.isSuccess
             if (hookedUpdate) {
-                xp.log(Log.INFO, TAG, "$FEATURE_ID 已 hook ${MEMORY_INFO_MANAGER}.$METHOD_UPDATE()")
+                HookLog.info(xp, TAG, "$FEATURE_ID 已 hook ${MEMORY_INFO_MANAGER}.$METHOD_UPDATE()")
             } else {
                 xp.log(Log.WARN, TAG, "$FEATURE_ID hook $METHOD_UPDATE() 失败: ${registered.exceptionOrNull()?.message}")
             }
@@ -144,7 +145,7 @@ object LauncherRamInfoHook {
                                         refresh.invoke(owner, true)
                                         if (!triggerLogged) {
                                             triggerLogged = true
-                                            xp.log(Log.INFO, TAG, "$FEATURE_ID 已主动触发内存刷新 y(true)")
+                                            HookLog.info(xp, TAG, "$FEATURE_ID 已主动触发内存刷新 y(true)")
                                         }
                                     }
                                 }
@@ -156,7 +157,7 @@ object LauncherRamInfoHook {
             true
         }.getOrDefault(false)
 
-        xp.log(Log.INFO, TAG, "$FEATURE_ID Hook 已注册 (h=$hookedUpdate, ctor=$hookedCtor, refresh=$renderApplied)")
+        HookLog.info(xp, TAG, "$FEATURE_ID Hook 已注册 (h=$hookedUpdate, ctor=$hookedCtor, refresh=$renderApplied)")
         return true
     }
 }

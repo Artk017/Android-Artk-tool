@@ -51,7 +51,6 @@ object DebugMarks {
         is Screen.SoftwareGroup -> "P05"
         is Screen.Category -> "P06"
         Screen.ChatList -> "P07"
-        Screen.Logs -> "P08"
         Screen.FeatureTest -> "P09"
         Screen.UiSettings -> "P10"
     }
@@ -65,7 +64,6 @@ object DebugMarks {
         Screen.Search -> "search"
         Screen.Settings -> "settings"
         Screen.ChatList -> "chatlist"
-        Screen.Logs -> "logs"
         Screen.FeatureTest -> "feature_test"
         Screen.UiSettings -> "ui_settings"
     }
@@ -114,7 +112,7 @@ object DebugMarks {
         add("页面")
         listOf(
             "P01 主页", "P02 功能", "P03 搜索", "P04 设置", "P05 软件相关分组",
-            "P06 分类详情", "P07 会话列表", "P08 运行日志",
+            "P06 分类详情", "P07 会话列表",
             "P09 功能测试", "P10 界面设置"
         ).forEach { add("  $it") }
         add("底栏")

@@ -1,5 +1,6 @@
 package com.artk.tool.hook.telegram
 
+import com.artk.tool.core.HookLog
 import android.content.SharedPreferences
 import android.util.Log
 import com.artk.tool.core.HookPrefs
@@ -90,7 +91,7 @@ object TelegramSpeedBoostHook {
                 null
             }
             hooked = true
-            xp.log(Log.INFO, TAG, "限速绕过 Hook 已注册 ($clsName.r())")
+            HookLog.info(xp, TAG, "限速绕过 Hook 已注册 ($clsName.r())")
         }
         if (!hooked) xp.log(Log.WARN, TAG, "限速绕过 Hook 未命中")
         return hooked

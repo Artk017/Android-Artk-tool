@@ -1,5 +1,6 @@
 package com.artk.tool.core
 
+import android.util.Log
 import android.content.Context
 import android.content.SharedPreferences
 
@@ -130,7 +131,7 @@ object UiPrefs {
         }
         if (moved > 0) {
             editor.apply()
-            AppLog.i("UiPrefs", "已从模块偏好迁移 $moved 个界面项")
+            Log.i("UiPrefs", "已从模块偏好迁移 $moved 个界面项")
         }
     }
 }

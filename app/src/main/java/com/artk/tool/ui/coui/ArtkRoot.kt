@@ -48,7 +48,6 @@ import com.artk.tool.ui.coui.screens.ChatListScreen
 import com.artk.tool.ui.coui.screens.FeatureTestScreen
 import com.artk.tool.ui.coui.screens.FeaturesScreen
 import com.artk.tool.ui.coui.screens.HomeScreen
-import com.artk.tool.ui.coui.screens.LogsScreen
 import com.artk.tool.ui.coui.screens.SearchScreen
 import com.artk.tool.ui.coui.screens.SettingsScreen
 import com.artk.tool.ui.coui.screens.SoftwareGroupScreen
@@ -82,7 +81,6 @@ class NavState(
             Screen.Features -> "features"
             is Screen.SoftwareGroup -> "software_group"
             Screen.ChatList -> "chatlist"
-            Screen.Logs -> "logs"
             Screen.FeatureTest -> "feature_test"
             Screen.UiSettings -> "ui_settings"
             Screen.Search -> "search"
@@ -143,6 +141,7 @@ fun ArtkRoot() {
     val tick = rememberPrefTick()
     @Suppress("UNUSED_VARIABLE") val revision = tick.intValue
     val context = LocalContext.current
+    PreloadAppIcons()
     val animMs = UiPrefs.animMs(context)
     var restartChooserOpen by remember { mutableStateOf(false) }
     var scopeChooserOpen by remember { mutableStateOf(false) }
@@ -280,7 +279,6 @@ fun ArtkRoot() {
                         is Screen.SoftwareGroup -> SoftwareGroupScreen(padding, nav, tick, target.title)
                         is Screen.Category -> CategoryScreen(padding, nav, tick, target.title)
                         Screen.ChatList -> ChatListScreen(padding, nav)
-                        Screen.Logs -> LogsScreen(padding)
                         Screen.FeatureTest -> FeatureTestScreen(padding, tick)
                         Screen.UiSettings -> UiSettingsScreen(padding, tick)
                     }
@@ -350,7 +348,6 @@ private fun screenTitle(context: android.content.Context, screen: Screen): Strin
     is Screen.SoftwareGroup -> screen.title
     is Screen.Category -> screen.title
     Screen.ChatList -> "会话列表"
-    Screen.Logs -> "运行日志"
     Screen.FeatureTest -> "功能测试"
     Screen.UiSettings -> "界面设置"
 })

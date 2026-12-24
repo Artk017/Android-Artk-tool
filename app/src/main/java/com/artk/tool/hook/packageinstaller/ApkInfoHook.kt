@@ -1,5 +1,6 @@
 package com.artk.tool.hook.packageinstaller
 
+import com.artk.tool.core.HookLog
 import android.content.SharedPreferences
 import android.util.Log
 import android.view.ViewGroup
@@ -64,7 +65,7 @@ object ApkInfoHook {
                 result
             } || anyHooked
         } else {
-            xp.log(Log.INFO, TAG, "installer_more_apk_info：SourceInfo 构造函数未命中（不影响 ApkInfo 卡片）")
+            HookLog.info(xp, TAG, "installer_more_apk_info：SourceInfo 构造函数未命中（不影响 ApkInfo 卡片）")
         }
 
         // V17 上 loadApkInfo 被混淆为 a(ApkInfo, SourceInfo, boolean, int)。
@@ -128,7 +129,7 @@ object ApkInfoHook {
             }
         }
         if (registered.isSuccess) {
-            xp.log(Log.INFO, TAG, "已 hook ${executable.declaringClass.simpleName}.${executable.name}")
+            HookLog.info(xp, TAG, "已 hook ${executable.declaringClass.simpleName}.${executable.name}")
             return true
         }
         xp.log(Log.WARN, TAG, "hook ${executable.name} 失败: ${registered.exceptionOrNull()?.message}")

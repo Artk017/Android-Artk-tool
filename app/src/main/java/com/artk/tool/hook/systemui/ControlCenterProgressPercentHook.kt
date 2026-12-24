@@ -1,5 +1,6 @@
 package com.artk.tool.hook.systemui
 
+import com.artk.tool.core.HookLog
 import android.graphics.Canvas
 import android.graphics.Rect
 import android.util.Log
@@ -66,7 +67,7 @@ object ControlCenterProgressPercentHook {
             }
         }
         if (registered.isSuccess) {
-            xp.log(Log.INFO, TAG, "$FEATURE_ID 已 hook $CLASS_NAME.onDraw(Canvas)")
+            HookLog.info(xp, TAG, "$FEATURE_ID 已 hook $CLASS_NAME.onDraw(Canvas)")
             return true
         }
         xp.log(Log.WARN, TAG, "$FEATURE_ID hook 失败: ${registered.exceptionOrNull()?.message}")

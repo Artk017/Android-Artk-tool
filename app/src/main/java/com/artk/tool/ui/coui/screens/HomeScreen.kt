@@ -1,5 +1,6 @@
 package com.artk.tool.ui.coui.screens
 
+import com.artk.tool.ui.coui.rememberAppIcons
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,10 +22,8 @@ import androidx.compose.runtime.MutableIntState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.drawable.toBitmap
 import com.artk.tool.BuildConfig
 import com.artk.tool.core.ModulePrefs
 import com.artk.tool.core.RunGate
@@ -53,12 +52,9 @@ fun HomeScreen(padding: PaddingValues, nav: NavState, tick: MutableIntState) {
     val masterOn = ModulePrefs.isMasterEnabled(context)
     val colors = CouiPageDefaults.themeColors()
 
-    // 本软件真实图标
-    val appIcon: ImageBitmap? = runCatching {
-        val drawable = context.packageManager.getApplicationIcon(context.packageName)
-        (drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap?.asImageBitmap()
-            ?: drawable.toBitmap().asImageBitmap()
-    }.getOrNull()
+    // 本软件真实图标：走进程级缓存 + 后台解码，组合阶段不阻塞动画首帧
+    val appPkgs = remember { listOf(context.packageName) }
+    val appIcon = rememberAppIcons(appPkgs)[context.packageName]?.icon
 
     CouiPage(padding, scrollKey = "home") {
         // 本软件信息头（紧凑卡片，带真实图标）

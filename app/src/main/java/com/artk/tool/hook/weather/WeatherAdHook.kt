@@ -1,5 +1,6 @@
 package com.artk.tool.hook.weather
 
+import com.artk.tool.core.HookLog
 import android.content.SharedPreferences
 import android.util.Log
 import com.artk.tool.core.HookPrefs
@@ -78,7 +79,7 @@ object WeatherAdHook {
                         stripAdPages(dataList)
                         val removed = before - dataList.size
                         if (removed > 0) {
-                            xp.log(Log.INFO, TAG, "天气移除广告：轮播已剔除 $removed 个广告页 ($before -> ${dataList.size})")
+                            HookLog.info(xp, TAG, "天气移除广告：轮播已剔除 $removed 个广告页 ($before -> ${dataList.size})")
                         }
                     }
                     chain.proceed()
@@ -112,7 +113,7 @@ object WeatherAdHook {
         }
 
         if (bannerHooked || feedHooked) {
-            xp.log(Log.INFO, TAG, "天气移除广告 Hook 已注册 (轮播=$bannerHooked, 信息流=$feedHooked)")
+            HookLog.info(xp, TAG, "天气移除广告 Hook 已注册 (轮播=$bannerHooked, 信息流=$feedHooked)")
             return true
         }
         xp.log(Log.WARN, TAG, "天气移除广告 Hook 全部未命中")

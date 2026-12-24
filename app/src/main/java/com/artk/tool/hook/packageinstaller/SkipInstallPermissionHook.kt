@@ -1,5 +1,6 @@
 package com.artk.tool.hook.packageinstaller
 
+import com.artk.tool.core.HookLog
 import android.app.AppOpsManager
 import android.content.SharedPreferences
 import android.util.Log
@@ -92,7 +93,7 @@ object SkipInstallPermissionHook {
             }
             if (registered.isSuccess) {
                 hooked = true
-                xp.log(Log.INFO, TAG, "已 hook AppOpsManager.${method.name}${candidate.label}（跳过安装允许弹窗）")
+                HookLog.info(xp, TAG, "已 hook AppOpsManager.${method.name}${candidate.label}（跳过安装允许弹窗）")
             }
         }
 

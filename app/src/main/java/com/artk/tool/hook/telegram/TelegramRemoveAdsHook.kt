@@ -1,5 +1,6 @@
 package com.artk.tool.hook.telegram
 
+import com.artk.tool.core.HookLog
 import android.content.SharedPreferences
 import android.util.Log
 import com.artk.tool.core.HookPrefs
@@ -65,7 +66,7 @@ object TelegramRemoveAdsHook {
                     } else chain.proceed()
                 }
                 hooked = true
-                xp.log(Log.INFO, TAG, "移除频道广告：赞助消息响应拦截已注册")
+                HookLog.info(xp, TAG, "移除频道广告：赞助消息响应拦截已注册")
             }
         }.onFailure {
             xp.log(Log.WARN, TAG, "移除频道广告：响应拦截失败: ${it.message}")
@@ -99,7 +100,7 @@ object TelegramRemoveAdsHook {
                     null
                 }
                 hooked = true
-                xp.log(Log.INFO, TAG, "移除频道广告：广告列表清空兜底已注册")
+                HookLog.info(xp, TAG, "移除频道广告：广告列表清空兜底已注册")
             }
         }.onFailure {
             xp.log(Log.WARN, TAG, "移除频道广告：列表清空兜底失败: ${it.message}")

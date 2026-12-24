@@ -106,7 +106,6 @@
     <string name="s_70d9da7408">Enable browser simple mode</string>
     <string name="s_70eeca5ec2">System interaction</string>
     <string name="s_710ad08b11">Disable</string>
-    <string name="s_7148aae240">Minus One Screen</string>
     <string name="s_71bbc726ac">Follow system</string>
     <string name="s_743b988e52">Expand update list by default</string>
     <string name="s_74cc4708e9">Sunset Orange</string>
@@ -142,7 +141,6 @@
     <string name="s_8ce9eead92">10 hours before alarm</string>
     <string name="s_912302cb02">Browser</string>
     <string name="s_94c38952c5">Not available yet</string>
-    <string name="s_97dfb5d41d">Remove Minus One Screen ads</string>
     <string name="s_994dcf288a">Follow</string>
     <string name="s_996aab1c1d">Not active</string>
     <string name="s_997c7a5d34">Features</string>
@@ -246,7 +244,6 @@
     <string name="s_fa100f4d5c">Purple battery icon for proprietary fast charge</string>
     <string name="s_faa4e96bb9">No pending scopes</string>
     <string name="s_fbd2b1fb73">Total</string>
-    <string name="s_ffd7b121fe">Remove Minus One Screen ads</string>
     <string name="s_5f411223ca">Back</string>
     <string name="s_a5230ad612">Ready</string>
     <string name="s_321ff794aa">N/A</string>
@@ -289,4 +286,14 @@
     <string name="s_c396213a5d">Show percent on the volume panel bar (not Control Center), clear of the icon and rounded corners</string>
     <string name="s_b853805345">after OplusQsVerticalSeekBar.onDraw(Canvas): read track via getBackgroundRect() and fill edge via mProgressRect; PercentTextDrawer clamps the label into a safe band between the rounded corners and the native icon, scales text to track width and switches to dark text on light fill</string>
     <string name="s_776d8988ae">after OplusVolumeSeekBar.drawActiveTrack(Canvas): read track via copyBackgroundRect(Rect) and fill edge via mProgressRect; PercentTextDrawer applies the safe band, scales text with track width (smaller in collapsed state, omits % when very narrow) and adapts contrast</string>
+    <string name="s_cfbf6f4c82">WeChat</string>
+    <string name="s_31a8e6ea0a">Block message recall</string>
+    <string name="s_b313ab1afc">Keep the original message visible when a recall command arrives</string>
+    <string name="s_073ba95c95">Show full long messages</string>
+    <string name="s_a006bb46cc">Long messages are no longer collapsed into a Full text button; the chat shows complete content</string>
+    <string name="s_22a252fc71">hook o61.u.B7(String, Map, p0): when enabled and subType==revokemsg, return null to skip the whole recall chain in d() (build revokemsgcontent, overwrite via ke(), publish RevokeMsgEvent); other syscmd subtypes are untouched (verified on WeChat 8.0.81)</string>
+    <string name="s_14d1bf9f72">after mg.m0(dg, int, t0, d, x, s0): read holder ig from dg.k, raise setMaxLines of ig.e(MMNeat7extView), hide ig.f(Full text TextView) and reset ig.g gravity, equivalent to the host\'s non-collapsed branch (verified on WeChat 8.0.81)</string>
+    <string name="s_dc7c02623e">hook all same-signature void(dg, int, t0, d, x, s0) binding methods of mg (8.0.81: j0/k0/l0/m0, collapse logic in m0): after each, read holder ig from dg.k, raise setMaxLines of ig.e(MMNeat7extView), hide ig.f (Full text TextView) and reset ig.g gravity, equivalent to the host\'s non-collapsed branch (verified on WeChat 8.0.81 smali)</string>
+    <string name="s_e8e9a7d1e4">Keep the original message after recall and still show the recall notice</string>
+    <string name="s_337b27c5ad">hook com.tencent.mm.storage.j9.ke(long, i9, boolean): when enabled and i9.getType() is a recall system type, clone via i9.A1(), setMsgId(0), insert a new recall notice with j9.Dc(), then short-circuit the original ke so the original record stays intact; later events in d() still run (verified on WeChat 8.0.81)</string>
 </resources>

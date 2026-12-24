@@ -1,5 +1,6 @@
 package com.artk.tool.core
 
+import android.util.Log
 import android.content.Context
 import android.content.SharedPreferences
 import io.github.libxposed.service.XposedService
@@ -85,22 +86,22 @@ object ModulePrefs {
                         rebindListeners(prefs)
                         // 旧版本的 ui_* 存在这份偏好里，归位到 UI 偏好文件
                         appContext?.let { ctx -> runCatching { UiPrefs.migrateLegacy(ctx) } }
-                        AppLog.i("ModulePrefs", "libxposed 远端偏好已连接")
+                        Log.i("ModulePrefs", "libxposed 远端偏好已连接")
                         readyCallbacks.forEach { runCatching { it(true) } }
                     } catch (t: Throwable) {
-                        AppLog.w("ModulePrefs", "获取远端偏好失败: ${t.message}")
+                        Log.w("ModulePrefs", "获取远端偏好失败: ${t.message}")
                     }
                 }
 
                 override fun onServiceDied(service: XposedService) {
                     remotePrefs = null
                     localPrefs?.let { rebindListeners(it) }
-                    AppLog.w("ModulePrefs", "libxposed 服务断开，回退本地缓存")
+                    Log.w("ModulePrefs", "libxposed 服务断开，回退本地缓存")
                     readyCallbacks.forEach { runCatching { it(false) } }
                 }
             })
         }.onFailure {
-            AppLog.w("ModulePrefs", "注册 XposedServiceHelper 失败: ${it.message}")
+            Log.w("ModulePrefs", "注册 XposedServiceHelper 失败: ${it.message}")
         }
     }
 
@@ -181,7 +182,7 @@ object ModulePrefs {
             migrated++
         }
         if (migrated > 0) editor.apply()
-        AppLog.i("ModulePrefs", "已迁移 $migrated 个本地键到远端偏好（远端已有键不覆盖）")
+        Log.i("ModulePrefs", "已迁移 $migrated 个本地键到远端偏好（远端已有键不覆盖）")
     }
 
     /** 属于模块配置的键：主开关、root 标记、feature_*。 */
@@ -204,7 +205,7 @@ object ModulePrefs {
         return try {
             prefs(context).getBoolean(key, false)
         } catch (e: ClassCastException) {
-            AppLog.w("ModulePrefs", "键 $key 不是布尔（多为多选模式功能），按未启用处理")
+            Log.w("ModulePrefs", "键 $key 不是布尔（多为多选模式功能），按未启用处理")
             false
         }
     }
@@ -231,7 +232,7 @@ object ModulePrefs {
         return try {
             prefs(context).getString(key, default) ?: default
         } catch (e: ClassCastException) {
-            AppLog.w("ModulePrefs", "键 $key 存在历史 boolean 脏数据，已清理回默认 $default")
+            Log.w("ModulePrefs", "键 $key 存在历史 boolean 脏数据，已清理回默认 $default")
             prefs(context).edit().remove(key).apply()
             default
         }

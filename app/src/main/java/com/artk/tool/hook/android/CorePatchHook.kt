@@ -1,5 +1,6 @@
 package com.artk.tool.hook.android
 
+import com.artk.tool.core.HookLog
 import android.annotation.SuppressLint
 import android.os.Build
 import android.util.Log
@@ -96,8 +97,8 @@ object CorePatchHook {
             }
         }
 
-        module.log(
-            Log.INFO, TAG,
+        HookLog.info(
+            module, TAG,
             "CorePatch: 已 hook PackageManagerServiceUtils.checkDowngrade $hooked/${targets.size} 个重载（允许降级 install）"
         )
     }

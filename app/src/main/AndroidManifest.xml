@@ -26,6 +26,7 @@
         <package android:name="com.coloros.weather2" />
         <package android:name="com.coloros.gallery3d" />
         <package android:name="com.tencent.mobileqq" />
+        <package android:name="com.tencent.mm" />
         <package android:name="org.telegram.messenger" />
         <!-- 待开发软件：真实图标 + 安装状态检测需要包可见性 -->
         <package android:name="com.dragon.read" />

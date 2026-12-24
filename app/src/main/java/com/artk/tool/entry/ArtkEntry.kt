@@ -1,5 +1,6 @@
 package com.artk.tool.entry
 
+import com.artk.tool.core.HookLog
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -106,14 +107,14 @@ class ArtkEntry : XposedModule() {
 
         if (matched.isEmpty()) {
             if (HookPrefs.isScopedPackage(packageName)) {
-                log(Log.INFO, tag, "$packageName: 已加载，无已实现功能")
+                HookLog.info(this, tag, "$packageName: 已加载，无已实现功能")
             }
             return
         }
 
 
-        log(
-            Log.INFO, tag,
+        HookLog.info(
+            this, tag,
             "$packageName: 挂载 ${matched.size} 项 → ${matched.joinToString(", ") { it.title }}"
         )
 
@@ -186,6 +187,10 @@ class ArtkEntry : XposedModule() {
                 }
                 com.artk.tool.hook.qq.SaveManagedEmoticonHook.FEATURE_ID ->
                     com.artk.tool.hook.qq.SaveManagedEmoticonHook.apply(this, param.defaultClassLoader, prefs)
+                com.artk.tool.hook.wechat.AntiRevokeHook.FEATURE_ID ->
+                    com.artk.tool.hook.wechat.AntiRevokeHook.apply(this, param.defaultClassLoader, prefs)
+                com.artk.tool.hook.wechat.ShowFullMessageHook.FEATURE_ID ->
+                    com.artk.tool.hook.wechat.ShowFullMessageHook.apply(this, param.defaultClassLoader, prefs)
                 SkipInstallPermissionHook.FEATURE_ID ->
                     SkipInstallPermissionHook.apply(this, param.defaultClassLoader, prefs)
                 com.artk.tool.hook.fanqie.FanqieVipHook.FEATURE_ID ->
@@ -265,7 +270,7 @@ class ArtkEntry : XposedModule() {
 
         // 进程名与目标包不一致 → 这次注入拿到的 ClassLoader 不属于该包，跳过
         if (realProcess != packageName) {
-            log(Log.INFO, tag, "跳过探测：当前进程 $realProcess ≠ 目标包 $packageName")
+            HookLog.info(this, tag, "跳过探测：当前进程 $realProcess ≠ 目标包 $packageName")
             return
         }
 
@@ -295,7 +300,7 @@ class ArtkEntry : XposedModule() {
                     if (target != null && target != packageName) return
                     // token 校验：只接受来自本模块 app 的请求
                     if (intent.getStringExtra("token") != HookPrefs.HOST_START_TOKEN) return
-                    log(Log.INFO, tag, "$packageName: 收到静默探测请求")
+                    HookLog.info(this@ArtkEntry, tag, "$packageName: 收到静默探测请求")
                     doProbe(classLoader, packageName, c)
                 }
             }
@@ -306,7 +311,7 @@ class ArtkEntry : XposedModule() {
                 filter,
                 androidx.core.content.ContextCompat.RECEIVER_EXPORTED
             )
-            log(Log.INFO, tag, "$packageName: 静默探测接收器已注册")
+            HookLog.info(this, tag, "$packageName: 静默探测接收器已注册")
         }.onFailure {
             log(Log.WARN, tag, "$packageName: 注册静默探测接收器失败: ${it.message}")
         }
@@ -322,7 +327,7 @@ class ArtkEntry : XposedModule() {
         if (results.isEmpty()) return
 
         val okCount = results.count { it.status == com.artk.tool.core.FeatureProbe.Status.OK }
-        log(Log.INFO, tag, "$packageName: 探测 ${results.size} 项，可用 $okCount 项")
+        HookLog.info(this, tag, "$packageName: 探测 ${results.size} 项，可用 $okCount 项")
 
         val lines = results.map { it.encode() }
         runCatching {
@@ -352,7 +357,7 @@ class ArtkEntry : XposedModule() {
                     .putExtra(HookPrefs.EXTRA_HOST_PACKAGE, packageName)
                     .putExtra("token", HookPrefs.HOST_START_TOKEN)
             )
-            log(Log.INFO, tag, "已通知 app：宿主 $packageName 重启")
+            HookLog.info(this, tag, "已通知 app：宿主 $packageName 重启")
         }.onFailure { log(Log.WARN, tag, "宿主启动通知发送失败: ${it.message}") }
     }
 

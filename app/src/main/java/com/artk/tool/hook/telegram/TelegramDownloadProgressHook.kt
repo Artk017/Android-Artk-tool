@@ -1,5 +1,6 @@
 package com.artk.tool.hook.telegram
 
+import com.artk.tool.core.HookLog
 import android.content.Intent
 import android.content.SharedPreferences
 import android.os.SystemClock
@@ -88,7 +89,7 @@ object TelegramDownloadProgressHook {
 
                 // 完成事件 X1/Y1：objArr[0]=文件名，直接置 100%
                 if (eventId in doneEventIds) {
-                    xp.log(Log.INFO, TAG, "下载完成：$name")
+                    HookLog.info(xp, TAG, "下载完成：$name")
                     lastBroadcast = SystemClock.elapsedRealtime()
                     publish(name, 100, 0L, xp, force = true)
                     speedSamples.remove(name)
@@ -111,7 +112,7 @@ object TelegramDownloadProgressHook {
                 null
             }
             hooked = true
-            xp.log(Log.INFO, TAG, "下载进度 Hook 已注册 (任务 $clsName, 事件=$progressEventId)")
+            HookLog.info(xp, TAG, "下载进度 Hook 已注册 (任务 $clsName, 事件=$progressEventId)")
         }
 
         if (!hooked) xp.log(Log.WARN, TAG, "下载进度 Hook 未命中")

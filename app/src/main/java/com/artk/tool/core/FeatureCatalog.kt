@@ -14,6 +14,7 @@ import com.artk.tool.core.ScopeProcess.MARKET
 import com.artk.tool.core.ScopeProcess.PACKAGE_INSTALLER
 import com.artk.tool.core.ScopeProcess.GALLERY
 import com.artk.tool.core.ScopeProcess.QQ
+import com.artk.tool.core.ScopeProcess.WECHAT
 import com.artk.tool.core.ScopeProcess.SETTINGS
 import com.artk.tool.core.ScopeProcess.SYSTEM_SERVER
 import com.artk.tool.core.ScopeProcess.SYSTEM_UI
@@ -426,6 +427,34 @@ object FeatureCatalog {
             )
         ),
         Section(
+            title = "微信",
+            iconRes = R.drawable.ic_cat_appinfo,
+            colorRes = R.color.cat_appinfo,
+            targetPackage = "com.tencent.mm",
+            features = listOf(
+                Feature(
+                    id = com.artk.tool.hook.wechat.AntiRevokeHook.FEATURE_ID,
+                    title = "阻止消息撤回",
+                    summary = "保留被撤回的原消息，并显示「XXX撤回了一条消息」提示",
+                    hookPoint = "hook com.tencent.mm.storage.j9.ke(long, i9, boolean)：开关开启且 i9.getType() 为 268445456 / 285222674（撤回系统消息）时，先 i9.A1() 克隆、setMsgId(0)、j9.Dc() 插入一条新的撤回提示，再短路原 ke 让原记录保持原样；d() 后续事件照常执行（微信 8.0.81 反编译确认）",
+                    scope = WECHAT,
+                    feasibility = READY,
+                    verified = true,
+                    implemented = true
+                ),
+                Feature(
+                    id = com.artk.tool.hook.wechat.ShowFullMessageHook.FEATURE_ID,
+                    title = "显示长消息全文",
+                    summary = "长消息不再折叠成「全文」，聊天里直接显示完整内容",
+                    hookPoint = "hook com.tencent.mm.ui.chatting.viewitems.mg 的 void(dg, int, t0, d, x, s0) 同签名绑定方法组（8.0.81 为 j0/k0/l0/m0，折叠逻辑在 m0）：after 从首参 dg.k 取 holder ig，把 ig.e(MMNeat7extView) 的 setMaxLines 放大到 1000、ig.f(全文 TextView) 设为 GONE、ig.g gravity 复位，等价强制走宿主「不折叠」分支（微信 8.0.81 smali 确认）",
+                    scope = WECHAT,
+                    feasibility = READY,
+                    verified = false,
+                    implemented = true
+                )
+            )
+        ),
+        Section(
             title = "浏览器",
             iconRes = R.drawable.ic_cat_browser,
             colorRes = R.color.cat_browser,
@@ -602,14 +631,6 @@ object FeatureCatalog {
                 )
             )
         ),
-        Section(
-            title = "负一屏",
-            targetPackage = "com.android.launcher",
-            iconRes = R.drawable.ic_cat_launcher, colorRes = R.color.cat_statusbar,
-            features = listOf(
-                pending("launcher_remove_negative_ad", "移除负一屏广告", "一键移除负一屏的广告内容（等同搜索设置里关闭）", LAUNCHER, FeatureKind.AD)
-            )
-        ),
     )
 
     /**
@@ -622,7 +643,7 @@ object FeatureCatalog {
             title = "软件相关",
             iconRes = R.drawable.ic_cat_ads,
             colorRes = R.color.cat_ads,
-            sectionTitles = listOf("软件商店", "浏览器", "天气", "Telegram", "番茄小说", "负一屏", "相册", "QQ")
+            sectionTitles = listOf("软件商店", "浏览器", "天气", "Telegram", "番茄小说", "相册", "QQ", "微信")
         )
     )
 

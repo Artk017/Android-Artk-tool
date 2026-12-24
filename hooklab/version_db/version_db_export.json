@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "exportedAt": "2026-12-24T23:06:15+08:00",
+  "exportedAt": "2026-12-25T00:26:08+08:00",
   "description": "Artk Tool Hook 点版本兼容性数据库",
   "versions": [
     {
@@ -437,6 +437,43 @@
           ],
           "evidence": "fast_dex 命中 SeedlingTool(23)/SeedlingCard(48)/NewSeedlingCardOptions(62)/SeedlingCardWidgetProvider(14)/IntentProviderManager(19)。反编译 WidgetCodeToSeedlingCardConvertor：CARD_PREFIX='card:'、CARD_SPLIT='&'，字段索引 cardId/cardIndex/hostId/serviceId/subscribeType/size/entrance/pageId/upkVersionCode/serviceInstanceId，to() 可解析任意该格式串。SystemUI 的 SeedlingCardEventProvider.call 需 ASSISTANT_PERMISSION 且只处理 3 个上报 method，普通 app 推不了卡片。",
           "note": "第一阶段取证，拿到设备上现成 serviceId/widgetCode/JSON schema 后再构造 Via 下载胶囊卡片"
+        }
+      }
+    },
+    {
+      "_schema": 1,
+      "package": "com.tencent.mm",
+      "versionName": "8.0.81",
+      "versionCode": 3240,
+      "verifiedAt": "2026-12-25T00:25:48+08:00",
+      "source": "微信 8.0.81 APK（283MB / 18 dex）apktool smali + jadx 单类反编译 + 实机 App 界面验证（PJZ110 / Android 17）",
+      "note": "参考模块 WeChatQuality 1.0_10491（libxposed API 102，作用域仅 com.tencent.mm）界面文案里没有这两个开关，业务字符串走 libwqguard.so 的 native 加密并带反调试（app_process 调用 nativeDecode 会被 SIGKILL），故按 hooklab 流程自行反编译微信定位。微信作用域已于 2026-12-25 00:00 勾选，实机注入确认挂载 2 项、探测 2/2 可用、两个开关均已开启；2026-12-25 00:15 用户明确「防撤回但仍要显示对方撤回了一条消息的提示」，据此把防撤回从短路 B7 改为 hook j9.ke 并插入新提示；00:23 修复 void 反射判空 bug 后，00:25 实机确认「保留原消息 + 显示撤回提示」效果（wechat_anti_revoke 已核验）；wechat_show_full_message 仍待一条 >5 行长文本实测。",
+      "features": {
+        "wechat_anti_revoke": {
+          "status": "OK_FEATURE_BASED",
+          "hookPoint": "hook com.tencent.mm.storage.j9.ke(long, i9, boolean)：开关开启且 i9.getType() 为 268445456 / 285222674（撤回系统消息）时，先 i9.A1() 克隆、tm.d8.setMsgId(0)、j9.Dc(i9) 插入一条新撤回提示，再短路原 ke 让原记录保持原样；d() 后续 RevokeMsgEvent 等照常执行。插入失败仍短路 ke（退化为原消息保留、无提示，不丢消息）",
+          "classes": [
+            "o61.u (MicroMsg.BigBallSysCmdMsgConsumer, implements gt3.v4)",
+            "com.tencent.mm.autogen.events.RevokeMsgEvent",
+            "ff5.e (revokemsgcontent 解析类)",
+            "com.artk.tool.hook.wechat.AntiRevokeHook"
+          ],
+          "evidence": "hooklab/reports/single/o61_u.java:238 B7 分发、:377 revokemsg 分支判断、:879-889 读 .sysmsg.revokemsg.session/newmsgid/replacemsg/announcement_id 并调 d()、:902-995 d() 内构造 revokemsgcontent 系统消息 + ((j9) i9.b().v()).ke(msgId,msgInfo,true) 覆盖原消息 + new RevokeMsgEvent()；smali_classes10/o61/u.smali 与 smali_classes10/com/tencent/mm/modelgetchatroommsg/h.smali 引用同样的 XML 路径。关键：d() 不是删除消息，而是把 S3() 查出的原消息对象原地改写（Y0/x3(replacemsg)、setType(268445456/285222674)、ba.q）后 ke(msgId,i9,true) 覆盖，所以短路整个 B7 会连提示一起丢掉。j9.Ec(i9,false,true) 是插入路径（insertOrReplaceObject），tm.d8.setMsgId(J) 可清零让插入分配新 id，i9.A1(i9) 是静态克隆。2026-12-25 00:00:58 实机 B7 短路版挂载、3 次「已拦截微信撤回指令（消息保留）」但用户反馈没有撤回提示；00:20:21 新版实机「wechat_anti_revoke 依赖就绪: clone=true setMsgId=true insert=true」「已 hook com.tencent.mm.storage.j9.ke」「探测 2 项，可用 2 项」。踩坑：tm.d8.setMsgId(J) 是 void，Method.invoke 返回 null，用 ?: error(...) 判空会误报「setMsgId 不可用」并跳过插入，00:20:59 与 00:21:27 两次实测复现；00:23 改为显式判空后修复。最终实机：00:25:06「已保留原消息并插入撤回提示 (type=268445456 id=110038)」，聊天页截图确认底部出现灰色居中「\"test\" 撤回了一条消息」且被撤回的原消息「2」仍在，用户确认「可以了」，crash 缓冲无新增异常",
+          "action": "已核验：2026-12-25 00:25 实机确认原消息保留 + 灰色居中撤回小字提示，FeatureCatalog.verified=true。后续版本升级只需复核 j9.ke 签名与撤回 type 常量"
+        },
+        "wechat_show_full_message": {
+          "status": "OK_FEATURE_BASED",
+          "hookPoint": "hook com.tencent.mm.ui.chatting.viewitems.mg 全部 void(dg, int, t0, d, x, s0) 同签名绑定方法（8.0.81 为 j0/k0/l0/m0 共 4 个，折叠逻辑只在 m0）：after 从首参 dg.k 取 holder ig，把 ig.e(MMNeat7extView) 的 setMaxLines 放大到 1000、ig.f(「全文」TextView) 设为 GONE、ig.g(LinearLayout) 的 gravity 复位 CENTER_VERTICAL，等价强制走宿主「行数<=5 不折叠」分支。expand() 幂等，全部挂上可避开混淆名变化",
+          "classes": [
+            "com.tencent.mm.ui.chatting.viewitems.mg",
+            "com.tencent.mm.ui.chatting.viewitems.dg",
+            "com.tencent.mm.ui.chatting.viewitems.ig",
+            "com.tencent.mm.ui.widget.MMNeat7extView",
+            "com.tencent.neattextview.textview.view.NeatTextView",
+            "com.artk.tool.hook.wechat.ShowFullMessageHook"
+          ],
+          "evidence": "hooklab/reports/wx_apktool/smali_classes17/com/tencent/mm/ui/chatting/viewitems/mg.smali 的 m0 方法（3430 起）：3715-3770 在行数>5 时 ig.e.setMaxLines(5-…)、ig.f.setVisibility(VISIBLE)+setText(0x7f100987 string/m79=「全文」)+setClickable(true)、ig.g gravity=0x30；否则 ig.f GONE、gravity 保持 0x10。aapt2 资源表确认 string/m79=「全文」、string/b6p=「查看全文」；smali_classes18/rm/g.smali 引用 @string/chatting_view_full_text。踩坑：mg 有 j0/k0/l0/m0 四个同签名方法（1629/2522/2782/3430），只挂 firstOrNull 会命中 j0 而无效，00:00:58 实机日志证实；改为按签名全挂后 00:02:42 实机日志『wechat_show_full_message 已 hook mg 的 4/4 个绑定方法 (j0, k0, l0, m0)』、『探测 2 项，可用 2 项』",
+          "action": "待用户实测：在聊天里查看/发送超过 5 行的长文本，确认直接显示完整内容、不再出现「全文」按钮"
         }
       }
     },

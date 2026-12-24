@@ -1,5 +1,6 @@
 package com.artk.tool.core
 
+import android.util.Log
 import android.content.Context
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -105,7 +106,7 @@ object ConfigBackup {
                         changed++
                     }
                 }
-            }.onFailure { AppLog.w("ConfigBackup", "跳过配置项 $id: ${it.message}") }
+            }.onFailure { Log.w("ConfigBackup", "跳过配置项 $id: ${it.message}") }
         }
 
         val master = root.optBoolean("masterEnabled", ModulePrefs.isMasterEnabled(context))

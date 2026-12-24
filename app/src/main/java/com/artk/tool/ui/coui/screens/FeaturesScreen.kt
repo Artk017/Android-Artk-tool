@@ -2,12 +2,9 @@ package com.artk.tool.ui.coui.screens
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.MutableIntState
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import com.artk.tool.core.FeatureCatalog
 import com.artk.tool.ui.coui.CouiDivider
 import com.artk.tool.ui.coui.CouiGroup
@@ -17,12 +14,12 @@ import com.artk.tool.ui.coui.NavState
 import com.artk.tool.ui.coui.Screen
 import com.itos.coui.icons.CouiIcons
 import com.artk.tool.ui.coui.ArtkIcons
+import com.artk.tool.ui.coui.rememberAppIcons
 
 /** 功能顶层：普通分类 + 「软件相关」二级分组入口。 */
 @Composable
 fun FeaturesScreen(padding: PaddingValues, nav: NavState, tick: MutableIntState) {
     val entries = FeatureCatalog.topLevelEntries
-    val context = LocalContext.current
     CouiPage(padding, scrollKey = "features") {
         CouiGroup(title = "功能分类") {
             entries.forEachIndexed { index, entry ->
@@ -51,36 +48,25 @@ fun SoftwareGroupScreen(
     groupTitle: String
 ) {
     val sections = FeatureCatalog.sectionsOfGroup(groupTitle)
-    val context = LocalContext.current
-    // 软件相关：全部用对应软件的真实图标；未安装的软件整行灰色禁用。
-    data class AppInfo(val installed: Boolean, val icon: ImageBitmap?)
-    val appInfo: Map<String, AppInfo> = sections.mapNotNull { section ->
-        val pkg = section.targetPackage ?: return@mapNotNull null
-        val installed = runCatching {
-            @Suppress("DEPRECATION")
-            context.packageManager.getPackageInfo(pkg, 0)
-            true
-        }.getOrDefault(false)
-        val bitmap: ImageBitmap? = if (installed) runCatching {
-            val drawable = context.packageManager.getApplicationIcon(pkg)
-            (drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap?.asImageBitmap()
-                ?: drawable.toBitmap().asImageBitmap()
-        }.getOrNull() else null
-        section.title to AppInfo(installed, bitmap)
-    }.toMap()
+    val pkgs = remember(groupTitle) { sections.mapNotNull { it.targetPackage }.distinct() }
+    // 安装状态与真实图标走进程级缓存 + 后台解码：组合阶段零 PackageManager / Bitmap 操作，
+    // 页面切换动画的首帧不再被图标解码阻塞。
+    val appInfo = rememberAppIcons(pkgs)
     // 未安装的软件排到最后
-    val sortedSections = sections.sortedBy { appInfo[it.title]?.installed == false }
+    val sortedSections = sections.sortedBy { section ->
+        section.targetPackage?.let { appInfo[it]?.installed == false } ?: false
+    }
     CouiPage(padding, scrollKey = "software_group") {
         CouiGroup(title = "软件") {
             sortedSections.forEachIndexed { index, section ->
                 if (index > 0) CouiDivider()
                 val kinds = FeatureCatalog.byKind(section)
-                val info = appInfo[section.title]
+                val info = section.targetPackage?.let { appInfo[it] }
                 val installed = info?.installed ?: true  // 无 targetPackage 的系统项默认可用
                 NavRow(
                     title = section.title,
                     summary = kinds.joinToString(" · ") { "${it.first.label} ${it.second.size} 项" },
-                    icon = iconFor(section.title, false),
+                    icon = if (info?.icon != null) null else iconFor(section.title, false),
                     imageBitmap = info?.icon,
                     value = if (installed) "${section.features.size} 项" else "未安装",
                     enabled = installed
@@ -108,7 +94,6 @@ private fun iconFor(title: String, isGroup: Boolean): ImageVector = when {
     title == "浏览器" -> ArtkIcons.Browser
     title == "天气" -> ArtkIcons.Sun
     title == "Telegram" -> ArtkIcons.Plane
-    title == "负一屏" -> ArtkIcons.Apps
     title == "番茄小说" -> ArtkIcons.Apps
     else -> ArtkIcons.Apps
 }

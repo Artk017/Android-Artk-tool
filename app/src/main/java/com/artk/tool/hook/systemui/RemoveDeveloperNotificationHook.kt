@@ -1,5 +1,6 @@
 package com.artk.tool.hook.systemui
 
+import com.artk.tool.core.HookLog
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
@@ -78,7 +79,7 @@ object RemoveDeveloperNotificationHook {
                         HookPrefs.isEnabled(currentPrefs, FEATURE_ID) &&
                         isDeveloperNotification(chain.args)
                     ) {
-                        xp.log(Log.INFO, TAG, "已拦截开发者选项通知（id=$DEVELOPER_NOTIFICATION_ID）")
+                        HookLog.info(xp, TAG, "已拦截开发者选项通知（id=$DEVELOPER_NOTIFICATION_ID）")
                         null
                     } else {
                         chain.proceed()
@@ -98,11 +99,11 @@ object RemoveDeveloperNotificationHook {
         if (!pollStarted) {
             pollStarted = true
             handler.post(cancelTask)
-            xp.log(Log.INFO, TAG, "开发者选项通知轮询移除已启动")
+            HookLog.info(xp, TAG, "开发者选项通知轮询移除已启动")
         }
         if (HookPrefs.isEnabled(prefs, FEATURE_ID)) cancelDeveloperNotification()
 
-        xp.log(Log.INFO, TAG, "通知发布 hook 注册数：$hooked")
+        HookLog.info(xp, TAG, "通知发布 hook 注册数：$hooked")
         return hooked > 0
     }
 

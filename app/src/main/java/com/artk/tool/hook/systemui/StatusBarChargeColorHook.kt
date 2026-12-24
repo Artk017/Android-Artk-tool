@@ -1,5 +1,6 @@
 package com.artk.tool.hook.systemui
 
+import com.artk.tool.core.HookLog
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
@@ -95,7 +96,7 @@ object StatusBarChargeColorHook {
                             if (id != 0) ctx.getColor(id) else FALLBACK_PURPLE
                         }.getOrDefault(FALLBACK_PURPLE)
                         chargeIconColorField.setInt(vm, purple)
-                        xp.log(Log.INFO, TAG, "$FEATURE_ID 快充命中：电池填充改紫色 ${Integer.toHexString(purple)}")
+                        HookLog.info(xp, TAG, "$FEATURE_ID 快充命中：电池填充改紫色 ${Integer.toHexString(purple)}")
                     }
                 }.onFailure { e ->
                     xp.log(Log.WARN, TAG, "$FEATURE_ID 覆盖失败: ${e.message}")
@@ -104,7 +105,7 @@ object StatusBarChargeColorHook {
             }
         }
         if (registered.isSuccess) {
-            xp.log(Log.INFO, TAG, "$FEATURE_ID 已 hook $CLASS_VM.access\$updateChargeColor")
+            HookLog.info(xp, TAG, "$FEATURE_ID 已 hook $CLASS_VM.access\$updateChargeColor")
             return true
         }
         xp.log(Log.WARN, TAG, "$FEATURE_ID hook 失败: ${registered.exceptionOrNull()?.message}")

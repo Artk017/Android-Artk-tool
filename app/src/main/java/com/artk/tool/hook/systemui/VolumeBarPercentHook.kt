@@ -1,5 +1,6 @@
 package com.artk.tool.hook.systemui
 
+import com.artk.tool.core.HookLog
 import android.content.SharedPreferences
 import android.graphics.Canvas
 import android.graphics.Rect
@@ -72,7 +73,7 @@ object VolumeBarPercentHook {
             }
         }
         if (registered.isSuccess) {
-            xp.log(Log.INFO, TAG, "$FEATURE_ID 已 hook $CLASS_NAME.drawActiveTrack(Canvas)")
+            HookLog.info(xp, TAG, "$FEATURE_ID 已 hook $CLASS_NAME.drawActiveTrack(Canvas)")
             return true
         }
         xp.log(Log.WARN, TAG, "$FEATURE_ID hook 失败: ${registered.exceptionOrNull()?.message}")

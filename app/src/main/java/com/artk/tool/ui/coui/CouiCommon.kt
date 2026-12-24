@@ -74,7 +74,6 @@ sealed interface Screen {
     data class SoftwareGroup(val title: String) : Screen
     data class Category(val title: String) : Screen
     data object ChatList : Screen
-    data object Logs : Screen
     data object FeatureTest : Screen
     data object UiSettings : Screen
 }
@@ -86,7 +85,6 @@ fun Screen.saveKey(): String = when (this) {
     Screen.Search -> "search"
     Screen.Settings -> "settings"
     Screen.ChatList -> "chatlist"
-    Screen.Logs -> "logs"
     Screen.FeatureTest -> "featuretest"
     Screen.UiSettings -> "uisettings"
     is Screen.SoftwareGroup -> "softwaregroup:${title}"
@@ -103,7 +101,6 @@ fun screenFromKey(key: String): Screen? {
         "search" -> Screen.Search
         "settings" -> Screen.Settings
         "chatlist" -> Screen.ChatList
-        "logs" -> Screen.Logs
         "featuretest" -> Screen.FeatureTest
         "uisettings" -> Screen.UiSettings
         "softwaregroup" -> Screen.SoftwareGroup(arg)

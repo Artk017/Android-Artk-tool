@@ -1,5 +1,6 @@
 package com.artk.tool.core
 
+import android.util.Log
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -63,7 +64,7 @@ object BrowserNotificationController {
             val changed = actualDisabled != prefDisabled
             if (changed) {
                 runCatching { ModulePrefs.setEnabledQuiet(context, FEATURE_ID, actualDisabled) }
-                AppLog.i("BrowserNotification", "状态已校正: pref=$prefDisabled → system=$actualDisabled")
+                Log.i("BrowserNotification", "状态已校正: pref=$prefDisabled → system=$actualDisabled")
             }
             mainHandler.post { onDone?.invoke(changed) }
         }.start()

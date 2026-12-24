@@ -1,5 +1,6 @@
 package com.artk.tool.hook.packageinstaller
 
+import com.artk.tool.core.HookLog
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
@@ -63,8 +64,8 @@ object DisableAppDetailHook {
             }
         }
         if (hooked.isSuccess) {
-            xp.log(
-                Log.INFO, TAG,
+            HookLog.info(
+                xp, TAG,
                 "已 hook ${target.declaringClass.name}.${target.name} → 恒返回 $SKIP_APPDETAIL_CODE（不跳 AppDetail）"
             )
             return true

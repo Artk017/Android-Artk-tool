@@ -1,5 +1,6 @@
 package com.artk.tool.core
 
+import android.util.Log
 import java.io.File
 import java.util.concurrent.TimeUnit
 
@@ -35,7 +36,7 @@ object RootShell {
         }
         val result = exec(script, timeoutSeconds) ?: run {
             runCatching { primary.delete() }
-            AppLog.w("RootShell", "批量复制失败: ${pairs.first().first}")
+            Log.w("RootShell", "批量复制失败: ${pairs.first().first}")
             return false
         }
         // exec 成功（code=0）不代表主库有内容：源不存在时 cat 会写空文件
@@ -98,7 +99,7 @@ object RootShell {
             val finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS)
             if (!finished) {
                 process.destroyForcibly()
-                AppLog.w("RootShell", "exec 超时: $command")
+                Log.w("RootShell", "exec 超时: $command")
                 return null
             }
             reader.join(500)
@@ -107,11 +108,11 @@ object RootShell {
             if (code == 0) {
                 text
             } else {
-                AppLog.e("RootShell", "exec 失败(code=$code): ${text.take(200).replace('\n', ' ')}")
+                Log.e("RootShell", "exec 失败(code=$code): ${text.take(200).replace('\n', ' ')}")
                 null
             }
         } catch (t: Throwable) {
-            AppLog.e("RootShell", "exec 异常: ${t.javaClass.simpleName}: ${t.message}")
+            Log.e("RootShell", "exec 异常: ${t.javaClass.simpleName}: ${t.message}")
             null
         }
     }
@@ -124,7 +125,7 @@ object RootShell {
     fun copyToPrivate(remotePath: String, target: File, timeoutSeconds: Long = 12): Boolean {
         return try {
             if (target.exists() && !target.delete()) {
-                AppLog.w("RootShell", "删除旧副本失败: ${target.name}")
+                Log.w("RootShell", "删除旧副本失败: ${target.name}")
             }
             val process = ProcessBuilder("su", "-c", "cat '$remotePath'")
                 .redirectErrorStream(false)
@@ -154,7 +155,7 @@ object RootShell {
             val finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS)
             if (!finished) {
                 process.destroyForcibly()
-                AppLog.e("RootShell", "copy 超时: $remotePath")
+                Log.e("RootShell", "copy 超时: $remotePath")
                 target.delete()
                 return false
             }
@@ -164,7 +165,7 @@ object RootShell {
             if (code == 0 && size > 0) {
                 true
             } else {
-                AppLog.e(
+                Log.e(
                     "RootShell",
                     "copy 失败: ${target.name} code=$code size=$size stderr=${errText.ifEmpty { "(空)" }}"
                 )
@@ -172,7 +173,7 @@ object RootShell {
                 false
             }
         } catch (t: Throwable) {
-            AppLog.e("RootShell", "copy 异常: ${t.javaClass.simpleName}: ${t.message}")
+            Log.e("RootShell", "copy 异常: ${t.javaClass.simpleName}: ${t.message}")
             runCatching { target.delete() }
             false
         }

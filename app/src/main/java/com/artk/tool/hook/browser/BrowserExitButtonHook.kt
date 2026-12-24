@@ -1,5 +1,6 @@
 package com.artk.tool.hook.browser
 
+import com.artk.tool.core.HookLog
 import android.content.SharedPreferences
 import android.util.Log
 import com.artk.tool.core.BrowserSimpleModeController
@@ -49,7 +50,7 @@ object BrowserExitButtonHook {
                     HookPrefs.isEnabled(prefs, BrowserSimpleModeController.FEATURE_ID)
                 if (enabled) true else chain.proceed()
             }
-            xp.log(Log.INFO, TAG, "移除退出按钮 Hook 已注册")
+            HookLog.info(xp, TAG, "移除退出按钮 Hook 已注册")
             true
         }.getOrElse {
             xp.log(Log.WARN, TAG, "移除退出按钮 Hook 注册失败: ${it.message}")

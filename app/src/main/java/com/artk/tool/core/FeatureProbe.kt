@@ -113,6 +113,26 @@ object FeatureProbe {
             "com.tencent.mobileqq.activity.FavEmosmManageActivity",
             "com.tencent.mobileqq.emosm.o")
 
+        "wechat_anti_revoke" -> {
+            val c = classOrNull(cl, "com.tencent.mm.storage.j9")
+            val m = c?.declaredMethods?.firstOrNull {
+                it.name == "ke" && it.parameterTypes.size == 3 &&
+                    it.parameterTypes[0] == java.lang.Long.TYPE &&
+                    it.parameterTypes[2] == java.lang.Boolean.TYPE
+            }
+            if (m != null) ok(feature.id, "j9.ke") else miss(feature.id, "j9.ke(long,i9,boolean) 未命中")
+        }
+
+        "wechat_show_full_message" -> {
+            val c = classOrNull(cl, "com.tencent.mm.ui.chatting.viewitems.mg")
+            val methods = c?.declaredMethods?.filter {
+                it.returnType == java.lang.Void.TYPE && it.parameterTypes.size == 6 &&
+                    it.parameterTypes[0].name == "com.tencent.mm.ui.chatting.viewitems.dg"
+            }.orEmpty()
+            if (methods.isNotEmpty()) ok(feature.id, "mg 同签名绑定方法 ×${methods.size}")
+            else miss(feature.id, "mg void(dg,int,…) 绑定方法未命中")
+        }
+
         "system_remove_usb_dialog" -> requireClass(cl, feature.id,
             "com.oplus.systemui.usb.UsbService",
             "com.oplusos.systemui.notification.usb.UsbService",

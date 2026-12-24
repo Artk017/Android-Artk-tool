@@ -1,5 +1,6 @@
 package com.artk.tool.hook.systemui
 
+import com.artk.tool.core.HookLog
 import android.content.SharedPreferences
 import android.graphics.Color
 import android.text.SpannableString
@@ -47,7 +48,7 @@ object StatusBarRedOneHook {
 
     fun apply(xp: XposedInterface, classLoader: ClassLoader, prefs: SharedPreferences): Boolean {
         val red = resolveSystemRed(classLoader).also {
-            xp.log(Log.INFO, TAG, "$FEATURE_ID 颜色=${Integer.toHexString(it)}" +
+            HookLog.info(xp, TAG, "$FEATURE_ID 颜色=${Integer.toHexString(it)}" +
                 (if (it == FALLBACK_RED) "(回退)" else "(系统 red_clock_hour_color)"))
         }
 
@@ -89,7 +90,7 @@ object StatusBarRedOneHook {
             }
         }
         if (registered.isSuccess) {
-            xp.log(Log.INFO, TAG, "$FEATURE_ID 已 hook TextView.setText(CharSequence,BufferType)")
+            HookLog.info(xp, TAG, "$FEATURE_ID 已 hook TextView.setText(CharSequence,BufferType)")
             return true
         }
         xp.log(Log.WARN, TAG, "$FEATURE_ID hook 失败: ${registered.exceptionOrNull()?.message}")

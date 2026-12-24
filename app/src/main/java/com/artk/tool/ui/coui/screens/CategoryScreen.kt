@@ -1,7 +1,5 @@
 package com.artk.tool.ui.coui.screens
 
-import androidx.core.graphics.drawable.toBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import android.widget.Toast
 import androidx.compose.foundation.layout.Box
@@ -38,6 +36,7 @@ import com.artk.tool.ui.coui.runFeatureTest
 import com.artk.tool.ui.coui.Screen
 import com.itos.coui.icons.CouiIcons
 import com.artk.tool.ui.coui.ArtkIcons
+import com.artk.tool.ui.coui.rememberAppIcons
 import kotlinx.coroutines.delay
 
 /**
@@ -93,27 +92,17 @@ fun CategoryScreen(
 
     val section = FeatureCatalog.sections.firstOrNull { it.title == title } ?: return
     val visible = section.features.visible(context)
-    // 带 targetPackage 的功能显示真实应用图标，未安装则置灰
+    // 应用图标与安装状态走进程级缓存 + 后台解码：组合阶段只做 Map 查找，
+    // 不在页面切换动画首帧里跑 PackageManager / Drawable→Bitmap。
+    val appPkgs = remember(title) { visible.mapNotNull { it.targetPackage }.distinct() }
+    val appInfo = rememberAppIcons(appPkgs)
     val featureIcons: Map<String, ImageBitmap> = visible.mapNotNull { f ->
         val pkg = f.targetPackage ?: return@mapNotNull null
-        val installed = runCatching {
-            @Suppress("DEPRECATION")
-            context.packageManager.getPackageInfo(pkg, 0); true
-        }.getOrDefault(false)
-        if (!installed) return@mapNotNull null
-        val bmp = runCatching {
-            val d = context.packageManager.getApplicationIcon(pkg)
-            (d as? android.graphics.drawable.BitmapDrawable)?.bitmap?.asImageBitmap()
-                ?: d.toBitmap().asImageBitmap()
-        }.getOrNull()
-        bmp?.let { f.id to it }
+        appInfo[pkg]?.icon?.let { f.id to it }
     }.toMap()
     fun isInstalled(f: com.artk.tool.core.Feature): Boolean {
         val pkg = f.targetPackage ?: return true
-        return runCatching {
-            @Suppress("DEPRECATION")
-            context.packageManager.getPackageInfo(pkg, 0); true
-        }.getOrDefault(false)
+        return appInfo[pkg]?.installed ?: true
     }
     // CouiIcons 的 getter 是 @Composable：在循环外一次性取值，
     // 循环内只传 ImageVector 值，避免多个组合位置复用导致图标漏画

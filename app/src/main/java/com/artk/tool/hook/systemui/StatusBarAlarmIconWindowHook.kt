@@ -1,5 +1,6 @@
 package com.artk.tool.hook.systemui
 
+import com.artk.tool.core.HookLog
 import android.app.AlarmManager
 import android.content.Context
 import android.content.SharedPreferences
@@ -103,7 +104,7 @@ object StatusBarAlarmIconWindowHook {
                     chain.proceed()
                 } else {
                     if (loggedSlot.compareAndSet(false, true)) {
-                        xp.log(Log.INFO, TAG, "$FEATURE_ID 命中闹钟 slot = $slot")
+                        HookLog.info(xp, TAG, "$FEATURE_ID 命中闹钟 slot = $slot")
                     }
                     val owner = chain.thisObject
                     // 缓存反射入口，周期重判定不依赖系统再次调用 setIconVisibility。
@@ -130,7 +131,7 @@ object StatusBarAlarmIconWindowHook {
             }
         }
         if (registered.isSuccess) {
-            xp.log(Log.INFO, TAG, "$FEATURE_ID 已 hook $CLASS_NAME.setIconVisibility(String,boolean)")
+            HookLog.info(xp, TAG, "$FEATURE_ID 已 hook $CLASS_NAME.setIconVisibility(String,boolean)")
             startPoll()
             return true
         }
@@ -159,7 +160,7 @@ object StatusBarAlarmIconWindowHook {
         val changed = lastAllowed.compareAndSet(!allowed, allowed)
         if (changed || now - lastLogAt.get() > LOG_INTERVAL_MS) {
             lastLogAt.set(now)
-            xp.log(Log.INFO, TAG, "$FEATURE_ID 窗口 ${hours}h: systemVisible=$systemVisible allowed=$allowed trigger=$trigger")
+            HookLog.info(xp, TAG, "$FEATURE_ID 窗口 ${hours}h: systemVisible=$systemVisible allowed=$allowed trigger=$trigger")
         }
     }
 

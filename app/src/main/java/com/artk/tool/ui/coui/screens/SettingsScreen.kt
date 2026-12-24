@@ -34,7 +34,6 @@ fun SettingsScreen(padding: PaddingValues, nav: NavState, tick: MutableIntState)
     @Suppress("UNUSED_VARIABLE") val revision = tick.intValue
 
     val uiIcon = ArtkIcons.Settings
-    val logIcon = ArtkIcons.Log
     val labIcon = ArtkIcons.Lab
     val updateIconNew = ArtkIcons.Update
     val githubPainter = painterResource(R.drawable.ic_github)
@@ -74,8 +73,6 @@ fun SettingsScreen(padding: PaddingValues, nav: NavState, tick: MutableIntState)
                 icon = updateIconNew) { activity?.let { UpdateUi.checkAndShow(it) } }
             CouiDivider()
             NavRow("界面设置", "颜色模式、主题风格与界面语言", uiIcon) { nav.open(Screen.UiSettings) }
-            CouiDivider()
-            NavRow("查看日志", icon = logIcon) { nav.open(Screen.Logs) }
             CouiDivider()
             NavRow("功能测试", icon = labIcon) { nav.open(Screen.FeatureTest) }
         }

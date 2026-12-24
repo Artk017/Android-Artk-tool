@@ -1,5 +1,6 @@
 package com.artk.tool.hook.android
 
+import com.artk.tool.core.HookLog
 import android.content.SharedPreferences
 import android.util.Log
 import io.github.libxposed.api.XposedInterface
@@ -29,12 +30,12 @@ object ScrollToTopModeHook {
     fun apply(xp: XposedInterface, classLoader: ClassLoader, prefs: SharedPreferences): Boolean {
         val clazz = runCatching { Class.forName(CLASS_NAME, false, classLoader) }.getOrNull()
         if (clazz == null) {
-            xp.log(Log.INFO, TAG, "类不存在: $CLASS_NAME，statusbar_scroll_to_top_mode 未生效")
+            HookLog.info(xp, TAG, "类不存在: $CLASS_NAME，statusbar_scroll_to_top_mode 未生效")
             return false
         }
         val target = clazz.declaredMethods.firstOrNull { it.name == "isInWhiteList" }
         if (target == null) {
-            xp.log(Log.INFO, TAG, "类存在但无 isInWhiteList 方法: $CLASS_NAME")
+            HookLog.info(xp, TAG, "类存在但无 isInWhiteList 方法: $CLASS_NAME")
             return false
         }
         val registered = runCatching {
@@ -48,8 +49,8 @@ object ScrollToTopModeHook {
             }
         }
         if (registered.isSuccess) {
-            xp.log(
-                Log.INFO, TAG,
+            HookLog.info(
+                xp, TAG,
                 "已 hook $CLASS_NAME.isInWhiteList(${target.parameterTypes.joinToString(",") { it.simpleName }})"
             )
             return true

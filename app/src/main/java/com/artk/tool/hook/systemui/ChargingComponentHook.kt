@@ -1,5 +1,6 @@
 package com.artk.tool.hook.systemui
 
+import com.artk.tool.core.HookLog
 import android.content.SharedPreferences
 import android.util.Log
 import android.view.View
@@ -43,7 +44,7 @@ object ChargingComponentHook {
         for (className in VIEW_CLASSES) {
             val clazz = runCatching { Class.forName(className, false, classLoader) }.getOrNull()
             if (clazz == null) {
-                xp.log(Log.INFO, TAG, "充电类不存在，跳过: $className")
+                HookLog.info(xp, TAG, "充电类不存在，跳过: $className")
                 continue
             }
             val target = clazz.declaredMethods.firstOrNull {
@@ -51,7 +52,7 @@ object ChargingComponentHook {
                     it.parameterTypes[0].name.contains("ChargeInfo")
             }
             if (target == null) {
-                xp.log(Log.INFO, TAG, "未找到 updateChargeAnim(ChargeInfo): $className")
+                HookLog.info(xp, TAG, "未找到 updateChargeAnim(ChargeInfo): $className")
                 continue
             }
 
@@ -75,8 +76,8 @@ object ChargingComponentHook {
             }
             if (registered.isSuccess) {
                 anyHooked = true
-                xp.log(
-                    Log.INFO, TAG,
+                HookLog.info(
+                    xp, TAG,
                     "已 hook $className.updateChargeAnim(${target.parameterTypes.first().simpleName})"
                 )
                 // updateAllIconAndBg 会在 updateChargeAnim 之后重设样式，必须再 hook 一次，

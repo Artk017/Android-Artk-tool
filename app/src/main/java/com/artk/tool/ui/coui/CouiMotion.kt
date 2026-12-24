@@ -71,8 +71,8 @@ object CouiMotion {
     /**
      * 页面切换：打开子页 / 返回 / 切底栏页签三种语义各自有恰当的动线。
      *
-     * - Push：新页从右侧 1/8 屏宽滑入，旧页以 1/12 视差左移并快速淡出（ColorOS 层级推进感）
-     * - Pop：完全镜像，父页从左视差归位
+     * - Push：新页从右侧整屏实色滑入盖住旧页，旧页保持静止（Android/COUI 标准 Activity 转场语义）
+     * - Pop：旧页整屏右移滑出，露出静止的父页；两者都不做双页同时动画，避免整段过渡两页全屏合成
      * - Tab：无方向的交叉淡入；旧页先走完 2/3，新页再起步，中途几乎不重叠
      *
      * [animMs] <= 0 时返回无动画变换（旧实现用 `fadeIn()` 会走默认 spring，关不掉）。
@@ -83,20 +83,20 @@ object CouiMotion {
         val enterMs = animMs
         val exitMs = (animMs * EXIT_MS.toFloat() / ENTER_MS).roundToInt()
         val move = tween<IntOffset>(enterMs, easing = Enter)
+        // 退出页与进入页等时长、只换曲线：旧页提前停或晚走都会露出背景空隙。
+        val parallax = tween<IntOffset>(enterMs, easing = Exit)
 
-        // 层级推进时两页**都不透明**：新页实色滑入盖住旧页，旧页只做视差位移。
-        // 若给两页各加 alpha，中间帧会同时半透明，出现两页文字叠影（实机抓帧证实）。
-        // 新页仅在开头 1/5 时长做一次从 0.85 到 1 的极轻淡入，消除"硬切入"边缘。
-        val edgeFade = fadeIn(alphaSpec(enterMs / 4), initialAlpha = 0.9f)
+        // 只让"在上层"的那一页动，另一页静止不参与合成：
+        // 实测双页同时位移会让 220ms 过渡里几乎每帧的绘制命令提交都超过 16.7ms 预算。
+        // 新页仅在开头 1/5 时长做一次从 0.92 到 1 的极轻淡入，消除"硬切入"边缘。
+        val edgeFade = fadeIn(alphaSpec(enterMs / 4), initialAlpha = 0.92f)
 
         return when (direction) {
             Direction.Push ->
-                (slideInHorizontally(move) { it / 8 } + edgeFade) togetherWith
-                    slideOutHorizontally(move) { -it / 12 }
+                (slideInHorizontally(move) { it } + edgeFade) togetherWith ExitTransition.None
 
             Direction.Pop ->
-                (slideInHorizontally(move) { -it / 12 } + edgeFade) togetherWith
-                    slideOutHorizontally(move) { it / 8 }
+                EnterTransition.None togetherWith slideOutHorizontally(parallax) { it }
 
             // 左右滑动切页签：新页从手势来源方向整屏滑入，旧页做小幅视差让位。
             // 两页都不透明，沿用 Push/Pop 的原则，避免中途文字叠影。

@@ -1,5 +1,6 @@
 package com.artk.tool.hook.systemui
 
+import com.artk.tool.core.HookLog
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -78,7 +79,7 @@ object ChargeInfoNotifyHook {
         prefsRef = prefs
         val ctx = currentApplication()
         if (ctx != null) install(ctx, prefs)
-        xp.log(Log.INFO, TAG, "充电信息通知 SystemUI 侧就绪（Context=${ctx != null}）")
+        HookLog.info(xp, TAG, "充电信息通知 SystemUI 侧就绪（Context=${ctx != null}）")
         return true
     }
 

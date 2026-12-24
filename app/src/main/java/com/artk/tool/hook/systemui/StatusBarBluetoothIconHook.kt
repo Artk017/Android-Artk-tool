@@ -1,5 +1,6 @@
 package com.artk.tool.hook.systemui
 
+import com.artk.tool.core.HookLog
 import android.content.SharedPreferences
 import android.util.Log
 import io.github.libxposed.api.XposedInterface
@@ -32,12 +33,12 @@ object StatusBarBluetoothIconHook {
         for (className in arrayOf(CLASS_PRIMARY, CLASS_FALLBACK)) {
             val clazz = runCatching { Class.forName(className, false, classLoader) }.getOrNull()
             if (clazz == null) {
-                xp.log(Log.INFO, TAG, "类不存在，跳过: $className")
+                HookLog.info(xp, TAG, "类不存在，跳过: $className")
                 continue
             }
             val target = findUpdateMethod(clazz)
             if (target == null) {
-                xp.log(Log.INFO, TAG, "类存在但未找到 updateBluetooth* 方法: $className")
+                HookLog.info(xp, TAG, "类存在但未找到 updateBluetooth* 方法: $className")
                 continue
             }
             val registered = runCatching {
@@ -53,8 +54,8 @@ object StatusBarBluetoothIconHook {
                 }
             }
             if (registered.isSuccess) {
-                xp.log(
-                    Log.INFO, TAG,
+                HookLog.info(
+                    xp, TAG,
                     "已 hook $className.${target.name}(${target.parameterTypes.joinToString(",") { it.simpleName }})"
                 )
                 return true

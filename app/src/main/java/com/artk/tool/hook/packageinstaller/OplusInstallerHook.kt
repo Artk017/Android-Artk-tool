@@ -1,5 +1,6 @@
 package com.artk.tool.hook.packageinstaller
 
+import com.artk.tool.core.HookLog
 import android.content.SharedPreferences
 import android.util.Log
 import com.artk.tool.core.HookPrefs
@@ -113,8 +114,8 @@ object OplusInstallerHook {
             }
             if (registered.isSuccess) {
                 anyHooked = true
-                xp.log(
-                    Log.INFO, TAG,
+                HookLog.info(
+                    xp, TAG,
                     "已 hook OPlusPackageInstallerActivity.${versionDialog.name}(int) → ${startInstall.name}（允许降级，带重入保护）"
                 )
             } else {
@@ -152,8 +153,8 @@ object OplusInstallerHook {
             }
             if (registered.isSuccess) {
                 anyHooked = true
-                xp.log(
-                    Log.INFO, TAG,
+                HookLog.info(
+                    xp, TAG,
                     "已 hook OPlusPackageInstallerActivity.${scanMethod.name} → 调 ${continueAfterScan.name}（跳过 APK 扫描）"
                 )
             } else {

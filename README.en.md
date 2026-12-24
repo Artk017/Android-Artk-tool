@@ -1,36 +1,51 @@
 # Android Artk Tool
 
-An LSPosed module for ColorOS / OPlus devices (OPPO, OnePlus, and Realme). The Android app provides module settings and system/app hooks; the `hooklab` directory contains tools for APK analysis and host version compatibility work.
+An LSPosed module for **ColorOS / OPlus** devices (OPPO, OnePlus, Realme).
+Requires a rooted device with LSPosed installed. Current version: **0.7.0**.
 
-## Current build
+![Interface preview](docs/preview-en.png)
 
-- Version: `0.6.0` (versionCode `16`)
-- Minimum Android version: Android 12 (API 31)
-- Build stack: AGP 9.5.3, Kotlin Compose plugin 2.4.20, compileSdk 37.1
-- Runtime: LSPosed with libxposed API 102
+## What it does
 
-See the [Chinese project overview](README.md) for screenshots and feature details. The [project structure and maintenance guide](docs/PROJECT_GUIDE.md) describes module responsibilities, data flow, and common commands.
+Feature switches are grouped by system UI and by app — status bar, control center, charging display,
+volume, installer and launcher, plus App Market, Browser, Weather, Telegram, Fanqie Novel, Gallery,
+QQ and WeChat. Typical capabilities:
 
-## Build
+- Remove in-app ads, recommendation cards and splash promotions
+- Skip install confirmation dialogs and show detailed APK information
+- Show the current percentage on control center and volume sliders
+- Block WeChat message recall while keeping the recall notice
+- Save QQ favorite emoticons to the gallery, from long-press or the manage page
+- Remove the countdown before permanent deletion in Gallery
 
-Install JDK 21 and Android SDK components required by the Gradle build, then run from the repository root:
+Turning a switch off stops its hook immediately. Some features take effect after restarting the
+corresponding app; the built-in Feature Test and Restart Scope tools handle the check and restart.
 
-```powershell
-./gradlew.bat :app:assembleDebug
-```
+## Interface and settings
 
-The debug APK is written to `app/build/outputs/apk/debug/`. Install and enable the module in LSPosed, then select the target packages in its scope. Hook behavior must be checked on the target OS and app versions; a successful build does not confirm that a host method still matches.
+The settings UI follows COUI style and supports light / dark mode, six accent styles,
+Simplified Chinese, Traditional Chinese and English, plus adjustable page transition duration.
+Swipe left or right between tabs, with no wrap-around at either end.
+Config Management exports and imports all switches and appearance settings.
 
-## APK analysis tools
+## Before you start
 
-The Python tools under `hooklab` use the standard library. Start with:
+- Root access and LSPosed are required. Root authorization is only requested when you explicitly
+  tap the check button in the app.
+- Enable the module in LSPosed and **select the corresponding scopes**. Features for Gallery,
+  QQ and WeChat need their scopes selected and the app restarted, otherwise they will not work.
+- Individual hooks may need re-adapting after a system or app update.
 
-```powershell
-python hooklab/adapt.py help
-```
+## Download and updates
 
-Use `hooklab/tools/version_db_tool.py` to inspect or export compatibility records. Follow [`hooklab/CONTRIBUTING.md`](hooklab/CONTRIBUTING.md) when adding host version results.
+| Platform | URL |
+|---|---|
+| GitHub | https://github.com/Artk017/Android-Artk-tool |
+| Gitee (China) | https://gitee.com/artk01337/android-artk-tool |
 
-## Compatibility
+Settings → Check for updates queries both platforms and notifies you when either has a newer release.
 
-The project targets ColorOS / OPlus behavior and is validated against specific device and host app versions. Individual hooks can stop matching after system or app updates. Review the compatibility data under `data/compat` and validate the target hook in LSPosed before relying on it.
+## Disclaimer
+
+For personal device customization only. Changing system process behavior carries risk;
+evaluate it yourself and keep a way to roll back.

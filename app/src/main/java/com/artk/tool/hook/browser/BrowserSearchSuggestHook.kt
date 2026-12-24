@@ -1,5 +1,6 @@
 package com.artk.tool.hook.browser
 
+import com.artk.tool.core.HookLog
 import android.content.SharedPreferences
 import android.util.Log
 import android.view.View
@@ -80,7 +81,7 @@ object BrowserSearchSuggestHook {
             if (toggleNames.isEmpty()) {
                 xp.log(Log.WARN, TAG, "移除搜索栏推荐：TitleBarHome 未找到 abstract boolean 方法")
             } else {
-                xp.log(Log.INFO, TAG, "移除搜索栏推荐：特征定位到热词判定方法 $toggleNames")
+                HookLog.info(xp, TAG, "移除搜索栏推荐：特征定位到热词判定方法 $toggleNames")
                 for (className in TITLE_SUBCLASSES) {
                     runCatching {
                         val clazz = Class.forName(className, false, classLoader)
@@ -189,7 +190,7 @@ object BrowserSearchSuggestHook {
                         result
                     }
                 }
-                xp.log(Log.INFO, TAG, "移除搜索栏推荐：输入框 hint 热词 Hook 已注册 (${hintMethods.map { it.name }})")
+                HookLog.info(xp, TAG, "移除搜索栏推荐：输入框 hint 热词 Hook 已注册 (${hintMethods.map { it.name }})")
             }
 
             // 真正的 hint 写入口是 helper.s(CharSequence)，但它是接口/抽象方法不能直接 hook，
@@ -228,7 +229,7 @@ object BrowserSearchSuggestHook {
                     }
                     result
                 }
-                xp.log(Log.INFO, TAG, "移除搜索栏推荐：输入框 hint 拦截已注册 (setHint + parent 校验)")
+                HookLog.info(xp, TAG, "移除搜索栏推荐：输入框 hint 拦截已注册 (setHint + parent 校验)")
             } else {
                 xp.log(Log.WARN, TAG, "移除搜索栏推荐：setHint 方法未命中")
             }
@@ -237,7 +238,7 @@ object BrowserSearchSuggestHook {
         }
 
         if (titleBarHooked || cardHooked) {
-            xp.log(Log.INFO, TAG, "移除搜索栏推荐 Hook 已注册 (titleBar=$titleBarHooked, card=$cardHooked)")
+            HookLog.info(xp, TAG, "移除搜索栏推荐 Hook 已注册 (titleBar=$titleBarHooked, card=$cardHooked)")
             return true
         }
         xp.log(Log.WARN, TAG, "移除搜索栏推荐 Hook 全部未命中")

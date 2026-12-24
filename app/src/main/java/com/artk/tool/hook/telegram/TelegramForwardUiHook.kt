@@ -1,5 +1,6 @@
 package com.artk.tool.hook.telegram
 
+import com.artk.tool.core.HookLog
 import android.content.SharedPreferences
 import android.util.Log
 import com.artk.tool.core.HookPrefs
@@ -63,7 +64,7 @@ object TelegramForwardUiHook {
                     else chain.proceed()
                 }
                 hooked = true
-                xp.log(Log.INFO, TAG, "转发判定 UI Hook 已注册 ($clsName.$mName)")
+                HookLog.info(xp, TAG, "转发判定 UI Hook 已注册 ($clsName.$mName)")
             }
         }
         if (!hooked) xp.log(Log.WARN, TAG, "转发判定 UI Hook 未命中")

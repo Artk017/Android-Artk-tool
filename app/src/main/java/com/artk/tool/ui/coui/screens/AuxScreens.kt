@@ -47,7 +47,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import com.artk.tool.core.AppLog
 import com.artk.tool.core.FeatureProbe
 import com.artk.tool.core.ThemePrefs
 import com.artk.tool.ui.coui.ArtkIcons
@@ -64,32 +63,6 @@ import com.itos.coui.text.Text
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-
-@Composable
-fun LogsScreen(padding: PaddingValues) {
-    val entries = AppLog.snapshot().asReversed()
-    CouiPage(padding) {
-        CouiGroup(title = "运行日志 · ${entries.size} 条") {
-            if (entries.isEmpty()) {
-                Item { Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, "暂无日志"), kind = CouiTextKind.ItemSummary,
-                    color = CouiPageDefaults.themeColors().summary) }
-            } else {
-                entries.take(200).forEachIndexed { index, e ->
-                    if (index > 0) CouiDivider()
-                    Item(
-                        summary = {
-                            Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, e.message), kind = CouiTextKind.ItemSummary,
-                                color = CouiPageDefaults.themeColors().summary)
-                        }
-                    ) {
-                        Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, "[${e.level}] ${e.tag}"), kind = CouiTextKind.ItemTitle,
-                            color = CouiPageDefaults.themeColors().title)
-                    }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 @OptIn(ExperimentalFoundationApi::class)

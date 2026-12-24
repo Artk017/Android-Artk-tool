@@ -1,5 +1,6 @@
 package com.artk.tool.hook.systemui
 
+import com.artk.tool.core.HookLog
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.SystemClock
@@ -71,7 +72,7 @@ object RemoveUsbConnectDialogHook {
                 }
             }.isSuccess
             if (hooked) {
-                xp.log(android.util.Log.INFO, TAG, "已 hook ${clazz.name}.showUsbDialog(boolean)")
+                HookLog.info(xp, TAG, "已 hook ${clazz.name}.showUsbDialog(boolean)")
                 return true
             }
         }
@@ -93,7 +94,7 @@ object RemoveUsbConnectDialogHook {
                 }
             }.isSuccess
             if (hooked) {
-                xp.log(android.util.Log.INFO, TAG, "已 hook ${clazz.name}.onUsbConnected (兜底)")
+                HookLog.info(xp, TAG, "已 hook ${clazz.name}.onUsbConnected (兜底)")
                 return true
             }
         }
@@ -110,7 +111,7 @@ object RemoveUsbConnectDialogHook {
                 }
             }.isSuccess
             if (hooked) {
-                xp.log(android.util.Log.INFO, TAG, "已 hook ${clazz.name}.updateUsbNotification (兜底)")
+                HookLog.info(xp, TAG, "已 hook ${clazz.name}.updateUsbNotification (兜底)")
                 return true
             }
         }

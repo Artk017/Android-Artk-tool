@@ -123,7 +123,6 @@
     <string name="s_6fd6c5e69a">移除首頁搜索欄滚動热词與搜索頁搜索框下方推薦词</string>
     <string name="s_70d9da7408">啟用瀏覽器簡潔模式</string>
     <string name="s_70eeca5ec2">系統交互</string>
-    <string name="s_7148aae240">負一屏</string>
     <string name="s_71bbc726ac">跟隨系統</string>
     <string name="s_743b988e52">默認展開更新列表</string>
     <string name="s_74cc4708e9">暖陽橙</string>
@@ -167,7 +166,6 @@
     <string name="s_94c38952c5">暫不可用</string>
     <string name="s_95e3cedf3f">仅模塊</string>
     <string name="s_979499eb88">安裝完成頁不再顯示“大家還喜欢”應用推薦</string>
-    <string name="s_97dfb5d41d">移除負一屏廣告</string>
     <string name="s_994dcf288a">跟進</string>
     <string name="s_9985fda1df">安裝完成後不跳轉應用詳情頁</string>
     <string name="s_9adfc5b312">點擊狀態欄返回頂部</string>
@@ -276,7 +274,6 @@
     <string name="s_faa4e96bb9">暫無待重啟作用域</string>
     <string name="s_fb0aaa54c1">待開發：仅開關占位，尚未實現 Hook</string>
     <string name="s_fc7f9a5f2e">NotificationManager.notify* before → 短路 id=10002；轮询 cancel 已發布的通知</string>
-    <string name="s_ffd7b121fe">一键移除負一屏的廣告內容（等同搜索設置裡關閉）</string>
     <string name="s_cd58c1f013">保存選中的收藏表情</string>
     <string name="s_dd5884077c">管理頁底欄批量保存已勾選的表情到相冊</string>
     <string name="s_b7bc31cfe1">請先勾選表情</string>
@@ -287,4 +284,12 @@
     <string name="s_c396213a5d">音量面板的音量條上顯示當前百分比（非控制中心），避開圖標與圆角</string>
     <string name="s_b853805345">hook com.oplus.systemui.qs.base.seek.OplusQsVerticalSeekBar.onDraw(Canvas) after：getBackgroundRect() 取轨道，getField(&quot;mProgressRect&quot;) 取填充交界，PercentTextDrawer 把文字夹在圆角與原生圖標之间的安全帶內，按轨道宽度自适應字號，落在淺色填充時自動改深色</string>
     <string name="s_776d8988ae">hook com.oplus.systemui.volume.OplusVolumeSeekBar.drawActiveTrack(Canvas) after：copyBackgroundRect(Rect) 取轨道，getField(&quot;mProgressRect&quot;) 取填充交界，PercentTextDrawer 安全帶避让 + 字號隨轨道宽度缩放（缩小態自動变小、极窄省略百分號） + 自适應對比色</string>
+    <string name="s_b313ab1afc">收到撤回指令時不刪除原消息，聊天內容保持可見</string>
+    <string name="s_073ba95c95">顯示長消息全文</string>
+    <string name="s_a006bb46cc">長消息不再折叠成「全文」，聊天裡直接顯示完整內容</string>
+    <string name="s_22a252fc71">hook o61.u.B7(String, Map, com.tencent.mm.modelbase.p0)：開關開啟且 subType==revokemsg 時短路返回 null，跳過 d() 裡构造 revokemsgcontent、ke() 覆盖原消息與發布 RevokeMsgEvent 的整條撤回链路；其它 syscmd 子類型不受影響（微信 8.0.81 反编译確認）</string>
+    <string name="s_14d1bf9f72">hook com.tencent.mm.ui.chatting.viewitems.mg.m0(dg, int, t0, d, x, s0) after：從首參 dg.k 取 holder ig，把 ig.e(MMNeat7extView) 的 setMaxLines 放大到 1000、ig.f(全文 TextView) 設為 GONE、ig.g gravity 復位，等价強制走宿主「不折叠」分支（微信 8.0.81 smali 確認）</string>
+    <string name="s_dc7c02623e">hook com.tencent.mm.ui.chatting.viewitems.mg 的 void(dg, int, t0, d, x, s0) 同簽名绑定方法組（8.0.81 為 j0/k0/l0/m0，折叠逻辑在 m0）：after 從首參 dg.k 取 holder ig，把 ig.e(MMNeat7extView) 的 setMaxLines 放大到 1000、ig.f(全文 TextView) 設為 GONE、ig.g gravity 復位，等价強制走宿主「不折叠」分支（微信 8.0.81 smali 確認）</string>
+    <string name="s_e8e9a7d1e4">保留被撤回的原消息，并顯示「XXX撤回了一條消息」提示</string>
+    <string name="s_337b27c5ad">hook com.tencent.mm.storage.j9.ke(long, i9, boolean)：開關開啟且 i9.getType() 為 268445456 / 285222674（撤回系統消息）時，先 i9.A1() 克隆、setMsgId(0)、j9.Dc() 插入一條新的撤回提示，再短路原 ke 让原记录保持原样；d() 後续事件照常执行（微信 8.0.81 反编译確認）</string>
 </resources>

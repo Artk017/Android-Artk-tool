@@ -1,5 +1,6 @@
 package com.artk.tool.hook.systemui
 
+import com.artk.tool.core.HookLog
 import android.content.SharedPreferences
 import android.util.Log
 import android.view.View
@@ -31,7 +32,7 @@ object RemoveRotationButtonHook {
     fun apply(xp: XposedInterface, classLoader: ClassLoader, prefs: SharedPreferences): Boolean {
         val classes = CLASS_CANDIDATES.mapNotNull { name ->
             runCatching { Class.forName(name, false, classLoader) }.getOrNull().also {
-                if (it == null) xp.log(Log.INFO, TAG, "类不存在，跳过: $name")
+                if (it == null) HookLog.info(xp, TAG, "类不存在，跳过: $name")
             }
         }
         if (classes.isEmpty()) {
@@ -78,7 +79,7 @@ object RemoveRotationButtonHook {
             }
         }
         if (registered.isSuccess) {
-            xp.log(Log.INFO, TAG, "已 hook ${executable.declaringClass.name}.$label")
+            HookLog.info(xp, TAG, "已 hook ${executable.declaringClass.name}.$label")
             return true
         }
         xp.log(Log.WARN, TAG, "$FEATURE_ID hook $label 失败: ${registered.exceptionOrNull()?.message}")

@@ -1,5 +1,6 @@
 package com.artk.tool.core
 
+import android.util.Log
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -30,7 +31,7 @@ class BootReceiver : BroadcastReceiver() {
         ModulePrefs.init(app)
         ChargeInfoController.init(app)
         SystemUpdateTasks.runIfBuildChanged(app)
-        AppLog.i("BootReceiver", "开机/更新后自启：偏好与电池监听已就绪")
+        Log.i("BootReceiver", "开机/更新后自启：偏好与电池监听已就绪")
     }
 
     private companion object {

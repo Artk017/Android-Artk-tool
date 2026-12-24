@@ -1,5 +1,6 @@
 package com.artk.tool.hook.telegram
 
+import com.artk.tool.core.HookLog
 import android.content.SharedPreferences
 import android.util.Log
 import com.artk.tool.core.HookPrefs
@@ -75,7 +76,7 @@ object TelegramNoForwardLimitHook {
                         null
                     }
                     hooked = true
-                    xp.log(Log.INFO, TAG, "解除转发限制：TL_message.readParams Hook 已注册")
+                    HookLog.info(xp, TAG, "解除转发限制：TL_message.readParams Hook 已注册")
                 }
             }
         }.onFailure {
@@ -121,7 +122,7 @@ object TelegramNoForwardLimitHook {
             }
             if (cleared > 0) {
                 hooked = true
-                xp.log(Log.INFO, TAG, "解除转发限制：频道级 Hook 已注册 ($cleared 类)")
+                HookLog.info(xp, TAG, "解除转发限制：频道级 Hook 已注册 ($cleared 类)")
             }
         }.onFailure {
             xp.log(Log.WARN, TAG, "解除转发限制：频道级 Hook 失败: ${it.message}")

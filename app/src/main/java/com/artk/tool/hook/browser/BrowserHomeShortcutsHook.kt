@@ -1,5 +1,6 @@
 package com.artk.tool.hook.browser
 
+import com.artk.tool.core.HookLog
 import android.content.SharedPreferences
 import android.util.Log
 import android.view.View
@@ -125,7 +126,7 @@ object BrowserHomeShortcutsHook {
                 visHooked = true
             }.onFailure { xp.log(Log.WARN, TAG, "快捷入口 setVisibility 兜底失败: ${it.message}") }
 
-            xp.log(Log.INFO, TAG, "移除主页快捷入口 Hook 已注册 (inflate + setVisibility=$visHooked)")
+            HookLog.info(xp, TAG, "移除主页快捷入口 Hook 已注册 (inflate + setVisibility=$visHooked)")
             true
         }.getOrElse {
             xp.log(Log.WARN, TAG, "移除主页快捷入口 Hook 注册失败: ${it.message}")

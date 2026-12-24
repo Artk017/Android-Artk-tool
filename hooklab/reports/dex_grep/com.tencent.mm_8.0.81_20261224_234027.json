@@ -1,0 +1,460 @@
+{
+  "apk": "apks\\com.tencent.mm_8.0.81.apk",
+  "keywords": [
+    "Revoke",
+    "RecallMsg",
+    "NewXml",
+    "SysMsg"
+  ],
+  "results": [
+    {
+      "dex": "classes.dex",
+      "strings": [
+        "CommonPayNewXmlListener",
+        "FinderPersonalMsgSysMsg",
+        "HandleFinderNewXmlReceived",
+        "Lcom/tencent/mm/feature/chatbot/legal/RCChatBotRevokeChatHistoryDailyGrant;",
+        "Lcom/tencent/mm/plugin/repairer/ui/RepairerNewXmlUI;",
+        "Lcom/tencent/mm/repairer/config/msgsend/RepairerConfigBatchRevokeMsg;",
+        "Lcom/tencent/mm/repairer/config/yuanbao/tos/RepairerConfigRevokeYuanBaoUnifiedTos;",
+        "MicroMsg.ChangeLaunchImageNewXmlListener",
+        "NewXmlAddForcePush",
+        "NewXmlDelForcePush",
+        "NewXmlDisableChatRoomAccessVerifyApplication",
+        "NewXmlOpenIMFriReqAcceptedInWxWork"
+      ],
+      "stringTotal": 20,
+      "classes": [
+        "Lcom/tencent/mm/repairer/config/msgsend/RepairerConfigBatchRevokeMsg;",
+        "Lcom/tencent/mm/repairer/config/yuanbao/tos/RepairerConfigRevokeYuanBaoUnifiedTos;"
+      ],
+      "classTotal": 2,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes10.dex",
+      "strings": [
+        "\r\nRevokeState:",
+        "\r\nRevokeType:",
+        " w1wTopSysMsgView=",
+        "(Lcom/tencent/mm/modelnewxml/BaseNewXmlMsg$IOnNewXmlSysMsgClick;Lcom/tencent/mm/ui/chatting/viewitems/ChattingItemSys$SysItemHolder;Lcom/tencent/mm/storage/MsgInfo;Lcom/tencent/mm/ui/chatting/adapter/IChatHolder;)V",
+        "---finderRedDotDataRevokedWithPathKey--- ",
+        "---reddotWillRevokeTipsUuidArray--- willRevokeTipsUuid:",
+        ".sysmsg.NewXmlChatRoomAccessVerifyApplication",
+        ".sysmsg.NewXmlOpenIMChatRoomAddChatRoomMemberApplication",
+        ".sysmsg.NewXmlUpgradeAssociateChatRoom.roomname",
+        ".sysmsg.NewXmlUpgradeAssociateChatRoom.text",
+        ".sysmsg.SysMsgContent",
+        ";BizTimeLineUI;BaseScanUI;ChattingUI;ReaderAppUI;FTSMainUI;MainUI;MallWalletUI;ImageGalleryUI;UIPageFragmentActivity;FavoriteIndexUI;AppAttachNewDownloadUI;MallIndexUIv2;SnsCommentDetailUI;FloatBall;WalletBalanceManagerUI;TopStoryHomeUI;ContactInfoUI;RecordMsgDetailUI;FindMoreFriendsUI;AppBrandUI;WalletLqtDetailUI;ExtDeviceWXLoginUI;SnsBrowseUI;WXBizEntryActivity;WalletBankcardManageUI;FavoriteTextDetailUI;FTSAddFriendUI;AddMoreFriendsUI;GameCenterUI;SoSoProxyUI;WebSearchImageLoadingUI;CardDetailUI;EnterpriseBizContactListUI;EnterpriseConversationUI;LoginPasswordUI;BrandServiceIndexUI;SingleChatInfoUI;AppBrandUI2;FTSBizDetailUI;WXCustomSchemeEntryActivity;RemittanceDetailUI;WalletPasswordSettingUI;AppBrandUI1;SnsGalleryUI;FavoriteImgDetailUI;PhoneRechargeUI;LoginUI;AppBrandLauncherUI;FavSearchUI;MobileInputUI;VideoActivity;AppBrandLaunchProxyUI;MediaHistoryListUI;AppBrandPluginUI;TextPreviewUI;MallIndexOSUI;AppBrandUI3;SnsUploadUI;FavImgGalleryUI;Settings$AppControlSettingsActivity;ProfileSettingUI;RegByMobileRegAIOUI;ChatroomInfoUI;FavoriteFileDetailUI;NetworkDiagnoseAllInOneUI;EmojiStoreV2UI;LuckyMoneyNotHookReceiveUI;RoomCardUI;RecordMsgFileUI;AppBrandServiceChattingUI;GameMsgCenterUI;RecordMsgImageUI;FavRecordDetailUI;SnsAdNativeLandingPagesPreviewUI;CreateOrJoinChatroomUI;LuckyMoneyPickEnvelopeUI;WebSearchSnsImageLoadingUI;UIEntryStub;AppBrandTaskProxyUI;SnsWsFoldDetailUI;LoginSmsUI;FavFilterUI;SnsSingleTextViewUI;AppAttachDownloadUI;FinderFollowTabFragment;SettingsAboutMicroMsgUI;AppBrandUI4;AppBrandPluginUI2;NewBizConversationUI;WalletSecuritySettingUI;i;BizTimeLineNewMsgUI;BizChatroomInfoUI;MultiTalkSelectContactUI;SDKOAuthUI;SelectConversationUI;RemittanceBusiResultUI;WebViewStubProxyUI;WXEntryActivity;WalletOfflineCoinPurseUI;GameChatTabUI;ShakeReportUI;AppBrandProfileUI;FinderProfileTimeLineUI;GestureGalleryUI;FavSelectUI;WalletLqtSaveFetchUI;FinderFinderSysMsgUI;LoginVoiceUI;WeCoinRechargeView;FinderShareFeedRelUI;WeChatSplashActivity;AddressUIFragment;SimpleLoginUI;AppBrandProcessProxyUI;FaceDetectConfirmUI;WalletBrandUI;FinderFriendTabFragment;MusicMainUI;PermissionActivity;DownloadMainUI;RemittanceUI;MoreTabUI;SettingsModifyAliasCheckUI;EmojiStoreDetailUI;AppBrandTaskProxyUI2;WalletOrderInfoNewUI;WalletBalanceFetchUI;FinderProfileUI;HoneyPayCardManagerUI;LuckyMoneyDetailUI;AppBrandPluginUI3;WxaLiteAppLiteUI;ExdeviceRankInfoUI;ShareImgUI;LuckyMoneyPrepareUI;TopStoryTabHomeUI;RequestFloatWindowPermissionDialog;FinderAccountManagent;FileSelectorUI;FinderLiveVisitorWithoutAffinityUI;TaskRedirectUI;HoneyPayMainUI;MainActivity;OrderHandlerUI;OccupyFinderUI8;FinderMachineTabFragment;WebviewScanImageActivity;BankRemitBankcardInputUI;FaceFlashUI;FMessageConversationUI;WalletPayUI;SettingsSwitchAccountUI;FaceAgreementUI;NoteEditorUI;MultiTalkMainUI;FTSEmojiDetailPageUI;LoginByMobileSendSmsUI;AppBrandPluginUI1;BizChatConversationUI;RemittanceOSUI;EmptyActivity;WalletMixOrderInfoUI;SelectContactUI;ContactMoreInfoUI;WebViewDownloadUI;MsgRetransmitUI;AccountExpiredUI;FavMediaGalleryUI;SettingsModifyAliasUI;AppBrandPreLoadingUI;ImagePreviewUI;AppBrandServiceConversationUI;FinderLikedFeedUI;SettingsChattingBackgroundUI;AppBrandTaskProxyUI3;AppBrandTaskProxyUI4;AppBrandTaskProxyUI1;SendAppMessageWrapperUI;MobileLoginOrForceReg;MediaHistoryGalleryUI;BackupChooseBackupModeUI;FingerprintWalletLockUI;MultiTalkAddMembersUI;WXPayEntryActivity;WelabMainUI;QQCallbackUI;FingerPrintAuthUI;FTSDetailUI;AlbumPreviewUI;WalletOpenViewProxyUI;RemittanceBusiUI;CardShopUI;SosSimilarUI;LuckyMoneyBusiDetailUI;WcPayRealnameVerifyIdInputUI;VoiceInputUI;FixToolsUI;BackupPcUI;OpenFileChooserUI;SDKOAuthOtherUI;WebViewStubTempUI;WebWXLogoutUI;FaceFlashActionUI;"
+      ],
+      "stringTotal": 172,
+      "classes": [
+        "Lcom/tencent/mm/autogen/events/IPCallNewXmlInfoChangeEvent;",
+        "Lcom/tencent/mm/autogen/events/JDSysMsgNotifyEvent;",
+        "Lcom/tencent/mm/autogen/events/NetSceneRevokeChatRoomQRCodeEvent;",
+        "Lcom/tencent/mm/autogen/events/ReceiveAANewXmlEvent;",
+        "Lcom/tencent/mm/autogen/events/RevokeHistoryInjoinRoomMsgEvent;",
+        "Lcom/tencent/mm/autogen/events/RevokeMsgEvent;",
+        "Lcom/tencent/mm/autogen/events/RevokeNativeMsgEvent;",
+        "Lcom/tencent/mm/autogen/events/SearchSysMsgNotifyEvent;",
+        "Lcom/tencent/mm/feature/revoke/RevokeChattingLandingPageUIC$mRevokeNativeMessageListener$1;",
+        "Lcom/tencent/mm/feature/revoke/RevokeChattingLandingPageUIC$revokeReceiveMessageListener$1;",
+        "Lcom/tencent/mm/feature/revoke/RevokeChattingLandingPageUIC;",
+        "Lcom/tencent/mm/plugin/subapp/jdbiz/JDSysMsgNotifyLsn$1;"
+      ],
+      "classTotal": 16,
+      "methods": [
+        "Lcom/tencent/mm/plugin/finder/service/b;->finderRedDotDataRevokedWithPathKey(Ljava/lang/String;)",
+        "Lcom/tencent/mm/plugin/finder/service/b;->reddotWillRevokeTipsUuidArray(Ljava/util/ArrayList;)",
+        "Lcom/tencent/wechat/aff/finder/RedDotManager;->clearSameRevokeIdCtrlInfo(Ljava/lang/String;)",
+        "Lcom/tencent/wechat/aff/finder/RedDotManager;->getRedDotCtrlInfoListWithRevokeId(Ljava/lang/String;)"
+      ],
+      "methodTotal": 4
+    },
+    {
+      "dex": "classes11.dex",
+      "strings": [
+        " consumeNewXml.",
+        "BaseNewXmlMsg:%s",
+        "GlobalMsgNewXmlConsumer",
+        "Lcom/tencent/mm/feature/chatbot/legal/RCChatBotRevokeChatHistoryDailyGrant;",
+        "Lcom/tencent/mm/plugin/appbrand/ui/privacy/revoke/AppBrandUserInfoRevokePage;",
+        "MicroMsg.AccStrikeNewXmlConsumer",
+        "MicroMsg.AppBrand.UserInfoRevokeRepository",
+        "MicroMsg.AppBrandUserInfoRevokePage",
+        "MicroMsg.BaseNewXmlMsg",
+        "MicroMsg.FileUploadFinishStaticSysCmdMsgNewXmlListener",
+        "MicroMsg.MsgHistoryGalleryRevokeUIC",
+        "MicroMsg.SysMsgTemp.HandlerProfileWithRevokeReceived"
+      ],
+      "stringTotal": 35,
+      "classes": [
+        "Lcom/tencent/mm/feature/chatbot/legal/RCChatBotRevokeChatHistoryDailyGrant;"
+      ],
+      "classTotal": 1,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes12.dex",
+      "strings": [
+        "BoxNewXmlReceived",
+        "CommonPayNewXmlListener",
+        "HoneyPayNewXmlListener",
+        "Lcom/tencent/mm/autogen/events/ReceiveAANewXmlEvent;",
+        "Lcom/tencent/mm/autogen/events/RevokeMsgEvent;",
+        "MMRevoke.MicroMsg.ChattingUI.MessBoxComponent",
+        "MicroMsg.EcsGiftNewXmlConsumer",
+        "MicroMsg.PushLoginUrlAutoLoginNewXmlReceived",
+        "MicroMsg.SysMsgTemp.HandlerNewSuccedContactWindowReceived",
+        "RevokeMsgListener",
+        "[onNewXmlReceived] bytesLen: %s",
+        "consumeNewXml, subType: "
+      ],
+      "stringTotal": 22,
+      "classes": [],
+      "classTotal": 0,
+      "methods": [
+        "Lcom/tencent/kinda/framework/WxCrossServices;->handleHKOfflineNewXmlMsg(Ljava/lang/String;)",
+        "Lcom/tencent/kinda/gen/IAppKinda$CppProxy;->native_notifyHKOfflineNewXml(J, Lcom/tencent/kinda/gen/ITransmitKvData;)",
+        "Lcom/tencent/kinda/gen/IAppKinda$CppProxy;->notifyHKOfflineNewXml(Lcom/tencent/kinda/gen/ITransmitKvData;)",
+        "Lcom/tencent/kinda/gen/IAppKinda;->notifyHKOfflineNewXml(Lcom/tencent/kinda/gen/ITransmitKvData;)",
+        "Lsh5/r;->handleHKOfflineNewXmlMsg(Ljava/lang/String;)"
+      ],
+      "methodTotal": 5
+    },
+    {
+      "dex": "classes13.dex",
+      "strings": [
+        ", fromNewXml=",
+        "------NewXml Receive------sessionId = %d, deviceId = %s, message content = %s, length = %d",
+        "FinderPersonalMsgSysMsg",
+        "Lcom/tencent/mm/autogen/events/RevokeMsgEvent;",
+        "Lcom/tencent/mm/autogen/events/RevokeNativeMsgEvent;",
+        "Lcom/tencent/mm/repairer/config/revoke/RepairerConfigEnableUpdateIfNotRevoke;",
+        "MicroMsg.Fav.FavNewXmlConsumer",
+        "MicroMsg.ILinkCloudSysMsgListener",
+        "MicroMsg.LiteAppNewXmlConsumer",
+        "MicroMsg.PushLoginUrlAutoLoginNewXmlReceived",
+        "NewXml",
+        "NewXmlChatRoomAccessVerifyApplication"
+      ],
+      "stringTotal": 26,
+      "classes": [
+        "Lcom/tencent/mm/repairer/config/revoke/RepairerConfigEnableUpdateIfNotRevoke;"
+      ],
+      "classTotal": 1,
+      "methods": [
+        "Landroid/content/pm/PackageManager;->isPermissionRevokedByPolicy(Ljava/lang/String;, Ljava/lang/String;)",
+        "Lorg/chromium/base/compat/ApiHelperForM;->isPermissionRevokedByPolicy(Landroid/app/Activity;, Ljava/lang/String;)"
+      ],
+      "methodTotal": 2
+    },
+    {
+      "dex": "classes14.dex",
+      "strings": [
+        "\r\nRevokeId:",
+        "\r\nRevokeStatus:",
+        ", newRevokeStatus=",
+        ", oldRevokeStatus=",
+        "FinderFinderSysMsgUI",
+        "Lcom/tencent/mm/autogen/mmdata/rpt/FinderSysMsgActionStruct;",
+        "Lcom/tencent/mm/autogen/mmdata/rpt/FinderSysMsgItemClickStruct;",
+        "Lcom/tencent/mm/plugin/finder/ui/FinderFinderSysMsgUI;",
+        "RevokeId",
+        "[finderRedDotRevoke20223] skip duplicated revokeId=",
+        "enterFinderFinderSysMsgUI"
+      ],
+      "stringTotal": 11,
+      "classes": [
+        "Lcom/tencent/mm/autogen/mmdata/rpt/FinderSysMsgActionStruct;",
+        "Lcom/tencent/mm/autogen/mmdata/rpt/FinderSysMsgItemClickStruct;"
+      ],
+      "classTotal": 2,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes15.dex",
+      "strings": [
+        "\r\nRevokeAction:",
+        "\r\nRevokeMethod:",
+        "\r\nRevokeTime:",
+        "Lcom/tencent/mm/autogen/mmdata/rpt/RevokePatActionReportStruct;",
+        "Lcom/tencent/mm/repairer/activity/RepairerActivityPushNewXml;",
+        "Lcom/tencent/mm/repairer/config/msg_history_gallery/RepairerConfigImageGalleryRevokeEnabled;",
+        "Lcom/tencent/mm/repairer/config/msgsend/RepairerConfigBatchRevokeMsg;",
+        "Lcom/tencent/mm/repairer/config/msgsend/RepairerConfigRevokeMsgUseNewXmlAndFold;",
+        "Lcom/tencent/mm/repairer/config/revoke/RepairerConfigEnableUpdateIfNotRevoke;",
+        "Lcom/tencent/mm/repairer/config/revoke/RepairerConfigSimulateRevokeResult;",
+        "Lcom/tencent/mm/repairer/config/yuanbao/tos/RepairerConfigRevokeYuanBaoUnifiedTos;",
+        "Lcom/tencent/mm/repairer/group/RepairerGroupRevoke;"
+      ],
+      "stringTotal": 27,
+      "classes": [
+        "Lcom/tencent/mm/autogen/mmdata/rpt/RevokePatActionReportStruct;",
+        "Lcom/tencent/mm/repairer/activity/RepairerActivityPushNewXml;"
+      ],
+      "classTotal": 2,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes16.dex",
+      "strings": [
+        "RevokeAccessOperation",
+        "markRevoked, already revoked",
+        "markRevoked, msgId: "
+      ],
+      "stringTotal": 3,
+      "classes": [],
+      "classTotal": 0,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes17.dex",
+      "strings": [
+        "Lcom/tencent/mm/autogen/events/SearchSysMsgNotifyEvent;",
+        "MicroMsg.LiteAppNewXmlConsumer",
+        "_superRevokeSelfPermissionOnKill",
+        "_superRevokeSelfPermissionsOnKill",
+        "_superRevokeUriPermission",
+        "liteapp consumeNewXml drop wxpaykit dev package appId: %s",
+        "liteapp consumeNewXml entry:",
+        "liteapp consumeNewXml query is invalid JSON: %s",
+        "liteapp consumeNewXml subtype: %s values: %s"
+      ],
+      "stringTotal": 9,
+      "classes": [
+        "Lcom/tencent/mm/autogen/events/SearchSysMsgNotifyEvent;"
+      ],
+      "classTotal": 1,
+      "methods": [
+        "Lcom/tencent/shadow/core/runtime/container/GeneratedHostActivityDelegator;->_superRevokeSelfPermissionOnKill(Ljava/lang/String;)",
+        "Lcom/tencent/shadow/core/runtime/container/GeneratedHostActivityDelegator;->_superRevokeSelfPermissionsOnKill(Ljava/util/Collection;)",
+        "Lcom/tencent/shadow/core/runtime/container/GeneratedHostActivityDelegator;->_superRevokeUriPermission(Landroid/net/Uri;, I)",
+        "Lcom/tencent/shadow/core/runtime/container/GeneratedHostActivityDelegator;->_superRevokeUriPermission(Ljava/lang/String;, Landroid/net/Uri;, I)",
+        "Lcom/tencent/shadow/core/runtime/container/GeneratedNativePluginContainerActivity;->_superRevokeSelfPermissionOnKill(Ljava/lang/String;)",
+        "Lcom/tencent/shadow/core/runtime/container/GeneratedNativePluginContainerActivity;->_superRevokeSelfPermissionsOnKill(Ljava/util/Collection;)",
+        "Lcom/tencent/shadow/core/runtime/container/GeneratedNativePluginContainerActivity;->_superRevokeUriPermission(Landroid/net/Uri;, I)",
+        "Lcom/tencent/shadow/core/runtime/container/GeneratedNativePluginContainerActivity;->_superRevokeUriPermission(Ljava/lang/String;, Landroid/net/Uri;, I)",
+        "Lcom/tencent/shadow/core/runtime/container/GeneratedPluginContainerActivity;->_superRevokeSelfPermissionOnKill(Ljava/lang/String;)",
+        "Lcom/tencent/shadow/core/runtime/container/GeneratedPluginContainerActivity;->_superRevokeSelfPermissionsOnKill(Ljava/util/Collection;)",
+        "Lcom/tencent/shadow/core/runtime/container/GeneratedPluginContainerActivity;->_superRevokeUriPermission(Landroid/net/Uri;, I)",
+        "Lcom/tencent/shadow/core/runtime/container/GeneratedPluginContainerActivity;->_superRevokeUriPermission(Ljava/lang/String;, Landroid/net/Uri;, I)"
+      ],
+      "methodTotal": 16
+    },
+    {
+      "dex": "classes18.dex",
+      "strings": [
+        "Lcom/tencent/mm/autogen/mmdata/rpt/ShareRoomHistoryRevokeStruct;",
+        "Lcom/tencent/mm/plugin/fts/ui/voice/report/VoiceSearchActionReporter$AccountObserver$nativeRevoke$1;",
+        "Lcom/tencent/mm/plugin/fts/ui/voice/report/VoiceSearchActionReporter$AccountObserver$remoteRevoke$1;",
+        "__finderRedDotDataRevokedWithPathKey",
+        "__reddotWillRevokeTipsUuidArray",
+        "finderRedDotDataRevokedWithPathKey",
+        "reddotWillRevokeTipsUuidArray"
+      ],
+      "stringTotal": 7,
+      "classes": [
+        "Lcom/tencent/mm/autogen/mmdata/rpt/ShareRoomHistoryRevokeStruct;",
+        "Lcom/tencent/mm/plugin/fts/ui/voice/report/VoiceSearchActionReporter$AccountObserver$nativeRevoke$1;",
+        "Lcom/tencent/mm/plugin/fts/ui/voice/report/VoiceSearchActionReporter$AccountObserver$remoteRevoke$1;"
+      ],
+      "classTotal": 3,
+      "methods": [
+        "Lcom/tencent/wechat/aff/finder/AffFinderProviderBase;->finderRedDotDataRevokedWithPathKey(Ljava/lang/String;)",
+        "Lcom/tencent/wechat/aff/finder/AffFinderProviderBase;->reddotWillRevokeTipsUuidArray(Ljava/util/ArrayList;)",
+        "Lcom/tencent/wechat/aff/finder/AffFinderProviderInvoker;->__finderRedDotDataRevokedWithPathKey(Ljava/lang/String;, Lcom/tencent/wechat/zidl2/InvokerCodecDecoder;)",
+        "Lcom/tencent/wechat/aff/finder/AffFinderProviderInvoker;->__reddotWillRevokeTipsUuidArray(Ljava/lang/String;, Lcom/tencent/wechat/zidl2/InvokerCodecDecoder;)"
+      ],
+      "methodTotal": 4
+    },
+    {
+      "dex": "classes2.dex",
+      "strings": [
+        "Finder.FinderLiveSysMsgCallback",
+        "LiveCommonSysMsgInterceptor",
+        "Micro.LiveMsgRevokeController",
+        "Super calls with default arguments not supported in this target, function: onBindSysMsg",
+        "[onBindSysMsg] e: ",
+        "com/tencent/mm/plugin/finder/live/model/commentitem/CommentItemSysInfo$onBindSysMsg$1",
+        "com/tencent/mm/ui/chatting/viewitems/ChattingItemNewXmlSysImpl$2",
+        "com/tencent/mm/ui/chatting/viewitems/ChattingItemSysMsgTemplate$1",
+        "from msg commonSysMsg content: ",
+        "from msg commonSysMsg notification content, FloatTop",
+        "from msg commonSysMsg notification content: ",
+        "onBindSysMsg"
+      ],
+      "stringTotal": 14,
+      "classes": [],
+      "classTotal": 0,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes3.dex",
+      "strings": [
+        " isRevokeBeforeSendMsg = ",
+        " not Support Revoke BeforeSendMsg",
+        "(Lcom/tencent/mm/autogen/events/RevokeMsgEvent;)Z",
+        ", batchRevokeId=",
+        ", isRevokeAfterSend=",
+        ", isRevokeBeforeSendingMsg=",
+        ".sysmsg.NewXmlChatRoomAccessVerifyApplication.RoomName",
+        ".sysmsg.NewXmlChatRoomAccessVerifyApplication.link.invitationreason",
+        ".sysmsg.NewXmlChatRoomAccessVerifyApplication.link.inviterusername",
+        ".sysmsg.NewXmlChatRoomAccessVerifyApplication.link.memberlist.member",
+        ".sysmsg.NewXmlChatRoomAccessVerifyApplication.link.memberlist.member.headimgurl",
+        ".sysmsg.NewXmlChatRoomAccessVerifyApplication.link.memberlist.member.nickname"
+      ],
+      "stringTotal": 141,
+      "classes": [
+        "Lcom/tencent/mm/autogen/events/RevokeHistoryInjoinRoomMsgEvent;",
+        "Lcom/tencent/mm/autogen/events/RevokeMsgEvent;",
+        "Lcom/tencent/mm/autogen/events/RevokeNativeMsgEvent;",
+        "Lcom/tencent/mm/autogen/mmdata/rpt/MessageBatchRevokeStruct;",
+        "Lcom/tencent/mm/autogen/mmdata/rpt/MsgRevokeReportStruct;",
+        "Lcom/tencent/mm/plugin/fts/ui/voice/report/VoiceSearchActionReporter$AccountObserver$nativeRevoke$1;",
+        "Lcom/tencent/mm/plugin/fts/ui/voice/report/VoiceSearchActionReporter$AccountObserver$remoteRevoke$1;",
+        "Lcom/tencent/mm/repairer/config/msg_history_gallery/RepairerConfigImageGalleryRevokeEnabled;",
+        "Lcom/tencent/mm/repairer/config/msgsend/RepairerConfigRevokeMsgUseNewXmlAndFold;",
+        "Lcom/tencent/mm/repairer/config/revoke/RepairerConfigEnableUpdateIfNotRevoke;",
+        "Lcom/tencent/mm/repairer/config/revoke/RepairerConfigSimulateRevokeResult;",
+        "Lcom/tencent/mm/ui/chatting/RevokeMsgListener;"
+      ],
+      "classTotal": 12,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes4.dex",
+      "strings": [
+        "Finder.GlobalPushNewXmlConsumer",
+        "Finder.RedDotSwipeDownRevokeHandler",
+        "GatewayLoginConfigSysCmdMsgNewXmlListener",
+        "Lcom/tencent/mm/plugin/appbrand/ui/privacy/revoke/AppBrandUserInfoRevokePage;",
+        "MicroMsg.AppBrand.CgiRevokeUserInfoAuthorize",
+        "MicroMsg.AppBrand.UserInfoRevokeRepository",
+        "MicroMsg.AppBrand.UserInfoRevokeViewModel",
+        "MicroMsg.AppBrandUserInfoRevokePage",
+        "RedDotRevoke",
+        "ServerRevoke",
+        "[onRedDotRevoke] tabType=",
+        "checkSwipeDownRevoke curTabType="
+      ],
+      "stringTotal": 20,
+      "classes": [
+        "Lcom/tencent/mm/plugin/appbrand/ui/privacy/revoke/AppBrandUserInfoRevokePage;"
+      ],
+      "classTotal": 1,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes5.dex",
+      "strings": [
+        ", fromNewXml = ",
+        "CREATE TABLE IF NOT EXISTS FinderConsumeNewXmlData ( ",
+        "EcsNewXmlJumpUriSpanHandler",
+        "EcsNewXmlJumpUriSpanHandler handleSpanClick, url is empty",
+        "EcsNewXmlJumpUriSpanHandler, url:%s",
+        "FinderConsumeNewXmlData",
+        "Lcom/tencent/mm/app/plugin/URISpanHandlerSet$EcsNewXmlJumpUriSpanHandler;",
+        "Lcom/tencent/mm/plugin/repairer/ui/RepairerNewXmlUI;",
+        "Lcom/tencent/mm/repairer/config/msgsend/RepairerConfigRevokeMsgUseNewXmlAndFold;",
+        "MicroMsg.FaceToFaceNewXmlMsgListener",
+        "MicroMsg.SDK.BaseFinderConsumeNewXmlData",
+        "NewXmlFinderChatRoomLiveTipsbar(liveList="
+      ],
+      "stringTotal": 23,
+      "classes": [
+        "Lcom/tencent/mm/app/plugin/URISpanHandlerSet$EcsNewXmlJumpUriSpanHandler;",
+        "Lcom/tencent/mm/repairer/config/msgsend/RepairerConfigRevokeMsgUseNewXmlAndFold;"
+      ],
+      "classTotal": 2,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes6.dex",
+      "strings": [
+        "Lcom/tencent/mm/autogen/events/ReceiveAANewXmlEvent;",
+        "Lcom/tencent/mm/autogen/events/RevokeMsgEvent;",
+        "Lcom/tencent/mm/autogen/events/RevokeNativeMsgEvent;",
+        "NewXmlOpenIMChatRoomAddChatRoomMemberApplicationApproved",
+        "NewXmlToolCall"
+      ],
+      "stringTotal": 5,
+      "classes": [],
+      "classTotal": 0,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes7.dex",
+      "strings": [
+        "MicroMsg.CheckResUpdateNewXmlParser",
+        "MicroMsg.EventOnGetNewXmlMsg",
+        "NewXml",
+        "consumeNewXml subType:%s",
+        "nativeRevokeBufferURL",
+        "onGetNewXmlMsgEvent",
+        "onJSRevoked",
+        "onNewXmlReceived appId %s, userName %s, path %s, url %s, md5 %s, extInfo %s, wsEndpoint:%s, versionType:%s",
+        "onRevoked url:%s"
+      ],
+      "stringTotal": 9,
+      "classes": [],
+      "classTotal": 0,
+      "methods": [
+        "Lcom/tencent/mm/appbrand/commonjni/buffer/BufferURLManager;->nativeRevokeBufferURL(J, Ljava/lang/String;)",
+        "Lcom/tencent/mm/appbrand/commonjni/buffer/BufferURLManager;->onJSRevoked(Ljava/lang/String;)"
+      ],
+      "methodTotal": 2
+    },
+    {
+      "dex": "classes8.dex",
+      "strings": [
+        ".sysmsg.NewXmlToolCall.create_time",
+        ".sysmsg.NewXmlToolCall.request_id",
+        ".sysmsg.NewXmlToolCall.tool_calls.tool_call.operation",
+        ".sysmsg.NewXmlToolCall.tool_calls.tool_call.size",
+        ".sysmsg.NewXmlToolCall.tool_calls.tool_call.tool_type",
+        "CommonPayNewXmlListener",
+        "Finder.FinderFinderSysMsgUI",
+        "Finder.ReInitSysMsgConsumer",
+        "GatewayLoginConfigSysCmdMsgNewXmlListener",
+        "Lcom/tencent/mm/feature/revoke/RevokeChattingLandingPageUIC;",
+        "Lcom/tencent/mm/plugin/appbrand/ui/privacy/revoke/AppBrandUserInfoRevokePage;",
+        "Lcom/tencent/mm/plugin/finder/ui/FinderFinderSysMsgUI;"
+      ],
+      "stringTotal": 35,
+      "classes": [
+        "Lcom/tencent/mm/plugin/appbrand/ui/privacy/revoke/AppBrandUserInfoRevokePage;",
+        "Lcom/tencent/mm/plugin/finder/ui/FinderFinderSysMsgUI;"
+      ],
+      "classTotal": 2,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes9.dex",
+      "strings": [
+        "Lcom/tencent/mm/repairer/group/RepairerGroupRevoke;",
+        "reportSysMsgCgi: ",
+        "成功撤回红点后使用RevokeNotify场景发起FinderSync"
+      ],
+      "stringTotal": 3,
+      "classes": [
+        "Lcom/tencent/mm/repairer/group/RepairerGroupRevoke;"
+      ],
+      "classTotal": 1,
+      "methods": [],
+      "methodTotal": 0
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 package com.artk.tool.core
 
+import android.util.Log
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.os.SystemClock
@@ -107,14 +108,14 @@ object LsposedState {
             }
 
             lastError = "复制 LSPosed 配置失败（第 ${attempt + 1}/$MAX_ATTEMPTS 次）"
-            AppLog.w("LsposedState", lastError!!)
+            Log.w("LsposedState", lastError!!)
             if (attempt < MAX_ATTEMPTS - 1) {
                 Thread.sleep(300L * (attempt + 1))
             }
         }
 
         if (lastError != null) {
-            AppLog.e("LsposedState", "复制主库最终失败: $CONFIG_DB")
+            Log.e("LsposedState", "复制主库最终失败: $CONFIG_DB")
             return State(detected = false, reason = "复制 LSPosed 配置失败（详见日志页）")
         }
 
@@ -138,7 +139,7 @@ object LsposedState {
                     while (cursor.moveToNext()) scope += cursor.getString(0)
                 }
 
-                AppLog.i(
+                Log.i(
                     "LsposedState",
                     "检测完成: detected=true enabled=$enabled scope=${scope.size}"
                 )
@@ -150,7 +151,7 @@ object LsposedState {
                 )
             }
         }.getOrElse { error ->
-            AppLog.e("LsposedState", "解析配置失败: ${error.message}")
+            Log.e("LsposedState", "解析配置失败: ${error.message}")
             State(detected = false, reason = "解析 LSPosed 配置失败：${error.message}")
         }
     }

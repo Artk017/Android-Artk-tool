@@ -1,5 +1,6 @@
 package com.artk.tool.hook.browser
 
+import com.artk.tool.core.HookLog
 import android.content.SharedPreferences
 import android.util.Log
 import com.artk.tool.core.HookPrefs
@@ -59,7 +60,7 @@ object BrowserWeatherAdHook {
                         if (owner != null && !url.isNullOrEmpty() && url.contains(WEATHER_URL_MARK) &&
                             HookPrefs.isEnabled(prefs, FEATURE_ID)
                         ) {
-                            xp.log(Log.INFO, TAG, "生活建议广告：命中天气页 ${method.name}，启动持续清理")
+                            HookLog.info(xp, TAG, "生活建议广告：命中天气页 ${method.name}，启动持续清理")
                             val ref = java.lang.ref.WeakReference(owner)
                             runCatching {
                                 val post = owner.javaClass.getMethod("postDelayed", Runnable::class.java, java.lang.Long.TYPE)
@@ -80,7 +81,7 @@ object BrowserWeatherAdHook {
                 }
                 if (ok.isSuccess) hit = true
             }
-            xp.log(Log.INFO, TAG, "生活建议广告：BaseWebView.loadUrl* 注入点已注册 (${candidates.size})")
+            HookLog.info(xp, TAG, "生活建议广告：BaseWebView.loadUrl* 注入点已注册 (${candidates.size})")
             hit
         }.getOrDefault(false)
 

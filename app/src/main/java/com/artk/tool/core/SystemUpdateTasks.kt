@@ -1,5 +1,6 @@
 package com.artk.tool.core
 
+import android.util.Log
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -43,13 +44,13 @@ object SystemUpdateTasks {
         if (!running.compareAndSet(false, true)) return
         if (!ProbeRunner.canDetect(app)) {
             running.set(false)
-            AppLog.w("SystemUpdateTasks", "系统版本变化已记录，等待 root 后重试 DEX 优化与 Hook 扫描")
+            Log.w("SystemUpdateTasks", "系统版本变化已记录，等待 root 后重试 DEX 优化与 Hook 扫描")
             return
         }
         prefs.edit().putString(KEY_PENDING, build).apply()
-        AppLog.i("SystemUpdateTasks", "检测到系统构建变化，开始强制 DEX 优化")
+        Log.i("SystemUpdateTasks", "检测到系统构建变化，开始强制 DEX 优化")
         DexOptimizer.optimize(app, DexOptimizer.targetPackages(), onResult = { _, _ -> }, onDone = { _, _ ->
-            AppLog.i("SystemUpdateTasks", "DEX 优化结束，开始 Hook 点扫描")
+            Log.i("SystemUpdateTasks", "DEX 优化结束，开始 Hook 点扫描")
             ProbeService.start(app)
             // Keep pending until the scan completion broadcast arrives; the next app start retries if interrupted.
         })
@@ -60,6 +61,6 @@ object SystemUpdateTasks {
         val pending = prefs.getString(KEY_PENDING, null) ?: return
         prefs.edit().putString(KEY_BUILD, pending).remove(KEY_PENDING).apply()
         running.set(false)
-        AppLog.i("SystemUpdateTasks", "系统更新后的 DEX 优化与 Hook 扫描已完成")
+        Log.i("SystemUpdateTasks", "系统更新后的 DEX 优化与 Hook 扫描已完成")
     }
 }

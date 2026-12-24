@@ -1,5 +1,6 @@
 package com.artk.tool.hook.browser
 
+import com.artk.tool.core.HookLog
 import android.content.SharedPreferences
 import android.util.Log
 import android.view.View
@@ -130,7 +131,7 @@ object BrowserSearchAssistHook {
         }
 
         if (hooked) {
-            xp.log(Log.INFO, TAG, "移除输入助手栏 Hook 已注册")
+            HookLog.info(xp, TAG, "移除输入助手栏 Hook 已注册")
             return true
         }
         xp.log(Log.WARN, TAG, "移除输入助手栏 Hook 全部未命中")

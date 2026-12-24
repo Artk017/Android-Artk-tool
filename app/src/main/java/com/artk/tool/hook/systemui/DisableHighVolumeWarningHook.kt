@@ -1,5 +1,6 @@
 package com.artk.tool.hook.systemui
 
+import com.artk.tool.core.HookLog
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.SharedPreferences
@@ -33,12 +34,12 @@ object DisableHighVolumeWarningHook {
         for (className in POWER_UI_CLASSES) {
             val clazz = runCatching { Class.forName(className, false, classLoader) }.getOrNull()
             if (clazz == null) {
-                xp.log(Log.INFO, TAG, "类不存在，跳过: $className")
+                HookLog.info(xp, TAG, "类不存在，跳过: $className")
                 continue
             }
             val start = clazz.declaredMethods.firstOrNull { it.name == "start" && it.parameterTypes.isEmpty() }
             if (start == null) {
-                xp.log(Log.INFO, TAG, "类存在但无 start() 无参方法: $className")
+                HookLog.info(xp, TAG, "类存在但无 start() 无参方法: $className")
                 continue
             }
             val registered = runCatching {
@@ -53,7 +54,7 @@ object DisableHighVolumeWarningHook {
                 }
             }
             if (registered.isSuccess) {
-                xp.log(Log.INFO, TAG, "已 hook $className.start()")
+                HookLog.info(xp, TAG, "已 hook $className.start()")
                 return true
             }
             xp.log(Log.WARN, TAG, "hook 注册失败: $className.start() → ${registered.exceptionOrNull()?.message}")

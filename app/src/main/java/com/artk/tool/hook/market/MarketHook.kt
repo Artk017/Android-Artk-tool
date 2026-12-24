@@ -1,5 +1,6 @@
 package com.artk.tool.hook.market
 
+import com.artk.tool.core.HookLog
 import android.content.SharedPreferences
 import android.util.Log
 import com.artk.tool.core.HookPrefs
@@ -84,7 +85,7 @@ object MarketHook {
         hookSearchNoMoreFooter(xp, classLoader, prefs)
         hookSearchLoading(xp, classLoader, prefs)
 
-        xp.log(Log.INFO, TAG, "软件商店 Hook 已注册（5 项）")
+        HookLog.info(xp, TAG, "软件商店 Hook 已注册（5 项）")
         return true
     }
 
@@ -110,7 +111,7 @@ object MarketHook {
             val registered = runCatching {
                 xp.hook(method).setExceptionMode(ExceptionMode.PROTECTIVE).intercept { chain ->
                     if (HookPrefs.isEnabled(prefs, FEATURE_SPLASH)) {
-                        xp.log(Log.INFO, TAG, "已移除启动页应用推荐")
+                        HookLog.info(xp, TAG, "已移除启动页应用推荐")
                         false
                     } else {
                         chain.proceed()
@@ -118,7 +119,7 @@ object MarketHook {
                 }
             }
             if (registered.isSuccess) {
-                xp.log(Log.INFO, TAG, "已 hook $name.${method.name}（启动页推荐）")
+                HookLog.info(xp, TAG, "已 hook $name.${method.name}（启动页推荐）")
                 return
             }
             xp.log(Log.WARN, TAG, "启动页 Hook $name 注册失败: ${registered.exceptionOrNull()?.message}")
@@ -166,11 +167,11 @@ object MarketHook {
                     // 诊断：版本升级后 code 会变，打印实际分布用于校正 AD_CARD_CODES
                     if (updateDiagCount < 3 && list.isNotEmpty()) {
                         updateDiagCount++
-                        xp.log(Log.INFO, TAG, "更新页卡片code分布(adapter): ${list.mapNotNull { cardCode(it) }.take(24)}")
+                        HookLog.info(xp, TAG, "更新页卡片code分布(adapter): ${list.mapNotNull { cardCode(it) }.take(24)}")
                     }
                     val kept = list.filter { cardCode(it) !in AD_CARD_CODES }
                     if (kept.size != list.size) {
-                        xp.log(Log.INFO, TAG, "已过滤更新页推荐卡 ${list.size - kept.size} 个（adapter）")
+                        HookLog.info(xp, TAG, "已过滤更新页推荐卡 ${list.size - kept.size} 个（adapter）")
                         chain.proceed(arrayOf<Any?>(ArrayList(kept)))
                     } else {
                         chain.proceed()
@@ -179,7 +180,7 @@ object MarketHook {
             }
             if (registered.isSuccess) {
                 hooked = true
-                xp.log(Log.INFO, TAG, "已 hook ${clazz.simpleName}.addDataAndNotifyChanged（更新页推荐过滤）")
+                HookLog.info(xp, TAG, "已 hook ${clazz.simpleName}.addDataAndNotifyChanged（更新页推荐过滤）")
             }
         }
         if (!hooked) logMiss("更新页推荐：processData / addDataAndNotifyChanged 均未命中")
@@ -232,19 +233,19 @@ object MarketHook {
                     if (list.isEmpty() || !isCardDtoList(list)) return@intercept chain.proceed()
                     if (downloadDiagCount < 3) {
                         downloadDiagCount++
-                        xp.log(
-                            Log.INFO, TAG,
+                        HookLog.info(
+                            xp, TAG,
                             "下载管理页推荐卡code分布(${method.name}): ${list.mapNotNull { cardCode(it) }.take(30)}"
                         )
                     }
-                    xp.log(Log.INFO, TAG, "已移除下载管理页推荐卡 ${list.size} 个（${method.name}）")
+                    HookLog.info(xp, TAG, "已移除下载管理页推荐卡 ${list.size} 个（${method.name}）")
                     chain.proceed(arrayOf<Any?>(ArrayList<Any?>()))
                 }
             }
             if (registered.isSuccess) hooked++
             else xp.log(Log.WARN, TAG, "下载管理页 ${method.name} Hook 注册失败: ${registered.exceptionOrNull()?.message}")
         }
-        xp.log(Log.INFO, TAG, "已 hook DownloadManagerAdapter 的 $hooked 个 void(List) 入口（下载管理页推荐过滤）")
+        HookLog.info(xp, TAG, "已 hook DownloadManagerAdapter 的 $hooked 个 void(List) 入口（下载管理页推荐过滤）")
     }
 
     private fun isCardDtoList(list: List<*>): Boolean {
@@ -279,18 +280,18 @@ object MarketHook {
                     if (updateDiagCount < 3 && list.isNotEmpty()) {
                         updateDiagCount++
                         val codes = list.mapNotNull { cardCode(it) }.take(24)
-                        xp.log(Log.INFO, TAG, "更新页卡片 code 分布: $codes")
+                        HookLog.info(xp, TAG, "更新页卡片 code 分布: $codes")
                     }
                     val kept = list.filter { cardCode(it) !in AD_CARD_CODES }
                     if (kept.size != list.size) {
-                        xp.log(Log.INFO, TAG, "已过滤更新页推荐卡 ${list.size - kept.size} 个")
+                        HookLog.info(xp, TAG, "已过滤更新页推荐卡 ${list.size - kept.size} 个")
                         return@intercept ArrayList(kept)
                     }
                     result
                 }
             }
             if (registered.isSuccess) {
-                xp.log(Log.INFO, TAG, "已 hook $name.processData（更新页推荐过滤）")
+                HookLog.info(xp, TAG, "已 hook $name.processData（更新页推荐过滤）")
                 return true
             }
             xp.log(Log.WARN, TAG, "更新页推荐 hook $name 失败: ${registered.exceptionOrNull()?.message}")
@@ -321,7 +322,7 @@ object MarketHook {
                     // 版本升级后推荐卡 code 可能变化，打印实际分布用于校正
                     if (mineDiagCount < 3 && !cards.isNullOrEmpty()) {
                         mineDiagCount++
-                        xp.log(Log.INFO, TAG, "我的页卡片code分布: ${cards.mapNotNull { cardCode(it) }.take(30)}")
+                        HookLog.info(xp, TAG, "我的页卡片code分布: ${cards.mapNotNull { cardCode(it) }.take(30)}")
                     }
                     val before = cards?.size ?: 0
                     cards?.removeAll { card ->
@@ -329,12 +330,12 @@ object MarketHook {
                         code == CODE_MINE_APP_LIST || code == CODE_MINE_BOOKING_LIST
                     }
                     if (before != (cards?.size ?: 0)) {
-                        xp.log(Log.INFO, TAG, "已移除「我的」页面推荐卡")
+                        HookLog.info(xp, TAG, "已移除「我的」页面推荐卡")
                     }
                 }
                 chain.proceed()
             }
-            xp.log(Log.INFO, TAG, "已 hook MineFragment.${method.name}（我的页推荐过滤）")
+            HookLog.info(xp, TAG, "已 hook MineFragment.${method.name}（我的页推荐过滤）")
         }.onFailure { xp.log(Log.WARN, TAG, "我的页推荐 Hook 注册失败: ${it.message}") }
     }
 
@@ -388,7 +389,7 @@ object MarketHook {
                 continue
             }
 
-            xp.log(Log.INFO, TAG, "展开更新列表：特征定位 → ${clazz.simpleName}.${expandField.name} + ${feedMethods.map { it.name }}")
+            HookLog.info(xp, TAG, "展开更新列表：特征定位 → ${clazz.simpleName}.${expandField.name} + ${feedMethods.map { it.name }}")
 
             for (method in feedMethods) {
                 val ok = runCatching {
@@ -436,7 +437,7 @@ object MarketHook {
                             mutable.removeAll { card -> isSearchRecommendCard(card) }
                             if (before != mutable.size) {
                                 Log.d(TAG, "搜索页推荐已移除：$before → ${mutable.size}")
-                                xp.log(Log.INFO, TAG, "已移除搜索页四个推荐模块")
+                                HookLog.info(xp, TAG, "已移除搜索页四个推荐模块")
                             }
                         }
                     }
@@ -504,7 +505,7 @@ object MarketHook {
                     if (HookPrefs.isEnabled(prefs, FEATURE_SEARCH_ADS)) null
                     else chain.proceed()
                 }
-                xp.log(Log.INFO, TAG, "搜索页加载动画 Hook 已注册: ${method.name}")
+                HookLog.info(xp, TAG, "搜索页加载动画 Hook 已注册: ${method.name}")
             }.onFailure { xp.log(Log.WARN, TAG, "搜索页加载动画 Hook 失败: ${it.message}") }
         }
     }

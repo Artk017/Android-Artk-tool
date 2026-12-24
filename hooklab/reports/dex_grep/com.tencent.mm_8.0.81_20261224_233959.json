@@ -1,0 +1,328 @@
+{
+  "apk": "apks\\com.tencent.mm_8.0.81.apk",
+  "keywords": [
+    "revokemsg",
+    "撤回",
+    "全文",
+    "NeatTextView",
+    "MMNeat7extView"
+  ],
+  "results": [
+    {
+      "dex": "classes.dex",
+      "strings": [
+        "Lcom/tencent/mm/plugin/finder/live/view/widget/MMBadgeNeatTextView;",
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;",
+        "是否开启批量撤回功能"
+      ],
+      "stringTotal": 4,
+      "classes": [
+        "Lcom/tencent/mm/plugin/finder/live/view/widget/MMBadgeNeatTextView;",
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;"
+      ],
+      "classTotal": 3,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes10.dex",
+      "strings": [
+        ".sysmsg.revokemsg.announcement_id",
+        ".sysmsg.revokemsg.newmsgid",
+        ".sysmsg.revokemsg.replacemsg",
+        ".sysmsg.revokemsg.session",
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;",
+        "revokemsg",
+        "revokemsgcontent",
+        "发现页红点曝光n次后仅通过切Tab离开发现页时才撤回或替换",
+        "在发现页中进入其他业务或退后台，不触发曝光撤回/替换逻辑, path=%s, strategy=%d",
+        "撤回红点时是否删除3tab流的预加载数据",
+        "是否允许撤回发现页底部tab红点"
+      ],
+      "stringTotal": 12,
+      "classes": [
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;"
+      ],
+      "classTotal": 2,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes11.dex",
+      "strings": [
+        "Lcom/tencent/mm/plugin/finder/view/FadeNeatTextView;",
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;"
+      ],
+      "stringTotal": 3,
+      "classes": [
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;"
+      ],
+      "classTotal": 2,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes12.dex",
+      "strings": [
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;"
+      ],
+      "stringTotal": 2,
+      "classes": [
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;"
+      ],
+      "classTotal": 2,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes13.dex",
+      "strings": [
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "revokemsg",
+        "revokemsgcontent"
+      ],
+      "stringTotal": 3,
+      "classes": [],
+      "classTotal": 0,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes14.dex",
+      "strings": [
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;"
+      ],
+      "stringTotal": 2,
+      "classes": [
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;"
+      ],
+      "classTotal": 2,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes15.dex",
+      "strings": [
+        "()Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "(Lcom/tencent/mm/ui/widget/MMNeat7extView;)V",
+        "Lcom/tencent/mm/plugin/finder/live/view/widget/MMBadgeNeatTextView;",
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView$AdaptedTextView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;",
+        "MicroMsg.MMNeat7extView",
+        "NeatTextView",
+        "[isOpenNeatTextView] value:%s isNeatTextViewOpen:%s local:%s",
+        "com/tencent/mm/ui/widget/MMNeat7extView",
+        "com/tencent/mm/ui/widget/MMNeat7extView$1"
+      ],
+      "stringTotal": 11,
+      "classes": [
+        "Lcom/tencent/mm/plugin/finder/live/view/widget/MMBadgeNeatTextView;",
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView$AdaptedTextView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;"
+      ],
+      "classTotal": 4,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes16.dex",
+      "strings": [
+        "Lcom/tencent/mm/plugin/finder/live/view/widget/MMBadgeNeatTextView;"
+      ],
+      "stringTotal": 1,
+      "classes": [
+        "Lcom/tencent/mm/plugin/finder/live/view/widget/MMBadgeNeatTextView;"
+      ],
+      "classTotal": 1,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes17.dex",
+      "strings": [
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;"
+      ],
+      "stringTotal": 2,
+      "classes": [
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;"
+      ],
+      "classTotal": 2,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes18.dex",
+      "strings": [
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;",
+        "com.tencent.mm.ui.widget.MMNeat7extView"
+      ],
+      "stringTotal": 3,
+      "classes": [
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;"
+      ],
+      "classTotal": 2,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes2.dex",
+      "strings": [
+        "Lcom/tencent/mm/plugin/finder/live/view/widget/MMBadgeNeatTextView;",
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;",
+        "发送大表情后5秒自动撤回"
+      ],
+      "stringTotal": 4,
+      "classes": [
+        "Lcom/tencent/mm/plugin/finder/live/view/widget/MMBadgeNeatTextView;",
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;"
+      ],
+      "classTotal": 3,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes3.dex",
+      "strings": [
+        "/cgi-bin/micromsg-bin/batchrevokemsg",
+        "/cgi-bin/micromsg-bin/revokemsg",
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;",
+        "revokemsg",
+        "revokemsgcontent",
+        "是否支持撤回消息折叠功能(并使用newXml)",
+        "模拟撤回cgi结果",
+        "消息更新撤回保护",
+        "照片墙 - ImageGallery撤回对齐Preview"
+      ],
+      "stringTotal": 10,
+      "classes": [
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;"
+      ],
+      "classTotal": 2,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes4.dex",
+      "strings": [
+        "()Lcom/tencent/mm/plugin/finder/view/FadeNeatTextView;",
+        "()Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/mm/plugin/finder/view/FadeNeatTextView;",
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;",
+        "null cannot be cast to non-null type com.tencent.neattextview.textview.view.NeatTextView",
+        "撤回预加载feed是否需要feed超过1个"
+      ],
+      "stringTotal": 7,
+      "classes": [
+        "Lcom/tencent/mm/plugin/finder/view/FadeNeatTextView;",
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;"
+      ],
+      "classTotal": 3,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes5.dex",
+      "strings": [
+        "FadeNeatTextView",
+        "Lcom/tencent/mm/plugin/finder/live/view/widget/MMBadgeNeatTextView;",
+        "Lcom/tencent/mm/plugin/finder/view/FadeNeatTextView;",
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;",
+        "com/tencent/mm/ui/widget/MMNeat7extView$2"
+      ],
+      "stringTotal": 6,
+      "classes": [
+        "Lcom/tencent/mm/plugin/finder/live/view/widget/MMBadgeNeatTextView;",
+        "Lcom/tencent/mm/plugin/finder/view/FadeNeatTextView;",
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;"
+      ],
+      "classTotal": 4,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes6.dex",
+      "strings": [],
+      "stringTotal": 0,
+      "classes": [],
+      "classTotal": 0,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes7.dex",
+      "strings": [],
+      "stringTotal": 0,
+      "classes": [],
+      "classTotal": 0,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes8.dex",
+      "strings": [
+        "()Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/mm/plugin/finder/live/view/widget/MMBadgeNeatTextView;",
+        "Lcom/tencent/mm/plugin/finder/view/FadeNeatTextView;",
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;"
+      ],
+      "stringTotal": 5,
+      "classes": [
+        "Lcom/tencent/mm/plugin/finder/live/view/widget/MMBadgeNeatTextView;",
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "Lcom/tencent/neattextview/textview/view/NeatTextView;"
+      ],
+      "classTotal": 3,
+      "methods": [],
+      "methodTotal": 0
+    },
+    {
+      "dex": "classes9.dex",
+      "strings": [
+        "3tab流内下滑n个视频后撤回tab红点",
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;",
+        "可靠notify成功撤回红点后是否需要发起FinderSync",
+        "成功撤回红点后使用RevokeNotify场景发起FinderSync",
+        "撤回发现页视频号右侧内容红点时是否删除整个红点",
+        "撤回发现页视频号左侧数字红点时是否删除整个红点",
+        "撤回红点时是否删除3tab流的预加载数据",
+        "撤回红点时是否删除预加载feed",
+        "撤回配置",
+        "撤回预加载feed是否需要feed超过1个",
+        "是否允许撤回发现页底部tab红点",
+        "评论区省略时是否出全文"
+      ],
+      "stringTotal": 12,
+      "classes": [
+        "Lcom/tencent/mm/ui/widget/MMNeat7extView;"
+      ],
+      "classTotal": 1,
+      "methods": [],
+      "methodTotal": 0
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 package com.artk.tool.hook.fanqie
 
+import com.artk.tool.core.HookLog
 import android.content.SharedPreferences
 import android.util.Log
 import com.artk.tool.core.HookPrefs
@@ -103,7 +104,7 @@ object FanqieVipHook {
                             types[i] == java.lang.Integer.TYPE -> args[i] = VIP_UNION_SOURCE
                         }
                     }
-                    xp.log(Log.INFO, TAG, "[番茄会员] VipInfoModel 构造参数已伪装 (${types.size} 参)")
+                    HookLog.info(xp, TAG, "[番茄会员] VipInfoModel 构造参数已伪装 (${types.size} 参)")
                     chain.proceed(args)
                 }
             }
@@ -113,7 +114,7 @@ object FanqieVipHook {
                 "$FEATURE_ID hook 构造器失败: ${registered.exceptionOrNull()?.message}"
             )
         }
-        xp.log(Log.INFO, TAG, "$FEATURE_ID 已 hook $CLASS_VIP_INFO 的 $hooked 个构造器")
+        HookLog.info(xp, TAG, "$FEATURE_ID 已 hook $CLASS_VIP_INFO 的 $hooked 个构造器")
 
         // ---------------------------------------------------------------- 会员判定入口
         // 反编译 com.dragon.read.component.biz.impl.privilege.PrivilegeManager (classes4.dex)：
@@ -156,7 +157,7 @@ object FanqieVipHook {
             }
             if (r.isSuccess) judgeHooked++
         }
-        xp.log(Log.INFO, TAG, "$FEATURE_ID 已 hook PrivilegeManager 判定方法 $judgeHooked 个")
+        HookLog.info(xp, TAG, "$FEATURE_ID 已 hook PrivilegeManager 判定方法 $judgeHooked 个")
         return hooked > 0
     }
 

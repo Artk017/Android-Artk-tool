@@ -1,0 +1,33 @@
+{
+  "_schema": 1,
+  "package": "com.heytap.market",
+  "versionName": "26.13.2_CN",
+  "versionCode": 261302,
+  "verifiedAt": "2026-12-24T22:53:54+08:00",
+  "source": "实机 LSPosed 日志 + fast_dex / jadx 反编译确认（PJZ110 / Android 17 / OPlusOS V17）",
+  "note": "本次核验商店四项广告功能。26.13.2_CN 起【更新页】processData 链路消失（a.a.a.no2 变成 Matrix 工具类），改用两个 Adapter 的 addDataAndNotifyChanged(List)；【下载管理页】仍走 a.a.a.qr2.processData，由 DownloadManagerAdapter 的两个混淆 void(List<CardDto>) 入口装配推荐卡。MineFragment 数据回调混淆名由 ࢯ 变为 ࢰ，改为按 void(ViewLayerWrapDto, Z) 签名特征定位。应用管理 MarketAppManagerActivity 是 ViewPager 三页：0=AppUpdateFragment(更新)、1=DownloadManageFragment(下载管理)、2=UninstallAppsFragment(我的应用)；「我的」→下载管理走 DownloadManageActivity 但复用同一 Fragment/Adapter，因此更新页与下载页推荐卡必须用两套 Adapter Hook 分别过滤。功能测试页探测从 3/5 可用提升到 4/5。",
+  "features": {
+    "market_remove_update_ads": {
+      "status": "FIXED_FEATURE_BASED",
+      "hookPoint": "更新页：UpdateListAdapter / ExpUpdateListAdapter.addDataAndNotifyChanged(List) before，按 cardCode(getCode) 剔除 40065/7002/40071/100019，用 chain.proceed(arrayOf(filtered)) 替换参数；旧版 processData 候选仅作兜底。下载页：DownloadManagerAdapter 全部非静态 void(List) 入口按运行时元素类型识别 CardDto 列表，命中替换为 ArrayList() 空参数，使 ၝ/ၥ(m79965/m79966) 填入的 f71632/f71633 为空，m79941() 装配时不再追加推荐模块；真实下载项 LocalDownloadInfo/w65 不受影响",
+      "classes": [
+        "com.heytap.market.appmanage.core.upgrade.upgrademgr.recyclerview.UpdateListAdapter",
+        "com.heytap.market.appmanage.core.upgrade.upgrademgr.recyclerview.ExpUpdateListAdapter",
+        "com.heytap.market.appmanage.core.download.downloadmgr.DownloadManagerAdapter",
+        "com.heytap.market.appmanage.core.download.downloadmgr.DownloadManageFragment",
+        "com.heytap.market.appmanage.core.grouppage.MarketAppManagerActivity",
+        "com.heytap.cdo.card.domain.dto.CardDto"
+      ],
+      "evidence": "26.13.2_CN 实机日志：更新页卡片code分布(adapter): [40065, 7002 x7] → 已过滤更新页推荐卡 8 个（adapter）；已 hook DownloadManagerAdapter 的 5 个 void(List) 入口；下载管理页推荐卡code分布(ၥ): [100019, 100019, 5011] → 已移除下载管理页推荐卡 3 个（ၥ）。uiautomator dump 确认「我的」→下载管理 Activity 与应用管理 ViewPager 的「下载管理」tab 均无「近期预约推荐/下载更多美好/大家正在玩」，只剩「已安装（92）」等真实条目"
+    },
+    "market_remove_mine_ads": {
+      "status": "FIXED_FEATURE_BASED",
+      "hookPoint": "MineFragment 特征定位 void(ViewLayerWrapDto, Z) 数据回调（26.13.2_CN 为 ࢰ，26.11.3_CN 为 ࢯ），从 getCards() 的 MutableList 剔除 100011/155",
+      "classes": [
+        "com.heytap.market.mine.MineFragment",
+        "com.heytap.cdo.card.domain.dto.ViewLayerWrapDto"
+      ],
+      "evidence": "26.13.2_CN 实机日志：我的页卡片code分布: [100100, 100011, 155] → 已移除「我的」页面推荐卡；界面「在这里，继续探索」与整排推荐应用全部消失"
+    }
+  }
+}

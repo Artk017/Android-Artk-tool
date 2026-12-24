@@ -26,7 +26,13 @@ import java.util.WeakHashMap
 /**
  * 安装页「更多安装包信息」卡片。
  *
- * 包含主题取色、版本对比、安装包信息、签名摘要与限高滚动逻辑。
+ * 设计目标：作为宿主安装页里的一整张连续卡片，而不是多个割裂的小块。
+ *  - 单张 COUI 风格卡片，统一圆角 / 内边距 / 取色，与宿主页列表项对齐
+ *  - 只有一层标题（卡片标题 + 小节标签），不再出现三个同级的 16sp 大标题
+ *  - 版本对比收进一个淡色面板，中间用箭头连接，消除两栏之间的空洞
+ *  - 信息行固定标签宽度、值可换行，长包名 / 签名摘要不再被挤成省略号
+ *  - 外层限高容器不显示滚动条、不画边缘渐变，看起来就是嵌入的一张卡片
+ *
  * 所有文案直接硬编码，避免依赖宿主混淆资源或模块资源注入。
  */
 object InstallerApkInfoCard {
@@ -110,76 +116,109 @@ object InstallerApkInfoCard {
         }
         details.removeAllViews()
 
-        details.addView(compareCard(details, installed, incoming, meta))
-        details.addView(infoCard(details, ctx, incoming, meta).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = details.dp(12) }
-        })
+        val card = details.card().apply {
+            addView(header(details, source))
+            addView(versionPanel(details, installed, incoming, meta), sectionParams(details, 14))
+            addView(View(ctx).apply { setBackgroundColor(details.divider) },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, details.dp(1)).apply {
+                    topMargin = details.dp(16)
+                    bottomMargin = details.dp(14)
+                })
+            addView(details.sectionLabel("安装包信息"))
+            infoRows(details, ctx, incoming, meta).forEach { addView(it) }
+        }
+        details.addView(card)
         scroller.limitTo(container)
     }
 
-    private fun compareCard(
+    /** 卡片头：左侧标题，右侧安装来源（有值时才显示），一行内解决，不另起标题块。 */
+    private fun header(v: DetailsView, source: SourceMeta?): LinearLayout =
+        LinearLayout(v.context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(v.text("安装包详情", 15f, v.primary, medium = true),
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            val name = source?.sourceName?.takeIf { it.isNotBlank() && !source.unknown }
+            if (!name.isNullOrBlank()) {
+                addView(v.text("来源 $name", 11f, v.secondary,
+                    ellipsize = TextUtils.TruncateAt.END).apply { gravity = Gravity.END },
+                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.6f).apply {
+                        marginStart = v.dp(12)
+                    })
+            }
+        }
+
+    /** 版本对比：淡色面板 + 小节标签 + 当前 → 即将安装，中间用箭头连起来。 */
+    private fun versionPanel(
         v: DetailsView,
         installed: PackageInfo?,
         incoming: PackageInfo?,
         meta: ApkMeta
-    ): LinearLayout = v.card().apply {
-        addView(v.text("版本对比", 16f, v.primary, medium = true))
+    ): LinearLayout = LinearLayout(v.context).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(v.dp(14), v.dp(12), v.dp(14), v.dp(14))
+        background = GradientDrawable().apply {
+            setColor(v.panel)
+            setCornerRadius(v.dp(14).toFloat())
+        }
+        addView(v.sectionLabel("版本对比"))
 
         val line = LinearLayout(v.context).apply {
             orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
             isBaselineAligned = false
         }
         val currentVersion = installed?.versionName ?: "未安装"
         val currentCode = installed?.let { safeLongVersionCode(it).toString() }
-        line.addView(
-            v.versionColumn("当前版本", currentVersion, currentCode),
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        )
-
-        val divider = View(v.context)
-        line.addView(divider, LinearLayout.LayoutParams(v.dp(28), 1))
-
+        line.addView(v.versionColumn("当前版本", currentVersion, currentCode),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        line.addView(v.text("→", 16f, v.secondary, medium = true).apply {
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(v.dp(30), ViewGroup.LayoutParams.WRAP_CONTENT))
         val newVersion = incoming?.versionName ?: meta.versionName.orEmpty()
         val newCode = incoming?.let { safeLongVersionCode(it).toString() }
-        line.addView(
-            v.versionColumn("即将安装", newVersion, newCode),
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        )
+        line.addView(v.versionColumn("即将安装", newVersion, newCode),
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
         addView(line, LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { topMargin = v.dp(16) })
+        ).apply { topMargin = v.dp(10) })
     }
 
-    private fun infoCard(
+    private fun infoRows(
         v: DetailsView,
         ctx: Context,
         incoming: PackageInfo?,
         meta: ApkMeta
-    ): LinearLayout = v.card().apply {
-        addView(v.text("安装包信息", 16f, v.primary, medium = true))
-        addView(v.row("包名", meta.packageName ?: "暂无信息"))
+    ): List<LinearLayout> {
+        val rows = mutableListOf<LinearLayout>()
+        rows.add(v.row("包名", meta.packageName ?: "暂无信息"))
 
         var size = meta.size
         if (!meta.apkPath.isNullOrBlank()) {
             val file = File(meta.apkPath)
             if (file.isFile) size = file.length()
         }
-        addView(v.row("安装包大小", if (size > 0) Formatter.formatFileSize(ctx, size) else "暂无信息"))
+        rows.add(v.row("安装包大小", if (size > 0) Formatter.formatFileSize(ctx, size) else "暂无信息"))
 
         val ai = incoming?.applicationInfo
         if (ai != null) {
-            addView(v.row("最低 SDK", ai.minSdkVersion.toString()))
-            addView(v.row("目标 SDK", ai.targetSdkVersion.toString()))
-            readMeta(ai.metaData, "minOsdkVersion")?.let { addView(v.row("最低 OS 版本", it)) }
-            readMeta(ai.metaData, "maxOsdkVersion")?.let { addView(v.row("最高 OS 版本", it)) }
+            rows.add(v.row("最低 / 目标 SDK", "${ai.minSdkVersion} / ${ai.targetSdkVersion}"))
+            val minOs = readMeta(ai.metaData, "minOsdkVersion")
+            val maxOs = readMeta(ai.metaData, "maxOsdkVersion")
+            if (minOs != null || maxOs != null) {
+                rows.add(v.row("OS 版本范围", "${minOs ?: "不限"} ~ ${maxOs ?: "不限"}"))
+            }
         }
-        signatureDigest(incoming)?.let { addView(v.row("签名摘要", it)) }
+        signatureDigest(incoming)?.let { rows.add(v.row("签名摘要", it)) }
+        return rows
     }
+
+    private fun sectionParams(v: DetailsView, topDp: Int) = LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT
+    ).apply { topMargin = v.dp(topDp) }
 
     private fun readMeta(bundle: android.os.Bundle?, key: String): String? {
         val value = bundle?.get(key)?.toString()?.trim().orEmpty()
@@ -223,11 +262,22 @@ object InstallerApkInfoCard {
     private fun safeLongVersionCode(info: PackageInfo): Long =
         runCatching { info.longVersionCode }.getOrDefault(0L)
 
+    /** 两张颜色按权重混合，用于生成与卡片同色系的面板 / 分隔线。 */
+    private fun mix(a: Int, b: Int, f: Float): Int {
+        val inv = 1f - f
+        val r = (((a shr 16) and 0xFF) * inv + ((b shr 16) and 0xFF) * f).toInt()
+        val g = (((a shr 8) and 0xFF) * inv + ((b shr 8) and 0xFF) * f).toInt()
+        val bl = ((a and 0xFF) * inv + (b and 0xFF) * f).toInt()
+        return (0xFF shl 24) or (r shl 16) or (g shl 8) or bl
+    }
+
     private class DetailsView(context: Context) : LinearLayout(context) {
 
         val primary: Int
         val secondary: Int
         val cardColor: Int
+        val panel: Int
+        val divider: Int
 
         init {
             val dark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
@@ -235,13 +285,15 @@ object InstallerApkInfoCard {
             primary = themeColor(if (dark) 0xFFF2F2F2.toInt() else 0xFF191919.toInt(), "couiColorLabelPrimary")
             secondary = themeColor(if (dark) 0xFFAAAAAA.toInt() else 0xFF757575.toInt(), "couiColorLabelSecondary")
             cardColor = themeColor(if (dark) 0xFF242424.toInt() else 0xFFFFFFFF.toInt(), "couiColorCardBackground")
+            panel = mix(cardColor, secondary, 0.10f)
+            divider = mix(cardColor, primary, 0.09f)
             orientation = VERTICAL
-            setPadding(0, dp(20), 0, dp(4))
+            setPadding(0, dp(12), 0, dp(8))
         }
 
         fun card(): LinearLayout = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(18), dp(18), dp(10))
+            setPadding(dp(16), dp(16), dp(16), dp(16))
             background = GradientDrawable().apply {
                 setColor(cardColor)
                 setCornerRadius(dp(20).toFloat())
@@ -252,34 +304,39 @@ object InstallerApkInfoCard {
             )
         }
 
+        fun sectionLabel(value: String): TextView =
+            text(value, 11f, secondary, medium = true)
+
+        /** 固定标签宽度，值右对齐且允许换行，长内容不再挤成一行省略号。 */
         fun row(key: String, value: String): LinearLayout = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(44)
-            setPadding(0, dp(8), 0, dp(8))
-            addView(text(key, 14f, secondary, medium = true))
-            addView(text(value, 14f, primary, ellipsize = TextUtils.TruncateAt.MIDDLE).apply {
+            minimumHeight = dp(38)
+            addView(text(key, 12f, secondary, medium = true),
+                LayoutParams(dp(96), ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(text(value, 13f, primary).apply {
                 gravity = Gravity.END
             }, LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginStart = dp(12)
+                marginStart = dp(8)
             })
         }
 
         fun versionColumn(label: String, version: String, code: String?): LinearLayout =
             LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(text(label, 12f, secondary, medium = true))
-                addView(text(version, 18f, primary, ellipsize = TextUtils.TruncateAt.MIDDLE),
+                addView(text(label, 11f, secondary, medium = true))
+                addView(text(version, 16f, primary, medium = true,
+                    ellipsize = TextUtils.TruncateAt.MIDDLE),
                     LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = dp(6) })
+                    ).apply { topMargin = dp(5) })
                 if (!code.isNullOrBlank()) {
                     addView(text("版本号 $code", 11f, secondary, ellipsize = TextUtils.TruncateAt.END),
                         LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.WRAP_CONTENT
-                        ).apply { topMargin = dp(3) })
+                        ).apply { topMargin = dp(2) })
                 }
             }
 
@@ -319,9 +376,17 @@ object InstallerApkInfoCard {
         }
     }
 
+    /** 只用于超长内容时限高；不显示滚动条、不画边缘渐变，视觉上仍是嵌入的一张卡片。 */
     private class MaxHeightScrollView(context: Context) : ScrollView(context) {
 
         private var limited = false
+
+        init {
+            isVerticalScrollBarEnabled = false
+            overScrollMode = OVER_SCROLL_NEVER
+            isHorizontalFadingEdgeEnabled = false
+            isVerticalFadingEdgeEnabled = false
+        }
 
         fun limitTo(container: ViewGroup) {
             if (limited) return
@@ -346,7 +411,8 @@ object InstallerApkInfoCard {
                     }
 
                     val density = resources.displayMetrics.density
-                    val reserve = maxOf(occupiedBelow, (120 * density + 0.5f).toInt())
+                    // 多留一些余量给安装按钮，避免信息卡片把底部操作区挤出屏幕
+                    val reserve = maxOf(occupiedBelow, (160 * density + 0.5f).toInt())
                     val padding = container.paddingTop + container.paddingBottom
                     val max = (rect.bottom - pos[1]) - reserve - padding
                     if (max <= 0) return

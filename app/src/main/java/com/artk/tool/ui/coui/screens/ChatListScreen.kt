@@ -67,19 +67,19 @@ fun ChatListScreen(padding: PaddingValues, nav: NavState) {
                             Modifier.size(36.dp).background(colorFor(item.id), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(text = item.title.trim().take(1),
+                            Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, item.title.trim().take(1)),
                                 kind = CouiTextKind.ItemValue, color = Color.White)
                         }
                     },
                     summary = {
-                        Text(text = if (item.unread > 0) "未读 ${formatUnread(item.unread)}"
-                            else "无未读 · ${item.username.ifBlank { "无公开链接" }}",
+                        Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, if (item.unread > 0) "未读 ${formatUnread(item.unread)}"
+                            else "无未读 · ${item.username.ifBlank { "无公开链接" }}"),
                             kind = CouiTextKind.ItemSummary,
                             color = if (item.unread > 0) Color(0xFFE53935)
                                 else CouiPageDefaults.themeColors().summary)
                     }
                 ) {
-                    Text(text = if (item.pinned) "📌 ${item.title}" else item.title,
+                    Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, if (item.pinned) "📌 ${item.title}" else item.title),
                         kind = CouiTextKind.ItemTitle, color = CouiPageDefaults.themeColors().title)
                 }
             }

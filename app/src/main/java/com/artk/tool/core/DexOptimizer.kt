@@ -26,6 +26,33 @@ import android.widget.Toast
  * 因此本实现在重编译后额外 force-stop 宿主进程，让模块重新注入并重新定位 Hook。
  */
 object DexOptimizer {
+    const val ACTION_PROGRESS = "com.artk.tool.action.DEX_PROGRESS"
+    const val ACTION_FINISHED = "com.artk.tool.action.DEX_FINISHED"
+    const val EXTRA_DONE = "done"
+    const val EXTRA_TOTAL = "total"
+    const val EXTRA_LABEL = "label"
+    const val EXTRA_SUCCESS = "success"
+    data class Snapshot(val active: Boolean, val done: Int, val total: Int, val label: String, val success: Int)
+    private const val TASK_PREFS = "feature_test_dex_task"
+
+    fun snapshot(context: Context): Snapshot {
+        val p = context.applicationContext.getSharedPreferences(TASK_PREFS, Context.MODE_PRIVATE)
+        return Snapshot(p.getBoolean("active", false), p.getInt("done", 0), p.getInt("total", 0),
+            p.getString("label", "") ?: "", p.getInt("success", 0))
+    }
+
+    fun packageResults(context: Context): Map<String, Boolean> {
+        val p = context.applicationContext.getSharedPreferences(TASK_PREFS, Context.MODE_PRIVATE)
+        return p.all.mapNotNull { (key, value) ->
+            if (!key.startsWith("result_")) null else (key.removePrefix("result_") to (value as? Boolean ?: return@mapNotNull null))
+        }.toMap()
+    }
+
+    private fun saveSnapshot(context: Context, active: Boolean, done: Int, total: Int, label: String, success: Int = 0) {
+        context.applicationContext.getSharedPreferences(TASK_PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean("active", active).putInt("done", done).putInt("total", total)
+            .putString("label", label).putInt("success", success).apply()
+    }
 
     /**
      * 后台批量优化指定包。全程用独立 su 进程，不依赖 app 存活。
@@ -33,7 +60,13 @@ object DexOptimizer {
      * @param packages 要优化的包名列表（通常是作用域包）
      * @param onResult 每包结果回调 (包名, 是否成功)，非主线程
      */
-    fun optimize(context: Context, packages: List<String>, onResult: (String, Boolean) -> Unit) {
+    fun optimize(
+        context: Context,
+        packages: List<String>,
+        onProgress: (Int, Int, String) -> Unit = { _, _, _ -> },
+        onResult: (String, Boolean) -> Unit,
+        onDone: (Int, Int) -> Unit = { _, _ -> }
+    ) {
         if (packages.isEmpty()) return
         Thread {
             // 取系统属性决定编译模式，与 LuckyTool 一致
@@ -42,7 +75,18 @@ object DexOptimizer {
                     ?.trim()?.takeIf { it.isNotBlank() }
             }.getOrNull() ?: "speed-profile"
 
-            for (pkg in packages) {
+            fun report(done: Int, label: String) {
+                saveSnapshot(context, true, done, packages.size, label)
+                onProgress(done, packages.size, label)
+                runCatching {
+                    context.sendBroadcast(android.content.Intent(ACTION_PROGRESS).setPackage(context.packageName)
+                        .putExtra(EXTRA_DONE, done).putExtra(EXTRA_TOTAL, packages.size).putExtra(EXTRA_LABEL, label))
+                }
+            }
+            report(0, "准备优化")
+            var successCount = 0
+            for ((index, pkg) in packages.withIndex()) {
+                report(index, pkg)
                 // -f 强制；-m 模式；最后一参是包名
                 val cmd = "cmd package compile -f -m $mode $pkg"
                 val out = runCatching {
@@ -62,7 +106,18 @@ object DexOptimizer {
                         RootShell.exec("am force-stop $pkg", timeoutSeconds = 8)
                     }
                 }
+                if (ok) successCount++
+                context.applicationContext.getSharedPreferences(TASK_PREFS, Context.MODE_PRIVATE).edit()
+                    .putBoolean("result_$pkg", ok).apply()
                 onResult(pkg, ok)
+                report(index + 1, pkg)
+            }
+            onDone(successCount, packages.size)
+            saveSnapshot(context, false, packages.size, packages.size, "优化完成", successCount)
+            runCatching {
+                context.sendBroadcast(android.content.Intent(ACTION_FINISHED).setPackage(context.packageName)
+                    .putExtra(EXTRA_DONE, packages.size).putExtra(EXTRA_TOTAL, packages.size)
+                    .putExtra(EXTRA_SUCCESS, successCount))
             }
         }.apply { isDaemon = true }.start()
     }

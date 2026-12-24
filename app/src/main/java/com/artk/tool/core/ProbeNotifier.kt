@@ -9,6 +9,7 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
+import android.annotation.SuppressLint
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.artk.tool.R
@@ -83,6 +84,7 @@ object ProbeNotifier {
      * @param skippedCount 已停用/无需注入项数
      * @return 是否真的发出去了（无权限/关闭通知时 false）
      */
+    @SuppressLint("MissingPermission")
     fun notifyDone(
         context: Context,
         okCount: Int,

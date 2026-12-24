@@ -22,6 +22,20 @@ class MainActivity : ThemeActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Android 12+ 系统开屏：首帧就绪后让图标轻微放大并柔和淡出，衔接 Compose 首页。
+        splashScreen.setOnExitAnimationListener { splash ->
+            val animator = splash.iconView?.animate()
+            if (animator == null) {
+                splash.remove()
+            } else {
+                animator.scaleX(1.12f)
+                    .scaleY(1.12f)
+                    .alpha(0f)
+                    .setDuration(240L)
+                    .withEndAction { splash.remove() }
+                    .start()
+            }
+        }
         ModulePrefs.mirrorForHook(this)
         setContent { ArtkRoot() }
         // 服务连接/断开时广播刷新 UI（连接是在 ArtkApp 里异步完成的，可能晚于本 Activity）

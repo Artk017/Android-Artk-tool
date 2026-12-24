@@ -14,7 +14,12 @@ import io.github.libxposed.api.XposedInterface.ExceptionMode
  *  - 默认展开更新列表
  *  - 移除搜索页应用推荐
  *
- * 核验版本：com.heytap.market 26.12.3_CN / OPlusOS V17。
+ * 核验版本：com.heytap.market 26.13.2_CN（兼容 26.11.3_CN）/ OPlusOS V17。
+ * 26.13.2_CN 起 processData 链路在更新页消失，更新页改用两个 Adapter 的未混淆 addDataAndNotifyChanged(List)；
+ * 「我的」页数据回调按 void(ViewLayerWrapDto, Z) 签名特征定位，不依赖随版本变的混淆方法名。
+ * 应用管理是 ViewPager 三页：0=AppUpdateFragment（更新）、1=DownloadManageFragment（下载管理）、2=卸载，
+ * 「我的」→下载管理则直接起 DownloadManageActivity 但复用同一 Fragment；两页推荐卡分别由
+ * UpdateListAdapter/ExpUpdateListAdapter 与 DownloadManagerAdapter 装配，需分别过滤。
  * 类名/方法名按当前版本 DEX 定位，均带失败保护，找不到时安全跳过。
  */
 object MarketHook {
@@ -59,6 +64,12 @@ object MarketHook {
 
     /** 诊断计数：打印一次更新页卡片 code 分布，用于版本升级后校正 AD_CARD_CODES。 */
     private var updateDiagCount = 0
+    private var mineDiagCount = 0
+    private var downloadDiagCount = 0
+
+    /** CardDto 基类缓存，用于运行时识别下载管理页的推荐卡列表。 */
+    @Volatile
+    private var cardDtoClass: Class<*>? = null
 
     fun apply(xp: XposedInterface, classLoader: ClassLoader, prefs: SharedPreferences): Boolean {
         if (applied) return true
@@ -66,6 +77,7 @@ object MarketHook {
 
         hookSplash(xp, classLoader, prefs)
         hookUpdateAds(xp, classLoader, prefs)
+        hookDownloadManagerAds(xp, classLoader, prefs)
         hookMineAds(xp, classLoader, prefs)
         hookExpandUpdateList(xp, classLoader, prefs)
         hookSearchAds(xp, classLoader, prefs)
@@ -173,6 +185,73 @@ object MarketHook {
         if (!hooked) logMiss("更新页推荐：processData / addDataAndNotifyChanged 均未命中")
     }
 
+    /**
+     * 下载管理页（= 应用管理 ViewPager 的「下载」页 /「我的」→下载管理）推荐卡：
+     * 「下载更多美好」「大家正在玩」「近期预约推荐」。
+     *
+     * 26.13.2_CN 反编译链路：
+     *   DownloadManageFragment.mo79848(List<CardDto>) → adapter.m79965(List)  // 头部推荐 → f71632
+     *   DownloadManageFragment.mo79847(List<CardDto>) → adapter.m79966(List)  // 尾部推荐 → f71633
+     *   m7996x → qr2.processData(result,0,…) → f71632/f71633 → m79941() 追加到真实下载项之后
+     *
+     * 两个入口的方法名是混淆的且随版本变，泛型擦除后反射也分不出 List<CardDto>；
+     * 故 hook 该 Adapter 全部非静态 void(List) 入口，在拦截时按元素是否为 CardDto 判定，
+     * 命中就把参数换成空列表，从源头不注入推荐卡，真实下载项（LocalDownloadInfo/w65）不受影响。
+     */
+    private fun hookDownloadManagerAds(
+        xp: XposedInterface,
+        classLoader: ClassLoader,
+        prefs: SharedPreferences
+    ) {
+        val clazz = runCatching {
+            Class.forName(
+                "com.heytap.market.appmanage.core.download.downloadmgr.DownloadManagerAdapter",
+                false, classLoader
+            )
+        }.getOrNull() ?: return logMiss("下载管理页推荐：DownloadManagerAdapter 不存在")
+
+        cardDtoClass = runCatching {
+            Class.forName("com.heytap.cdo.card.domain.dto.CardDto", false, classLoader)
+        }.getOrNull()
+
+        val feedMethods = clazz.declaredMethods.filter { m ->
+            !java.lang.reflect.Modifier.isStatic(m.modifiers) &&
+                !java.lang.reflect.Modifier.isAbstract(m.modifiers) &&
+                m.returnType == java.lang.Void.TYPE &&
+                m.parameterTypes.size == 1 &&
+                List::class.java.isAssignableFrom(m.parameterTypes[0])
+        }
+        if (feedMethods.isEmpty()) return logMiss("下载管理页推荐：void(List) 数据入口未命中")
+
+        var hooked = 0
+        for (method in feedMethods) {
+            val registered = runCatching {
+                xp.hook(method).setExceptionMode(ExceptionMode.PROTECTIVE).intercept { chain ->
+                    if (!HookPrefs.isEnabled(prefs, FEATURE_UPDATE_ADS)) return@intercept chain.proceed()
+                    val list = chain.getArg(0) as? List<*> ?: return@intercept chain.proceed()
+                    if (list.isEmpty() || !isCardDtoList(list)) return@intercept chain.proceed()
+                    if (downloadDiagCount < 3) {
+                        downloadDiagCount++
+                        xp.log(
+                            Log.INFO, TAG,
+                            "下载管理页推荐卡code分布(${method.name}): ${list.mapNotNull { cardCode(it) }.take(30)}"
+                        )
+                    }
+                    xp.log(Log.INFO, TAG, "已移除下载管理页推荐卡 ${list.size} 个（${method.name}）")
+                    chain.proceed(arrayOf<Any?>(ArrayList<Any?>()))
+                }
+            }
+            if (registered.isSuccess) hooked++
+            else xp.log(Log.WARN, TAG, "下载管理页 ${method.name} Hook 注册失败: ${registered.exceptionOrNull()?.message}")
+        }
+        xp.log(Log.INFO, TAG, "已 hook DownloadManagerAdapter 的 $hooked 个 void(List) 入口（下载管理页推荐过滤）")
+    }
+
+    private fun isCardDtoList(list: List<*>): Boolean {
+        val base = cardDtoClass ?: return false
+        return list.all { it != null && base.isAssignableFrom(it.javaClass) }
+    }
+
     /** 过滤 processData 返回值里的推荐卡（26.11.3_CN 主路径）。 */
     private fun hookProcessData(
         xp: XposedInterface,
@@ -224,15 +303,26 @@ object MarketHook {
         val clazz = runCatching {
             Class.forName("com.heytap.market.mine.MineFragment", false, classLoader)
         }.getOrNull() ?: return logMiss("我的页推荐：MineFragment 不存在")
+        // 特征定位（版本无关）：数据回调是 void(ViewLayerWrapDto, boolean)。
+        // 混淆方法名随版本变：26.11.3_CN 为 \u08AF，26.13.2_CN 为 \u08B0，硬编码名字必然失效。
         val method = clazz.declaredMethods.firstOrNull {
-            it.name == "\u08AF" && it.parameterTypes.size == 2
-        } ?: return logMiss("我的页推荐：回调方法签名未命中")
+            it.returnType == java.lang.Void.TYPE &&
+                it.parameterTypes.size == 2 &&
+                it.parameterTypes[0].name == "com.heytap.cdo.card.domain.dto.ViewLayerWrapDto" &&
+                it.parameterTypes[1] == java.lang.Boolean.TYPE &&
+                !java.lang.reflect.Modifier.isStatic(it.modifiers)
+        } ?: return logMiss("我的页推荐：void(ViewLayerWrapDto, Z) 回调未命中")
 
         runCatching {
             xp.hook(method).setExceptionMode(ExceptionMode.PROTECTIVE).intercept { chain ->
                 if (HookPrefs.isEnabled(prefs, FEATURE_MINE_ADS)) {
                     val result = chain.args.firstOrNull()
                     val cards = callNoArg(result, "getCards") as? MutableList<*>
+                    // 版本升级后推荐卡 code 可能变化，打印实际分布用于校正
+                    if (mineDiagCount < 3 && !cards.isNullOrEmpty()) {
+                        mineDiagCount++
+                        xp.log(Log.INFO, TAG, "我的页卡片code分布: ${cards.mapNotNull { cardCode(it) }.take(30)}")
+                    }
                     val before = cards?.size ?: 0
                     cards?.removeAll { card ->
                         val code = cardCode(card)
@@ -244,6 +334,7 @@ object MarketHook {
                 }
                 chain.proceed()
             }
+            xp.log(Log.INFO, TAG, "已 hook MineFragment.${method.name}（我的页推荐过滤）")
         }.onFailure { xp.log(Log.WARN, TAG, "我的页推荐 Hook 注册失败: ${it.message}") }
     }
 

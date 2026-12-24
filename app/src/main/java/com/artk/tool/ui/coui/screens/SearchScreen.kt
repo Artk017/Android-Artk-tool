@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import com.artk.tool.core.Feature
 import com.artk.tool.core.FeatureCatalog
 import com.artk.tool.core.Section
@@ -19,6 +20,7 @@ import com.artk.tool.ui.coui.FeatureSwitchRow
 import com.artk.tool.ui.coui.NavRow
 import com.artk.tool.ui.coui.NavState
 import com.artk.tool.ui.coui.Screen
+import com.artk.tool.ui.coui.runFeatureTest
 import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.layout.Group
 import com.itos.coui.layout.Item
@@ -37,6 +39,7 @@ private data class Hit(val feature: Feature, val section: Section, val rank: Int
  */
 @Composable
 fun SearchScreen(padding: PaddingValues, nav: NavState, tick: MutableIntState) {
+    val context = LocalContext.current
     var query by remember { mutableStateOf("") }
     val rowIcon = ArtkIcons.Tune
     val resultIcon = ArtkIcons.Search
@@ -73,7 +76,7 @@ fun SearchScreen(padding: PaddingValues, nav: NavState, tick: MutableIntState) {
             CouiGroup(title = "搜索结果 · ${results.size} 项") {
                 if (results.isEmpty()) {
                     Item {
-                        Text(text = "未找到相关功能，换个关键词试试",
+                        Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, "未找到相关功能，换个关键词试试"),
                             kind = CouiTextKind.ItemSummary,
                             color = CouiPageDefaults.themeColors().summary)
                     }
@@ -82,7 +85,6 @@ fun SearchScreen(padding: PaddingValues, nav: NavState, tick: MutableIntState) {
                     if (index > 0) CouiDivider()
                     val feature = hit.feature
                     val section = hit.section
-                    val jump = { nav.open(Screen.Category(section.title)) }
                     val base = if (feature.implemented || feature.forceInteractive) feature.summary
                         else "待开发 · 暂不可用"
                     val summary = "${section.title} · $base"
@@ -92,16 +94,18 @@ fun SearchScreen(padding: PaddingValues, nav: NavState, tick: MutableIntState) {
                             tick = tick,
                             icon = rowIcon,
                             summary = summary,
-                            onLongClick = jump
+                            onTestFeature = { runFeatureTest(context, feature) { tick.intValue++ } }
                         )
                     } else {
                         NavRow(feature.title, summary, icon = resultIcon,
                             debugCode = DebugMarks.featureCode(feature.id),
                             debugTag = DebugMarks.featureTag(feature),
-                            onLongClick = jump, onClick = jump)
+                            onTestFeature = { runFeatureTest(context, feature) { tick.intValue++ } },
+                            onClick = { nav.open(Screen.Category(section.title)) })
                     }
                 }
             }
         }
     }
 }
+

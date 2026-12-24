@@ -100,18 +100,47 @@ fun SettingsScreen(padding: PaddingValues, nav: NavState, tick: MutableIntState)
             }
         }
 
-        // Debug 专属：界面代号速查表。release 下 DebugMarks.index() 为空，整块不渲染。
+        // Debug 专属：默认收起，减少设置页长列表干扰。
         val marks = com.artk.tool.ui.coui.DebugMarks.index()
         if (marks.isNotEmpty()) {
-            CouiGroup(title = "界面代号索引（仅 Debug）") {
-                marks.forEach { line ->
-                    androidx.compose.material3.Text(
-                        text = line,
-                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-                        modifier = androidx.compose.ui.Modifier
-                            .tag("artk:index:$line")
-                            .padding(horizontal = 16.dp, vertical = 2.dp)
+            val indexExpanded = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+            CouiGroup(title = "开发者") {
+                com.itos.coui.layout.Item(
+                    onClick = { indexExpanded.value = !indexExpanded.value },
+                    summary = {
+                        com.itos.coui.text.Text(
+                            text = "${marks.size} 条界面与功能代号 · 仅 Debug 版显示",
+                            kind = com.itos.coui.text.CouiTextKind.ItemSummary,
+                            color = com.itos.coui.layout.CouiPageDefaults.themeColors().summary
+                        )
+                    },
+                    trailing = {
+                        com.itos.coui.text.Text(
+                            text = if (indexExpanded.value) "收起" else "展开",
+                            kind = com.itos.coui.text.CouiTextKind.ItemValue,
+                            color = com.itos.coui.layout.CouiPageDefaults.themeColors().accent
+                        )
+                    }
+                ) {
+                    com.itos.coui.text.Text(
+                        text = "界面代号索引",
+                        kind = com.itos.coui.text.CouiTextKind.ItemTitle,
+                        color = com.itos.coui.layout.CouiPageDefaults.themeColors().title
                     )
+                }
+                androidx.compose.animation.AnimatedVisibility(visible = indexExpanded.value) {
+                    androidx.compose.foundation.layout.Column {
+                        marks.forEach { line ->
+                            androidx.compose.material3.Text(
+                                text = line,
+                                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                                modifier = androidx.compose.ui.Modifier
+                                    .tag("artk:index:$line")
+                                    .padding(horizontal = 16.dp, vertical = 3.dp),
+                                color = com.itos.coui.layout.CouiPageDefaults.themeColors().summary
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -122,3 +151,4 @@ fun SettingsScreen(padding: PaddingValues, nav: NavState, tick: MutableIntState)
 private fun openUrl(context: android.content.Context, url: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
 }
+

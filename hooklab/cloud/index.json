@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "updatedAt": "2026-12-20T11:22:17+08:00",
-  "latestVerifiedAt": "2026-12-20T11:14:00+08:00",
+  "updatedAt": "2026-12-24T23:06:15+08:00",
+  "latestVerifiedAt": "2026-12-24T23:05:36+08:00",
   "description": "Artk Tool 适配数据索引。App 只下载已安装软件的版本文件。",
   "packages": [
     {
@@ -9,7 +9,7 @@
       "versions": [
         "17.99.02.json"
       ],
-      "updatedAt": "2026-12-20T11:14:00+08:00"
+      "updatedAt": "2026-12-24T23:05:36+08:00"
     },
     {
       "package": "com.coloros.weather2",
@@ -38,9 +38,10 @@
       "package": "com.heytap.market",
       "versions": [
         "26.11.3_CN.json",
+        "26.13.2_CN.json",
         "26.8.60_CN.json"
       ],
-      "updatedAt": "2026-12-06T23:17:00+08:00"
+      "updatedAt": "2026-12-24T22:53:54+08:00"
     },
     {
       "package": "org.telegram.messenger",

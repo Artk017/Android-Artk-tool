@@ -28,7 +28,7 @@ import sys
 import tempfile
 import os
 
-DUMP_REMOTE = "/sdcard/window.xml"
+DUMP_REMOTE = "/storage/emulated/0/artk_tool_tmp/window.xml"
 PKG = "com.artk.tool"
 
 
@@ -62,15 +62,16 @@ def dump_nodes() -> list[tuple[str, str, tuple[int, int, int, int]]]:
         out.append((t.group(1) if t else "", d.group(1) if d else "", box))
 
     # 底栏 tab 兜底：COUI 的 CouiNavigationItem 只有 title/icon，无法单独加
-    # semantics 标记。对屏幕底部区域的 tab 文本，在脚本侧补上 artk:T<n>: 标记。
-    tab_labels = ["功能", "主页", "搜索", "设置"]
-    patched = []
-    for text, desc, box in out:
-        if not desc and text in tab_labels and box[1] > 2800:
-            i = tab_labels.index(text) + 1
-            desc = f"artk:T{i}:{text}"
-        patched.append((text, desc, box))
-    return patched
+    # semantics 标记。按底部区域文本节点的横向顺序补 artk:T<n>: 标记，
+    # 不依赖具体语言文案，界面切到英文/繁体后代号依然可用。
+    tabs = sorted(
+        [(i, text, box) for i, (text, desc, box) in enumerate(out)
+         if not desc and text.strip() and box[1] > 2800 and (box[2] - box[0]) < 300],
+        key=lambda it: it[2][0]
+    )
+    for n, (i, text, _) in enumerate(tabs[:4], start=1):
+        out[i] = (text, f"artk:T{n}:{text}", out[i][2])
+    return out
 
 
 def code_of(desc: str) -> str:

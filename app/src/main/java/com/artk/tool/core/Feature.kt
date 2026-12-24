@@ -32,6 +32,8 @@ enum class ScopeProcess(val packageName: String, val label: String) {
     WEATHER("com.coloros.weather2", "天气"),
     LAUNCHER("com.android.launcher", "桌面"),
     TELEGRAM("org.telegram.messenger", "Telegram"),
+    GALLERY("com.coloros.gallery3d", "相册"),
+    QQ("com.tencent.mobileqq", "QQ"),
     // 待开发功能的作用域（只渲染开关，尚未实现 Hook）
     FANQIE_NOVEL("com.dragon.read", "番茄小说");
 

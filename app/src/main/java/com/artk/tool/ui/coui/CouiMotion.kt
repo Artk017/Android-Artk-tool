@@ -48,11 +48,11 @@ object CouiMotion {
     /** 官方退出曲线：pathInterpolator(0.3, 0, 1, 1)。 */
     val Exit: CubicBezierEasing = CubicBezierEasing(0.3f, 0f, 1f, 1f)
 
-    const val ENTER_MS = 250
-    const val EXIT_MS = 150
+    const val ENTER_MS = 220
+    const val EXIT_MS = 140
 
     /** 「界面设置」里可调的基准时长；0 = 完全关闭动画。 */
-    const val DEFAULT_MS = 250
+    const val DEFAULT_MS = 220
 
     /** 进入 spec：位移/缩放用官方进入曲线。 */
     fun <T> enterSpec(ms: Int): FiniteAnimationSpec<T> = tween(ms, easing = Enter)
@@ -65,8 +65,8 @@ object CouiMotion {
     fun <T> alphaSpec(ms: Int, delayMs: Int = 0): FiniteAnimationSpec<T> =
         tween(ms, delayMillis = delayMs, easing = LinearEasing)
 
-    /** 页面导航方向。 */
-    enum class Direction { Push, Pop, Tab }
+    /** 页面导航方向。TabNext/TabPrev 专供左右滑动切页签，动线跟随手势方向。 */
+    enum class Direction { Push, Pop, Tab, TabNext, TabPrev }
 
     /**
      * 页面切换：打开子页 / 返回 / 切底栏页签三种语义各自有恰当的动线。
@@ -87,7 +87,7 @@ object CouiMotion {
         // 层级推进时两页**都不透明**：新页实色滑入盖住旧页，旧页只做视差位移。
         // 若给两页各加 alpha，中间帧会同时半透明，出现两页文字叠影（实机抓帧证实）。
         // 新页仅在开头 1/5 时长做一次从 0.85 到 1 的极轻淡入，消除"硬切入"边缘。
-        val edgeFade = fadeIn(alphaSpec(enterMs / 5), initialAlpha = 0.85f)
+        val edgeFade = fadeIn(alphaSpec(enterMs / 4), initialAlpha = 0.9f)
 
         return when (direction) {
             Direction.Push ->
@@ -98,10 +98,22 @@ object CouiMotion {
                 (slideInHorizontally(move) { -it / 12 } + edgeFade) togetherWith
                     slideOutHorizontally(move) { it / 8 }
 
-            // 切页签无方向、无位移，用错位交叉淡入；线性 alpha + 前段错开，避免亮度塌陷。
+            // 左右滑动切页签：新页从手势来源方向整屏滑入，旧页做小幅视差让位。
+            // 两页都不透明，沿用 Push/Pop 的原则，避免中途文字叠影。
+            Direction.TabNext ->
+                (slideInHorizontally(move) { it } + edgeFade) togetherWith
+                    slideOutHorizontally(tween(exitMs, easing = Exit)) { -it / 6 }
+
+            Direction.TabPrev ->
+                (slideInHorizontally(move) { -it } + edgeFade) togetherWith
+                    slideOutHorizontally(tween(exitMs, easing = Exit)) { it / 6 }
+
+            // 底栏点击切页签不缩放整页，避免大列表触发整层合成；用短淡入和轻微纵向浮入。
             Direction.Tab ->
-                fadeIn(alphaSpec(enterMs, delayMs = exitMs / 3)) togetherWith
-                    fadeOut(alphaSpec(exitMs))
+                (fadeIn(alphaSpec(enterMs), initialAlpha = 0.82f) +
+                    slideInVertically(tween(enterMs, easing = Enter)) { it / 56 }) togetherWith
+                    (fadeOut(alphaSpec(exitMs)) +
+                        slideOutVertically(tween(exitMs, easing = Exit)) { -it / 80 })
         }
     }
 
@@ -126,3 +138,4 @@ object CouiMotion {
             slideOutVertically(tween<IntOffset>(EXIT_MS, easing = Exit)) { it / 4 }
 
 }
+

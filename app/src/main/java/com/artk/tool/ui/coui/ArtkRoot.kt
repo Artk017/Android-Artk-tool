@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.unit.dp
@@ -55,6 +57,7 @@ import com.itos.coui.icons.CouiIcons
 import com.artk.tool.ui.coui.ArtkIcons
 import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.layout.Scaffold
+import com.itos.coui.navigation.CouiNavigationBarDefaults
 import com.itos.coui.navigation.CouiNavigationItem
 import com.itos.coui.navigation.NavigationBar
 import com.itos.coui.switch.Switch
@@ -101,6 +104,17 @@ class NavState(
     }
     fun selectTab(index: Int) {
         direction.value = CouiMotion.Direction.Tab
+        applyTab(index)
+    }
+
+    /** 左右滑动切页签：动线跟随手势方向；越界由调用方拦截，不产生循环跳转。 */
+    fun swipeTab(index: Int) {
+        direction.value = if (index > tab.intValue) CouiMotion.Direction.TabNext
+        else CouiMotion.Direction.TabPrev
+        applyTab(index)
+    }
+
+    private fun applyTab(index: Int) {
         stack.forEach { resetScroll(it) }
         tab.intValue = index
         stack.clear()
@@ -113,10 +127,11 @@ fun ArtkRoot() {
     val tab = rememberSaveable { mutableIntStateOf(RootTab.HOME.ordinal) }
     // 保存导航栈的 key 列表：Activity 被系统回收后重建仍能返回上一页，而非直接退到桌面
     val savedStackKeys = rememberSaveable { mutableStateListOf<String>() }
-    val stack = remember { mutableStateListOf<Screen>() }
-    LaunchedEffect(Unit) {
-        if (stack.isEmpty() && savedStackKeys.isNotEmpty()) {
-            savedStackKeys.mapNotNull { screenFromKey(it) }.forEach { stack.add(it) }
+    // 首次组合就同步还原二级栈，避免恢复后的第一帧 BackHandler 仍为 disabled，
+    // 用户刚回到应用时侧滑会直接把 Activity 退出到桌面。
+    val stack = remember {
+        mutableStateListOf<Screen>().apply {
+            savedStackKeys.mapNotNull { screenFromKey(it) }.forEach { add(it) }
         }
     }
     // 栈变化时同步到可保存的 key 列表
@@ -131,6 +146,9 @@ fun ArtkRoot() {
     val animMs = UiPrefs.animMs(context)
     var restartChooserOpen by remember { mutableStateOf(false) }
     var scopeChooserOpen by remember { mutableStateOf(false) }
+
+    // 保持返回回调挂在根组合层，不随主题内容重建；enabled 由已同步恢复的栈决定。
+    BackHandler(enabled = stack.isNotEmpty()) { nav.back() }
 
     // 主题设置真正驱动 COUI：深浅与强调色都从偏好读取，切换后无需重建 Activity
     val dark = ThemePrefs.isDark(context)
@@ -150,10 +168,8 @@ fun ArtkRoot() {
 
     CouiTheme(darkTheme = dark, colorScheme = scheme) {
         val screen = nav.current
-        val title = DebugMarks.mark(DebugMarks.pageCode(screen), screenTitle(screen))
+        val title = DebugMarks.mark(DebugMarks.pageCode(screen), screenTitle(context, screen))
         val colors = CouiPageDefaults.themeColors()
-
-        BackHandler(enabled = stack.isNotEmpty()) { nav.back() }
 
         Scaffold(
             topBar = {
@@ -168,7 +184,7 @@ fun ArtkRoot() {
                                 else CouiMotion.TitleEnter togetherWith CouiMotion.TitleExit
                             },
                             label = "topBarTitle"
-                        ) { t -> Text(text = t, kind = CouiTextKind.TopBar) }
+                        ) { t -> Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, t), kind = CouiTextKind.TopBar) }
                     },
                     actions = {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -196,34 +212,31 @@ fun ArtkRoot() {
             bottomBar = {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                     NavigationBar(
-                        items = RootTab.values().mapIndexed { i, t ->
+                        items = RootTab.values().mapIndexed { index, item ->
+                            val icon = when (item) {
+                                RootTab.FEATURES -> ArtkIcons.Apps
+                                RootTab.HOME -> ArtkIcons.Home
+                                RootTab.SEARCH -> ArtkIcons.Search
+                                RootTab.SETTINGS -> ArtkIcons.Settings
+                            }
                             CouiNavigationItem(
-                                DebugMarks.mark(DebugMarks.tabCode(i), t.label),
-                                when (t) {
-                                    RootTab.FEATURES -> ArtkIcons.Apps
-                                    RootTab.HOME -> ArtkIcons.Home
-                                    RootTab.SEARCH -> ArtkIcons.Search
-                                    RootTab.SETTINGS -> ArtkIcons.Settings
-                                },
-                                when (t) {
-                                    RootTab.FEATURES -> ArtkIcons.Apps
-                                    RootTab.HOME -> ArtkIcons.Home
-                                    RootTab.SEARCH -> ArtkIcons.Search
-                                    RootTab.SETTINGS -> ArtkIcons.Settings
-                                }
+                                DebugMarks.mark(DebugMarks.tabCode(index), L10n.of(context, item.label)),
+                                icon,
+                                icon
                             )
                         },
                         selectedIndex = tab.intValue,
+                        dark = dark,
+                        material = CouiNavigationBarDefaults.material(dark = dark, themeTint = colors.accent),
                         selectedColor = colors.accent,
-                        unselectedColor = Color(0xFF8A8A8E),
+                        unselectedColor = colors.summary,
                         onSelection = { nav.selectTab(it) }
                     )
                 } else {
                     Row(Modifier.fillMaxWidth().padding(8.dp)) {
-                        RootTab.values().forEachIndexed { i, t ->
-                            Switch(checked = tab.intValue == i,
-                                onCheckedChange = { nav.selectTab(i) })
-                            Text(text = t.label, kind = CouiTextKind.ItemTitle)
+                        RootTab.values().forEachIndexed { index, item ->
+                            Switch(checked = tab.intValue == index, onCheckedChange = { nav.selectTab(index) })
+                            Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, item.label), kind = CouiTextKind.ItemTitle)
                         }
                     }
                 }
@@ -234,6 +247,23 @@ fun ArtkRoot() {
             val direction = nav.direction.value
             AnimatedContent(
                 targetState = screen,
+                modifier = Modifier.pointerInput(stack.isEmpty(), screen) {
+                    if (stack.isEmpty()) {
+                        var distance = 0f
+                        detectHorizontalDragGestures(
+                            onDragStart = { distance = 0f },
+                            onDragEnd = {
+                                if (kotlin.math.abs(distance) > 56.dp.toPx()) {
+                                    val step = if (distance < 0f) 1 else -1
+                                    // 钳制到合法范围：最左往左滑 / 最右往右滑时 target 仍是当前页，
+                                    // 直接忽略，既不循环跳转也不播放切换动画。
+                                    val target = (tab.intValue + step).coerceIn(0, RootTab.values().lastIndex)
+                                    if (target != tab.intValue) nav.swipeTab(target)
+                                }
+                            }
+                        ) { _, delta -> distance += delta }
+                    }
+                },
                 transitionSpec = { CouiMotion.pageTransform(direction, animMs) },
                 label = "page"
             ) { target ->
@@ -262,20 +292,20 @@ fun ArtkRoot() {
         SingleChoiceDialog(
             visible = restartChooserOpen,
             onDismissRequest = { restartChooserOpen = false },
-            title = "选择重启方式",
+            title = L10n.of(context, "选择重启方式"),
             items = listOf(
-                CouiSingleChoiceItem("all", "重启"),
-                CouiSingleChoiceItem("soft", "软重启")
+                CouiSingleChoiceItem("all", L10n.of(context, "重启")),
+                CouiSingleChoiceItem("soft", L10n.of(context, "软重启"))
             ),
             selectedValue = "",
             onItemSelected = { value: String ->
                 if (value == "soft") {
                     runCatching {
                         RootShell.exec("ksud soft-reboot", timeoutSeconds = 6)
-                        Toast.makeText(context, "已执行 soft-reboot（保留系统应用更新）", Toast.LENGTH_SHORT).show()
-                    }.onFailure { Toast.makeText(context, "软重启失败：${it.message}", Toast.LENGTH_SHORT).show() }
+                        Toast.makeText(context, L10n.of(context, "已执行 soft-reboot（保留系统应用更新）"), Toast.LENGTH_SHORT).show()
+                    }.onFailure { Toast.makeText(context, L10n.of(context, "软重启失败：${it.message}"), Toast.LENGTH_SHORT).show() }
                 } else if (!ScopeRestart.restartAll(context, view) { tick.intValue++ }) {
-                    Toast.makeText(context, "请先授权 root / 没有待重启作用域", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, L10n.of(context, "请先授权 root / 没有待重启作用域"), Toast.LENGTH_SHORT).show()
                 }
                 restartChooserOpen = false
             }
@@ -284,17 +314,17 @@ fun ArtkRoot() {
         // 重启作用域：列出真正需要重启的项，点一个只重启那一个
         val pendingScopes = ScopeRestart.pendingScopes(context)
         val scopeItems = pendingScopes.map { CouiSingleChoiceItem(it.name, it.label) }
-            .ifEmpty { listOf(CouiSingleChoiceItem("", "暂无待重启作用域")) }
+            .ifEmpty { listOf(CouiSingleChoiceItem("", L10n.of(context, "暂无待重启作用域"))) }
         SingleChoiceDialog(
             visible = scopeChooserOpen,
             onDismissRequest = { scopeChooserOpen = false },
-            title = "重启作用域",
+            title = L10n.of(context, "重启作用域"),
             items = scopeItems,
             selectedValue = "",
             onItemSelected = { value: String ->
                 runCatching { ScopeProcess.valueOf(value) }.getOrNull()?.let { scope ->
                     if (!ScopeRestart.restart(context, scope, view) { tick.intValue++ })
-                        Toast.makeText(context, "请先授权 root", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, L10n.of(context, "请先授权 root"), Toast.LENGTH_SHORT).show()
                 }
                 scopeChooserOpen = false
             }
@@ -312,7 +342,7 @@ private fun accentFor(style: Int): Color = when (style) {
     else -> Color(0xFF2B7DE9) // 科技蓝 = COUI 原生强调色
 }
 
-private fun screenTitle(screen: Screen): String = when (screen) {
+private fun screenTitle(context: android.content.Context, screen: Screen): String = L10n.of(context, when (screen) {
     Screen.Home -> "Artk Tool"
     Screen.Features -> "功能"
     Screen.Search -> "搜索"
@@ -323,4 +353,4 @@ private fun screenTitle(screen: Screen): String = when (screen) {
     Screen.Logs -> "运行日志"
     Screen.FeatureTest -> "功能测试"
     Screen.UiSettings -> "界面设置"
-}
+})

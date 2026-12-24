@@ -150,6 +150,15 @@ object StaticProbe {
         return out
     }
 
+    /** 对单个功能应用同一套锚点规则，供功能测试页的长按操作使用。 */
+    fun probeFeature(featureId: String, text: String): StaticResult? {
+        val anchors = ANCHORS[featureId] ?: return null
+        val hit = anchors.firstOrNull { group -> group.all { anchor -> text.contains(anchor) } }
+            ?.joinToString("+")
+        return StaticResult(featureId, hit != null,
+            hit ?: "静态未命中（锚点: ${anchors.joinToString("/") { it.joinToString("+") }}）")
+    }
+
     /** 功能是否有静态锚点（用于 UI 提示哪些项来自静态探测）。 */
     fun hasAnchor(featureId: String): Boolean = ANCHORS.containsKey(featureId)
 

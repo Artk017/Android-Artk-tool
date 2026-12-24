@@ -1,5 +1,7 @@
 # hooklab — 逆向分析与版本适配工具箱
 
+> **导航入口**：第一次进入先看 [PROJECT_MAP.md](PROJECT_MAP.md) 了解当前目录和数据状态；按流程做适配看本文件；贡献版本结论看 [CONTRIBUTING.md](CONTRIBUTING.md)；反复踩坑看 [EXPERIENCE.md](EXPERIENCE.md)。
+
 > **定位：不只用于软件更新适配。任何关于软件逆向、反编译、Hook 点定位的操作都在这里做，缺什么工具就补什么。**
 >
 > 两个核心场景：
@@ -181,7 +183,7 @@ python tools/verify_hookpoints.py reports/xxx_jadx examples/hookpoints.json
 
 ## 4. 版本数据库
 
-### 4.1 结构（本地与云端完全一致：按包独立）
+### 4.1 结构（本地按包/版本编辑，云端按包/版本发布）
 
 ```
 version_db/                       ← 本地编辑区（每版本一个文件，方便修改）
@@ -192,13 +194,16 @@ version_db/                       ← 本地编辑区（每版本一个文件，
 
 cloud/                            ← 导出区（与云端 data/compat/ 结构完全一致）
   index.json                      ← 索引：有哪些包
-  com.heytap.browser.json         ← 该包的所有版本
-  com.heytap.market.json
+  com.heytap.browser/
+    40.10.23.9.1.json             ← 每个版本单独一个文件
+    40.10.27.1.json
+  com.heytap.market/
+    26.11.3_CN.json
 
 version_db/version_db_export.json ← 合并版（兼容旧工具/备份）
 ```
 
-**为什么要按包独立**：App 先读 index 得到清单，再检测用户实际安装了哪些软件，
+**为什么按包和版本拆分**：App 先读 index 得到清单，再检测用户实际安装了哪些软件，
 **只下载已安装软件的数据**。用户没装 Telegram 就不会下载它的适配数据，
 既省流量也不展示无关信息。
 
@@ -239,14 +244,14 @@ python tools/version_db_tool.py import data.json        # 导入别人的数据
 
 ```
 本地 cloud/index.json                 → 云端 data/compat/index.json
-本地 cloud/com.heytap.browser.json    → 云端 data/compat/com.heytap.browser.json
+本地 cloud/com.heytap.browser/40.10.27.1.json → 云端 data/compat/com.heytap.browser/40.10.27.1.json
 ...
 ```
 
 其他人导入时支持两种方式：
 
 ```bash
-python tools/version_db_tool.py import <某个包.json>    # 单文件
+python tools/version_db_tool.py import version_db/com.heytap.browser/40.10.27.1.json # 单版本
 python tools/version_db_tool.py import cloud            # 整个目录（按 index 自动合并）
 ```
 
@@ -259,6 +264,7 @@ python tools/version_db_tool.py import cloud            # 整个目录（按 ind
 ```
 hooklab/
 ├── README.md              ← 你正在看
+├── PROJECT_MAP.md         ← 目录导航与当前数据状态
 ├── EXPERIENCE.md          ← 精简经验（只记高频坑）
 ├── CONTRIBUTING.md        ← 如何参与完善（★请读）
 ├── adapt.py               ← 一键入口（status/pull/find/grep/one/full/diff/export）
@@ -272,6 +278,7 @@ hooklab/
 │   ├── scan_all.py        并行批量扫描
 │   ├── verify_hookpoints.py  jadx 源码验证
 │   ├── anchor_test.py     静态锚点测试
+│   ├── adb_mark.py        通过 Debug UI 标记查找/点击控件
 │   └── version_db_tool.py 数据库管理
 ├── version_db/            ← 本地编辑区（每版本一个文件）
 ├── cloud/                ← 导出区（结构与云端 data/compat/ 完全一致）

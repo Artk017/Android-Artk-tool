@@ -1,5 +1,7 @@
 # 完整适配案例（照着做一遍就会了）
 
+以下命令都从 `hooklab/` 根目录运行；APK 文件名是示例占位名，需先放入 `apks/`。
+
 ## 案例：浏览器「移除搜索栏内容推荐」失效
 
 ### 现象
@@ -24,7 +26,7 @@ adb shell "su -c 'grep -a \"com.heytap.browser)\" \$(ls -t /data/adb/lspd/log/mo
 ### ② fast_dex 秒级查当前方法名
 
 ```bash
-python ../../tools/fast_dex.py ../../_ref/browser_current/base.apk TitleBarHome
+python tools/fast_dex.py apks/browser_new.apk TitleBarHome
 ```
 
 输出：
@@ -69,7 +71,7 @@ val toggleNames = base.declaredMethods
 ### ⑤ 验证数据库
 
 ```bash
-python ../../tools/version_db_tool.py bad
+python tools/version_db_tool.py bad
 # 需要关注的异常 Hook 点：无
 ```
 
@@ -78,9 +80,9 @@ python ../../tools/version_db_tool.py bad
 ## 另一个案例：两个版本对比
 
 ```bash
-python ../../tools/hook_diff.py \
-  ../../_ref/com.heytap.market/com.heytap.market_26.6.1_CN-*.apk \
-  ../../_ref/com.heytap.market/com.heytap.market_26.7.2_CN-*.apk \
+python tools/hook_diff.py \
+  apks/market_old.apk \
+  apks/market_new.apk \
   UpdateListAdapter
 ```
 

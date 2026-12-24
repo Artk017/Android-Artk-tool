@@ -45,7 +45,7 @@ open class ThemeActivity : AppCompatActivity() {
             config.uiMode = (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or nightMode
         }
         if (tag != null) {
-            config.setLocale(java.util.Locale.forLanguageTag(tag.replace('-', '_')))
+            config.setLocale(java.util.Locale.forLanguageTag(tag))
         }
         super.attachBaseContext(newBase.createConfigurationContext(config))
     }
@@ -89,7 +89,7 @@ open class ThemeActivity : AppCompatActivity() {
                 androidx.core.os.LocaleListCompat.getEmptyLocaleList()
             } else {
                 androidx.core.os.LocaleListCompat.create(
-                    java.util.Locale.forLanguageTag(tag.replace('-', '_'))
+                    java.util.Locale.forLanguageTag(tag)
                 )
             }
             if (androidx.appcompat.app.AppCompatDelegate.getApplicationLocales() != locales) {

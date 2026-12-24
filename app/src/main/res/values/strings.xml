@@ -15,4 +15,13 @@
     <string name="update_progress_done">下载完成，正在拉起安装器…</string>
     <string name="update_progress_unknown">正在下载…（大小未知）</string>
     <string name="update_title">检查更新</string>
+    <string name="update_state_latest">已是最新版本</string>
+    <string name="update_state_new">发现新版本</string>
+    <string name="update_notes_title">更新说明</string>
+    <string name="update_source">来源：%1$s</string>
+    <string name="update_label_current">当前版本</string>
+    <string name="update_label_latest">最新版本</string>
+    <string name="update_close">关闭</string>
+    <string name="update_got_it">知道了</string>
+    <string name="update_open_page">打开发布页</string>
 </resources>

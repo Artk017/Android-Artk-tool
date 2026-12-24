@@ -78,9 +78,9 @@ fun HomeScreen(padding: PaddingValues, nav: NavState, tick: MutableIntState) {
             }
             Spacer(Modifier.width(14.dp))
             androidx.compose.foundation.layout.Column {
-                Text(text = "Artk Tool", kind = CouiTextKind.ItemTitle, color = colors.title)
+                Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, "Artk Tool"), kind = CouiTextKind.ItemTitle, color = colors.title)
                 Spacer(Modifier.size(4.dp))
-                Text(text = "v${BuildConfig.VERSION_NAME} · ${if (masterOn) "模块已生效" else "模块已关闭"}",
+                Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, "v${BuildConfig.VERSION_NAME} · ${if (masterOn) "模块已生效" else "模块已关闭"}"),
                     kind = CouiTextKind.ItemSummary, color = colors.summary)
             }
         }
@@ -96,21 +96,21 @@ fun HomeScreen(padding: PaddingValues, nav: NavState, tick: MutableIntState) {
             Item(
                 icon = { Icon(ArtkIcons.Shield, null, Modifier.size(22.dp), tint = colors.accent) },
                 trailing = {
-                    Text(text = if (serviceReady || RunGate.isRootGranted(context)) "已授权" else "未授权",
+                    Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, if (serviceReady || RunGate.isRootGranted(context)) "已授权" else "未授权"),
                         kind = CouiTextKind.ItemValue, color = colors.summary)
                 }
             ) {
-                Text(text = "Root 授权", kind = CouiTextKind.ItemTitle, color = colors.title)
+                Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, "Root 授权"), kind = CouiTextKind.ItemTitle, color = colors.title)
             }
             CouiDivider()
             Item(
                 icon = { Icon(ArtkIcons.Module, null, Modifier.size(22.dp), tint = colors.accent) },
                 trailing = {
-                    Text(text = if (serviceReady) "已激活 · 服务已连接" else "未激活 · 请检查 LSPosed 作用域",
+                    Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, if (serviceReady) "已激活 · 服务已连接" else "未激活 · 请检查 LSPosed 作用域"),
                         kind = CouiTextKind.ItemValue, color = colors.summary)
                 }
             ) {
-                Text(text = "LSPosed 状态", kind = CouiTextKind.ItemTitle, color = colors.title)
+                Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, "LSPosed 状态"), kind = CouiTextKind.ItemTitle, color = colors.title)
             }
         }
     }

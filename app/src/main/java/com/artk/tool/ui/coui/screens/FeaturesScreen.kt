@@ -102,7 +102,6 @@ private fun iconFor(title: String, isGroup: Boolean): ImageVector = when {
     title == "声音与音量" -> ArtkIcons.Volume
     title == "系统交互" -> ArtkIcons.Settings
     title == "安装器" -> ArtkIcons.Install
-    title == "应用详情" -> ArtkIcons.Info
     title == "桌面" -> ArtkIcons.Apps
     // 应用侧：软件相关分组页优先用应用真实图标，这里是兜底
     title == "软件商店" -> ArtkIcons.Store

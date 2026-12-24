@@ -4,15 +4,24 @@
     <string name="xposed_description">Artk Tool 模組</string>
     <string name="scope_restart_none_pending">沒有待重啟的作用域</string>
     <string name="update_checking">正在檢查更新…</string>
-    <string name="update_current">当前版本：%1$s</string>
+    <string name="update_current">當前版本：%1$s</string>
     <string name="update_download_fail">下載失敗：%1$s</string>
     <string name="update_download_install">下載並安裝</string>
     <string name="update_failed">更新源暫時無法訪問，請稍後重試。</string>
     <string name="update_install_fail">無法拉起安裝器</string>
     <string name="update_latest_version">最新版本：%1$s</string>
-    <string name="update_no_notes">（无更新说明）</string>
+    <string name="update_no_notes">（無更新說明）</string>
     <string name="update_progress">已下載 %1$d%%</string>
     <string name="update_progress_done">下載完成，正在開啟安裝器…</string>
     <string name="update_progress_unknown">正在下載…（大小未知）</string>
-    <string name="update_title">检查更新</string>
+    <string name="update_title">檢查更新</string>
+    <string name="update_state_latest">已是最新版本</string>
+    <string name="update_state_new">發現新版本</string>
+    <string name="update_notes_title">更新說明</string>
+    <string name="update_source">來源：%1$s</string>
+    <string name="update_label_current">目前版本</string>
+    <string name="update_label_latest">最新版本</string>
+    <string name="update_close">關閉</string>
+    <string name="update_got_it">知道了</string>
+    <string name="update_open_page">打開發佈頁</string>
 </resources>

@@ -19,9 +19,9 @@ import com.artk.tool.hook.browser.BrowserSearchSuggestHook
 import com.artk.tool.hook.launcher.LauncherRamInfoHook
 import com.artk.tool.hook.android.CorePatchHook
 import com.artk.tool.hook.android.ScrollToTopModeHook
-import com.artk.tool.hook.android.VolumeKeyFlashlightHook
 import com.artk.tool.hook.market.MarketHook
 import com.artk.tool.hook.packageinstaller.ApkInfoHook
+import com.artk.tool.hook.packageinstaller.HideInstallRecommendationsHook
 import com.artk.tool.hook.packageinstaller.DisableAppDetailHook
 import com.artk.tool.hook.packageinstaller.OplusInstallerHook
 import com.artk.tool.hook.packageinstaller.SkipInstallPermissionHook
@@ -139,8 +139,6 @@ class ArtkEntry : XposedModule() {
                     RemoveDeveloperNotificationHook.apply(this, param.defaultClassLoader, prefs)
                 RemoveRotationButtonHook.FEATURE_ID ->
                     RemoveRotationButtonHook.apply(this, param.defaultClassLoader, prefs)
-                VolumeKeyFlashlightHook.FEATURE_ID ->
-                    VolumeKeyFlashlightHook.apply(this, param.defaultClassLoader, prefs)
                 MarketHook.FEATURE_SPLASH, MarketHook.FEATURE_UPDATE_ADS,
                 MarketHook.FEATURE_MINE_ADS, MarketHook.FEATURE_EXPAND_LIST,
                 MarketHook.FEATURE_SEARCH_ADS ->
@@ -177,6 +175,17 @@ class ArtkEntry : XposedModule() {
                     OplusInstallerHook.apply(this, param.defaultClassLoader, prefs)
                 ApkInfoHook.FEATURE_ID ->
                     ApkInfoHook.apply(this, param.defaultClassLoader, prefs)
+                HideInstallRecommendationsHook.FEATURE_ID ->
+                    HideInstallRecommendationsHook.apply(this, param.defaultClassLoader, prefs)
+                com.artk.tool.hook.gallery.RemoveDeleteCountdownHook.FEATURE_ID ->
+                    com.artk.tool.hook.gallery.RemoveDeleteCountdownHook.apply(this, param.defaultClassLoader, prefs)
+                com.artk.tool.hook.qq.SaveFavoriteEmoticonHook.FEATURE_ID -> {
+                    com.artk.tool.hook.qq.SaveFavoriteEmoticonHook.apply(this, param.defaultClassLoader, prefs)
+                    // 同一开关的另一入口：表情放大后长按的「分享至」面板
+                    com.artk.tool.hook.qq.SaveSharePanelEmoticonHook.apply(this, param.defaultClassLoader, prefs)
+                }
+                com.artk.tool.hook.qq.SaveManagedEmoticonHook.FEATURE_ID ->
+                    com.artk.tool.hook.qq.SaveManagedEmoticonHook.apply(this, param.defaultClassLoader, prefs)
                 SkipInstallPermissionHook.FEATURE_ID ->
                     SkipInstallPermissionHook.apply(this, param.defaultClassLoader, prefs)
                 com.artk.tool.hook.fanqie.FanqieVipHook.FEATURE_ID ->
@@ -291,11 +300,12 @@ class ArtkEntry : XposedModule() {
                 }
             }
             val filter = android.content.IntentFilter(HookPrefs.ACTION_REQUEST_PROBE)
-            if (android.os.Build.VERSION.SDK_INT >= 33) {
-                ctx.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
-            } else {
-                ctx.registerReceiver(receiver, filter)
-            }
+            androidx.core.content.ContextCompat.registerReceiver(
+                ctx,
+                receiver,
+                filter,
+                androidx.core.content.ContextCompat.RECEIVER_EXPORTED
+            )
             log(Log.INFO, tag, "$packageName: 静默探测接收器已注册")
         }.onFailure {
             log(Log.WARN, tag, "$packageName: 注册静默探测接收器失败: ${it.message}")

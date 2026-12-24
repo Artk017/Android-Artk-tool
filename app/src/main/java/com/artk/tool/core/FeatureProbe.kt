@@ -97,10 +97,21 @@ object FeatureProbe {
             "com.android.systemui.navigationbar.gestural.FloatingRotationButton",
             "com.android.systemui.statusbar.phone.FloatingRotationButton")
 
-        "flashlight_volume_key" -> {
-            // 免注入功能：在 app 进程通过 root shell 直接写 sysfs，不需要宿主 Hook
-            Result(feature.id, Status.IN_APP, "免注入：模块内直接写手电筒节点")
-        }
+        "installer_hide_recommendations" -> requireClass(cl, feature.id,
+            "com.android.packageinstaller.oplus.InstallAppProgress")
+
+        "gallery_remove_delete_countdown" -> requireClass(cl, feature.id,
+            "com.oplus.gallery.business_lib.helper.BottomMenuHelper",
+            "com.oplus.aiunit.vision.ml7")
+
+        "qq_save_favorite_emoticon" -> requireClass(cl, feature.id,
+            "com.tencent.qqnt.emotion.widget.UniPopupPresets",
+            "com.tencent.mobileqq.emoticonview.QQEmoticonPanelLinearLayoutHelper",
+            "com.tencent.mobileqq.emoticonview.FavoriteEmoticonInfo")
+
+        "qq_save_managed_emoticons" -> requireClass(cl, feature.id,
+            "com.tencent.mobileqq.activity.FavEmosmManageActivity",
+            "com.tencent.mobileqq.emosm.o")
 
         "system_remove_usb_dialog" -> requireClass(cl, feature.id,
             "com.oplus.systemui.usb.UsbService",
@@ -231,42 +242,61 @@ object FeatureProbe {
         }
 
         "market_remove_update_ads" -> {
-            // L2 主路径：候选类 + processData 签名
-            var hit = arrayOf("a.a.a.no2", "a.a.a.xp2", "a.a.a.ky7").firstNotNullOfOrNull { name ->
+            // 26.13.2_CN 起 processData 链路整体消失，主路径改为两个 Adapter 的
+            // 未混淆方法 addDataAndNotifyChanged(List)（UI 前最后一道，与 MarketHook 一致）。
+            val adapters = arrayOf(
+                "com.heytap.market.appmanage.core.upgrade.upgrademgr.recyclerview.UpdateListAdapter",
+                "com.heytap.market.appmanage.core.upgrade.upgrademgr.recyclerview.ExpUpdateListAdapter"
+            )
+            var hit = adapters.firstNotNullOfOrNull { name ->
                 val c = classOrNull(cl, name) ?: return@firstNotNullOfOrNull null
                 c.declaredMethods.firstOrNull {
-                    it.name == "processData" &&
-                        it.parameterTypes.size == 4 &&
-                        List::class.java.isAssignableFrom(it.parameterTypes[0]) &&
-                        it.parameterTypes[1] == java.lang.Integer.TYPE &&
-                        !Modifier.isAbstract(it.modifiers)
-                }?.let { FeatureLocator.Hit(name, it.name, "签名") }
+                    it.name == "addDataAndNotifyChanged" &&
+                        it.parameterTypes.size == 1 &&
+                        List::class.java.isAssignableFrom(it.parameterTypes[0])
+                }?.let { FeatureLocator.Hit(name, it.name, "adapter 签名") }
             }
-            // L3 兜底：用 LuckyTool 实证的 mDataUtil 字段锚点反查宿主类
+            // 旧版（<=26.11.3_CN）兜底：候选类 + processData 签名
             if (hit == null) {
-                hit = FeatureLocator.findByFieldAnchor(
-                    cl,
-                    arrayOf("a.a.a.no2", "a.a.a.xp2", "a.a.a.ky7", "a.a.a.f64"),
-                    "mDataUtil"
-                ) { c ->
+                hit = arrayOf("a.a.a.no2", "a.a.a.xp2", "a.a.a.ky7").firstNotNullOfOrNull { name ->
+                    val c = classOrNull(cl, name) ?: return@firstNotNullOfOrNull null
                     c.declaredMethods.firstOrNull {
                         it.name == "processData" &&
-                            List::class.java.isAssignableFrom(it.returnType)
-                    }
+                            it.parameterTypes.size == 4 &&
+                            List::class.java.isAssignableFrom(it.parameterTypes[0]) &&
+                            it.parameterTypes[1] == java.lang.Integer.TYPE &&
+                            !Modifier.isAbstract(it.modifiers)
+                    }?.let { FeatureLocator.Hit(name, it.name, "旧版 processData 签名") }
                 }
             }
-            hit?.let { ok(feature.id, it.detail) }
-                ?: miss(feature.id, "processData 未命中（签名 + mDataUtil 字段锚点均未找到）")
+            // 下载页由另一个 Adapter 装配推荐卡，附记其存在性，便于升级时从探测报告看出链路是否完整。
+            val downloadAdapter = classOrNull(
+                cl,
+                "com.heytap.market.appmanage.core.download.downloadmgr.DownloadManagerAdapter"
+            )
+            hit?.let {
+                val detail = if (downloadAdapter != null) {
+                    "${it.detail} + DownloadManagerAdapter"
+                } else {
+                    "${it.detail}（下载页 Adapter 缺失）"
+                }
+                ok(feature.id, detail)
+            } ?: miss(feature.id, "addDataAndNotifyChanged / 旧版 processData 均未命中")
         }
 
         "market_remove_mine_ads" -> {
             val c = classOrNull(cl, "com.heytap.market.mine.MineFragment")
             if (c == null) miss(feature.id, "MineFragment 不存在")
             else {
+                // 与 MarketHook 同款特征定位：void(ViewLayerWrapDto, boolean)，不依赖混淆方法名
                 val m = c.declaredMethods.firstOrNull {
-                    it.parameterTypes.size == 2 && !Modifier.isStatic(it.modifiers)
+                    it.returnType == java.lang.Void.TYPE &&
+                        it.parameterTypes.size == 2 &&
+                        it.parameterTypes[0].name == "com.heytap.cdo.card.domain.dto.ViewLayerWrapDto" &&
+                        it.parameterTypes[1] == java.lang.Boolean.TYPE &&
+                        !Modifier.isStatic(it.modifiers)
                 }
-                if (m == null) miss(feature.id, "「我的」页数据回调未命中")
+                if (m == null) miss(feature.id, "「我的」页 void(ViewLayerWrapDto,Z) 回调未命中")
                 else ok(feature.id, "MineFragment.${m.name}")
             }
         }
@@ -506,6 +536,24 @@ object FeatureProbe {
             }
         }
         return out
+    }
+
+    /** 按宿主包读取，避免同名功能结果在聚合视图中丢失来源。 */
+    fun loadByPackage(context: Context): Map<String, List<Result>> {
+        val p = prefs(context)
+        ensureSchema(p)
+        return p.all.mapNotNull { (key, value) ->
+            if (!key.startsWith(KEY_PREFIX)) return@mapNotNull null
+            val pkg = key.removePrefix(KEY_PREFIX)
+            val text = value as? String ?: return@mapNotNull null
+            val rows = text.lineSequence().mapNotNull { line ->
+                val parts = line.split('|', limit = 3)
+                if (parts.size < 3) return@mapNotNull null
+                val status = runCatching { Status.valueOf(parts[1]) }.getOrNull() ?: return@mapNotNull null
+                Result(parts[0], status, parts[2])
+            }.toList()
+            pkg to rows
+        }.toMap()
     }
 
     fun lastProbeTime(context: Context): Long =

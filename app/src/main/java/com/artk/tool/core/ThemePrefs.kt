@@ -35,7 +35,7 @@ object ThemePrefs {
 
     val COLOR_MODES = arrayOf("跟随系统", "浅色", "深色")
     val STYLES = arrayOf("科技蓝", "翡翠绿", "暖阳橙", "雅致紫", "玫瑰红", "石墨灰")
-    val LANGUAGES = arrayOf("跟随系统", "中文（简体）", "中文（繁体）", "English")
+    val LANGUAGES = arrayOf("简体中文", "繁體中文", "English")
 
     /**
      * 主题/语言属于纯 UI 偏好，必须用应用自己的普通 SharedPreferences：
@@ -61,7 +61,7 @@ object ThemePrefs {
     }
 
     fun language(context: Context): Int =
-        prefs(context).getInt(KEY_LANGUAGE, LANG_FOLLOW)
+        prefs(context).getInt(KEY_LANGUAGE, LANG_SIMPLIFIED).coerceIn(LANG_SIMPLIFIED, LANG_ENGLISH)
 
     fun setLanguage(context: Context, lang: Int) {
         // 同步写入：setApplicationLocales 会立即重启进程，apply() 异步可能来不及落盘

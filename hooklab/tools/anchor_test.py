@@ -11,15 +11,15 @@
 链路：版本列表页 → 详情页 → /download/xxx → /download/log/<id> → 302 → CDN 直链
 
 用法：
-  python market_anchor_test.py list                 # 列出所有 CN 版本
-  python market_anchor_test.py fetch 6              # 下载最近 6 个 CN 版本并测锚点
-  python market_anchor_test.py fetch 12-12-1 15-10-2   # 下载指定版本
-  python market_anchor_test.py test                 # 只测已下载目录里的 APK（不下载）
-  python market_anchor_test.py fetch 6 --keep-apk    # 保留 APK（默认测完删除以省空间）
+  python tools/anchor_test.py list                 # 列出所有 CN 版本
+  python tools/anchor_test.py fetch 6              # 下载最近 6 个 CN 版本并测锚点
+  python tools/anchor_test.py fetch 12-12-1 15-10-2   # 下载指定版本
+  python tools/anchor_test.py test                 # 只测 apks/ 目录里的 APK（不下载）
+  python tools/anchor_test.py fetch 6 --keep-apk    # 保留 APK（默认测完删除以省空间）
 
 输出：
-  _ref/market_versions/         下载的 APK（默认测完删）
-  _ref/market_anchor_report.md  命中率表格报告
+  apks/                         下载的 APK（默认测完删）
+  reports/anchor_report.md      命中率表格报告
 """
 
 import os
@@ -244,7 +244,7 @@ def write_report(results):
         "# com.heytap.market CN 版本 锚点命中率报告",
         "",
         "生成时间: %s" % time.strftime("%Y-%m-%d %H:%M:%S"),
-        "锚点来源: `_ref/corepatch_n` 对照 + `StaticProbe.kt` 内 Market 锚点",
+        "锚点来源: 本脚本 MARKET_ANCHORS + app/src/main/java/com/artk/tool/core/StaticProbe.kt",
         "",
         "| 版本 | " + " | ".join(MARKET_ANCHORS.keys()) + " | 命中率 |",
         "|---|" + "---|" * (len(MARKET_ANCHORS) + 1),

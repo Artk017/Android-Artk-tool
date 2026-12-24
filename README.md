@@ -3,7 +3,7 @@
 面向 **ColorOS / OPlus（OPPO / OnePlus / Realme）** 的 LSPosed 模块。
 核验环境：OnePlus PJZ110（一加 13）/ Android 17 (SDK 37) / OPlusOS V17.0.0。
 
-> 当前版本 **0.4.3**（`versionCode 14`）：修复安装器分类在 ColorOS V17 上的多项失效问题，
+> 当前版本 **0.6.0**（`versionCode 16`）；版本号以 `app/build.gradle.kts` 为准。项目目录与维护说明见 [docs/PROJECT_GUIDE.md](docs/PROJECT_GUIDE.md)。
 > 并新增「跳过安装允许」：点击 APK 后不再显示未知来源确认弹窗。
 > 安装器现共五项功能：跳过安装允许、禁用启动 AppDetail、跳过 APK 扫描、
 > 允许降级安装、显示更多安装包信息。

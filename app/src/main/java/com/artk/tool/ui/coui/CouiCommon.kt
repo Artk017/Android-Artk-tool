@@ -1,5 +1,8 @@
 package com.artk.tool.ui.coui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.widget.Toast
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.combinedClickable
@@ -53,6 +56,7 @@ import com.artk.tool.core.Feature
 import com.artk.tool.core.ModulePrefs
 import com.artk.tool.core.ScopeRestart
 import com.artk.tool.core.FeatureControllerDispatch
+import com.artk.tool.core.ProbeRunner
 import com.itos.coui.layout.CouiPageDefaults
 import com.itos.coui.layout.Divider
 import com.itos.coui.layout.Group
@@ -193,14 +197,14 @@ fun SwitchRow(
             { Icon(vector, null, Modifier.size(22.dp), tint = colors.accent) }
         },
         summary = summary?.let { s ->
-            { Text(text = s, kind = CouiTextKind.ItemSummary, color = colors.summary) }
+            { Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, s), kind = CouiTextKind.ItemSummary, color = colors.summary) }
         },
         trailing = {
             Switch(checked = checked, onCheckedChange = null,
                 onDragCheckedChange = onCheckedChange, enabled = enabled)
         }
     ) {
-        Text(text = DebugMarks.mark(code, title),
+        Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, DebugMarks.mark(code, title)),
             modifier = Modifier.tag(fullTag),
             kind = CouiTextKind.ItemTitle,
             color = if (enabled) colors.title else colors.disabled)
@@ -224,6 +228,8 @@ fun NavRow(
     debugTag: String? = null,
     /** 可选长按动作（如搜索结果长按跳到所属分类）。 */
     onLongClick: (() -> Unit)? = null,
+    /** 有值时长按显示「复制名称 / 测试功能」菜单。 */
+    onTestFeature: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
     val colors = CouiPageDefaults.themeColors()
@@ -232,39 +238,69 @@ fun NavRow(
         if (c != "R??") c else DebugMarks.miscCode(title)
     }
     val fullTag = debugTag ?: "artk:$code:$title"
-    // 有长按时用 combinedClickable 同时接管点击与长按；否则保持 COUI Item 原生点击。
-    Item(
-        modifier = if (onLongClick != null) Modifier.combinedClickable(
-            onClick = { if (enabled) onClick() },
-            onLongClick = { onLongClick() }
-        ) else Modifier,
-        enabled = enabled,
-        onClick = if (enabled && onLongClick == null) onClick else null,
-        icon = when {
-            painter != null -> { { Image(painter, null, Modifier.size(22.dp)) } }
-            imageBitmap != null -> { {
-                Image(imageBitmap, null, Modifier.size(22.dp).alpha(if (enabled) 1f else 0.4f))
-            } }
-            icon != null -> { { Icon(icon, null, Modifier.size(22.dp), tint = if (enabled) colors.accent else colors.disabled) } }
-            else -> null
-        },
-        summary = summary?.let { s ->
-            { Text(text = s, kind = CouiTextKind.ItemSummary, color = if (enabled) colors.summary else colors.disabled) }
-        },
-        trailing = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (value != null) {
-                    Text(text = value, kind = CouiTextKind.ItemValue, color = if (enabled) colors.summary else colors.disabled)
-                    Spacer(Modifier.size(6.dp))
+    var actionMenuOpen by remember(title) { mutableStateOf(false) }
+    var anchorRight by remember { mutableStateOf(0f) }
+    var anchorBottom by remember { mutableStateOf(0f) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val gapPx = with(density) { 8.dp.toPx() }.toInt()
+    val menuPosition = remember(anchorRight, anchorBottom, gapPx) {
+        RightAlignedMenuPosition(anchorRight, anchorBottom, gapPx)
+    }
+    Box(Modifier.onGloballyPositioned { coords ->
+        val p = coords.localToWindow(androidx.compose.ui.geometry.Offset.Zero)
+        anchorRight = p.x + coords.size.width
+        anchorBottom = p.y + coords.size.height
+    }) {
+        Item(
+            modifier = when {
+                onTestFeature != null -> Modifier.combinedClickable(
+                    onClick = { if (enabled) onClick() },
+                    onLongClick = { actionMenuOpen = true }
+                )
+                onLongClick != null -> Modifier.combinedClickable(
+                    onClick = { if (enabled) onClick() },
+                    onLongClick = onLongClick
+                )
+                else -> Modifier
+            },
+            enabled = enabled,
+            onClick = if (enabled && onLongClick == null && onTestFeature == null) onClick else null,
+            icon = when {
+                painter != null -> { { Image(painter, null, Modifier.size(22.dp)) } }
+                imageBitmap != null -> { {
+                    Image(imageBitmap, null, Modifier.size(22.dp).alpha(if (enabled) 1f else 0.4f))
+                } }
+                icon != null -> { { Icon(icon, null, Modifier.size(22.dp), tint = if (enabled) colors.accent else colors.disabled) } }
+                else -> null
+            },
+            summary = summary?.let { s ->
+                { Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, s), kind = CouiTextKind.ItemSummary, color = if (enabled) colors.summary else colors.disabled) }
+            },
+            trailing = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (value != null) {
+                        Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, value), kind = CouiTextKind.ItemValue, color = if (enabled) colors.summary else colors.disabled)
+                        Spacer(Modifier.size(6.dp))
+                    }
+                    Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, "›"), kind = CouiTextKind.ItemValue, color = if (enabled) colors.summary else colors.disabled)
                 }
-                Text(text = "›", kind = CouiTextKind.ItemValue, color = if (enabled) colors.summary else colors.disabled)
             }
+        ) {
+            Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, DebugMarks.mark(code, title)),
+                modifier = Modifier.tag(fullTag),
+                kind = CouiTextKind.ItemTitle,
+                color = if (enabled) colors.title else colors.disabled)
         }
-    ) {
-        Text(text = DebugMarks.mark(code, title),
-            modifier = Modifier.tag(fullTag),
-            kind = CouiTextKind.ItemTitle,
-            color = if (enabled) colors.title else colors.disabled)
+        if (onTestFeature != null) {
+            FeatureActionPopup(
+                title = title,
+                expanded = actionMenuOpen,
+                anchorRight = anchorRight,
+                anchorBottom = anchorBottom,
+                onDismiss = { actionMenuOpen = false },
+                onTest = { actionMenuOpen = false; onTestFeature() }
+            )
+        }
     }
 }
 
@@ -292,6 +328,91 @@ class RightAlignedMenuPosition(
 }
 
 @Composable
+private fun FeatureActionPopup(
+    title: String,
+    expanded: Boolean,
+    anchorRight: Float,
+    anchorBottom: Float,
+    onDismiss: () -> Unit,
+    onTest: () -> Unit
+) {
+    var render by remember(title) { mutableStateOf(false) }
+    LaunchedEffect(expanded) {
+        if (expanded) render = true else {
+            delay(160)
+            render = false
+        }
+    }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val gapPx = with(density) { 8.dp.toPx() }.toInt()
+    val position = remember(anchorRight, anchorBottom, gapPx) {
+        RightAlignedMenuPosition(anchorRight, anchorBottom, gapPx)
+    }
+    val context = LocalContext.current
+    val colors = CouiPageDefaults.themeColors()
+    if (render) {
+        androidx.compose.ui.window.Popup(
+            popupPositionProvider = position,
+            onDismissRequest = onDismiss,
+            properties = androidx.compose.ui.window.PopupProperties(focusable = true)
+        ) {
+            AnimatedVisibility(
+                visible = expanded,
+                enter = CouiMotion.CenterEnter,
+                exit = CouiMotion.CenterExit
+            ) {
+                Column(
+                    Modifier.width(192.dp)
+                        .shadow(8.dp, CouiPageDefaults.shape)
+                        .clip(CouiPageDefaults.shape)
+                        .background(com.itos.coui.theme.CouiTheme.colorScheme.menuSurface)
+                        .padding(vertical = 4.dp)
+                ) {
+                    FeatureActionItem("复制名称", ArtkIcons.Copy) {
+                        val clipboard = context.getSystemService(ClipboardManager::class.java)
+                        clipboard?.setPrimaryClip(ClipData.newPlainText("功能名称", title))
+                        Toast.makeText(context, "已复制：$title", Toast.LENGTH_SHORT).show()
+                        onDismiss()
+                    }
+                    FeatureActionItem("测试功能", ArtkIcons.Scan) { onTest() }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeatureActionItem(label: String, icon: ImageVector, onClick: () -> Unit) {
+    val colors = CouiPageDefaults.themeColors()
+    Row(
+        Modifier.fillMaxWidth()
+            .height(44.dp)
+            .combinedClickable(onClick = onClick)
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, null, Modifier.size(20.dp), tint = colors.accent)
+        Spacer(Modifier.size(10.dp))
+        Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, label), kind = CouiTextKind.ItemTitle, color = colors.title)
+    }
+}
+
+/** 从功能行上下文菜单启动单项 Hook 点检测，并把结果回调到主线程。 */
+fun runFeatureTest(context: android.content.Context, feature: Feature, onFinished: () -> Unit = {}) {
+    if (!ProbeRunner.canDetect(context)) {
+        Toast.makeText(context, "需要 root 权限才能测试 Hook 点", Toast.LENGTH_SHORT).show()
+        return
+    }
+    Toast.makeText(context, "正在测试：${feature.title}", Toast.LENGTH_SHORT).show()
+    ProbeRunner.testFeature(context, feature) { message ->
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            onFinished()
+        }
+    }
+}
+
+@Composable
 fun ModeSelectRow(
     title: String,
     value: String,
@@ -303,12 +424,14 @@ fun ModeSelectRow(
     /** Debug 代号，由分类页传功能代号；留空按标题散列。 */
     debugCode: String? = null,
     debugTag: String? = null,
+    onTestFeature: (() -> Unit)? = null,
     onSelected: (Int) -> Unit
 ) {
     val colors = CouiPageDefaults.themeColors()
     val code = debugCode ?: DebugMarks.miscCode(title)
     val fullTag = debugTag ?: "artk:$code:$title"
     var expanded by remember { mutableStateOf(false) }
+    var actionMenuOpen by remember(title) { mutableStateOf(false) }
     var render by remember { mutableStateOf(false) }
     // 展开时立即挂载 Popup；关闭时先播退场动画，结束后再卸载
     LaunchedEffect(expanded) {
@@ -324,10 +447,18 @@ fun ModeSelectRow(
         RightAlignedMenuPosition(anchorRight, anchorBottom, densityPx)
     }
 
-    Box {
+    Box(Modifier.onGloballyPositioned { coords ->
+        val p = coords.localToWindow(androidx.compose.ui.geometry.Offset.Zero)
+        anchorRight = p.x + coords.size.width
+        anchorBottom = p.y + coords.size.height
+    }) {
         Item(
+            modifier = if (onTestFeature != null) Modifier.combinedClickable(
+                onClick = { if (enabled) expanded = true },
+                onLongClick = { actionMenuOpen = true }
+            ) else Modifier,
             enabled = enabled,
-            onClick = if (enabled) { { expanded = true } } else null,
+            onClick = if (enabled && onTestFeature == null) { { expanded = true } } else null,
             icon = when {
                 imageBitmap != null -> { { Image(imageBitmap, null, Modifier.size(22.dp).alpha(if (enabled) 1f else 0.4f)) } }
                 icon != null -> { { androidx.compose.material3.Icon(icon, null, Modifier.size(22.dp), tint = if (enabled) colors.accent else colors.disabled) } }
@@ -335,7 +466,7 @@ fun ModeSelectRow(
             },
             trailing = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(text = value, kind = CouiTextKind.ItemValue, color = if (enabled) colors.summary else colors.disabled)
+                    Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, value), kind = CouiTextKind.ItemValue, color = if (enabled) colors.summary else colors.disabled)
                     Spacer(Modifier.size(8.dp))
                     Box(Modifier
                         .size(16.dp)
@@ -352,7 +483,7 @@ fun ModeSelectRow(
                 }
             }
         ) {
-            Text(text = DebugMarks.mark(code, title),
+            Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, DebugMarks.mark(code, title)),
                 modifier = Modifier.tag(fullTag),
                 kind = CouiTextKind.ItemTitle, color = if (enabled) colors.title else colors.disabled)
         }
@@ -390,7 +521,7 @@ fun ModeSelectRow(
                                 .padding(horizontal = 14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(text = label, kind = CouiTextKind.ItemTitle,
+                            Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, label), kind = CouiTextKind.ItemTitle,
                                 color = if (isSelected) colors.accent else colors.title,
                                 modifier = Modifier.weight(1f))
                             if (isSelected) {
@@ -404,13 +535,28 @@ fun ModeSelectRow(
                 }
             }
         }
+        if (onTestFeature != null) {
+            FeatureActionPopup(
+                title = title,
+                expanded = actionMenuOpen,
+                anchorRight = anchorRight,
+                anchorBottom = anchorBottom,
+                onDismiss = { actionMenuOpen = false },
+                onTest = { actionMenuOpen = false; onTestFeature() }
+            )
+        }
     }
 }
 
 /** 带标题与可选说明的 COUI 分组。 */
 @Composable
 fun CouiGroup(title: String? = null, footer: String? = null, content: @Composable () -> Unit) {
-    Group(title = title, footer = footer, colors = CouiPageDefaults.themeColors()) {
+    val context = LocalContext.current
+    Group(
+        title = title?.let { L10n.of(context, it) },
+        footer = footer?.let { L10n.of(context, it) },
+        colors = CouiPageDefaults.themeColors()
+    ) {
         content()
     }
 }
@@ -423,30 +569,49 @@ fun FeatureSwitchRow(
     icon: ImageVector? = null,
     /** 覆盖默认说明（搜索页用来带上所属分类）。 */
     summary: String? = null,
-    onLongClick: (() -> Unit)? = null
+    onTestFeature: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     // 读 tick 让写入后重算
     @Suppress("UNUSED_VARIABLE") val revision = tick.intValue
     val checked = ModulePrefs.isEnabled(context, feature.id)
-    SwitchRow(
-        title = feature.title,
-        summary = summary ?: if (feature.implemented || feature.forceInteractive) feature.summary else "待开发 · 暂不可用",
-        checked = checked,
-        enabled = feature.implemented || feature.forceInteractive,
-        icon = icon,
-        debugCode = DebugMarks.featureCode(feature.id),
-        debugTag = DebugMarks.featureTag(feature),
-        onLongClick = onLongClick,
-        onCheckedChange = { on ->
-            ModulePrefs.setEnabled(context, feature.id, on)
-            // 免注入功能必须走对应 controller 才会真正生效（如 pm revoke/grant 关通知）；
-            // 这类功能即时生效，不触发重启作用域。
-            val handled = FeatureControllerDispatch.onChanged(context, feature, on)
-            if (!handled) ScopeRestart.handleRegularAppChange(context, feature.scope)
-            tick.intValue++
+    var actionMenuOpen by remember(feature.id) { mutableStateOf(false) }
+    var anchorRight by remember { mutableStateOf(0f) }
+    var anchorBottom by remember { mutableStateOf(0f) }
+    Box(Modifier.onGloballyPositioned { coords ->
+        val p = coords.localToWindow(androidx.compose.ui.geometry.Offset.Zero)
+        anchorRight = p.x + coords.size.width
+        anchorBottom = p.y + coords.size.height
+    }) {
+        SwitchRow(
+            title = feature.title,
+            summary = summary ?: if (feature.implemented || feature.forceInteractive) feature.summary else "待开发 · 暂不可用",
+            checked = checked,
+            enabled = feature.implemented || feature.forceInteractive,
+            icon = icon,
+            debugCode = DebugMarks.featureCode(feature.id),
+            debugTag = DebugMarks.featureTag(feature),
+            onLongClick = if (onTestFeature != null) {{ actionMenuOpen = true }} else null,
+            onCheckedChange = { on ->
+                ModulePrefs.setEnabled(context, feature.id, on)
+                // 免注入功能必须走对应 controller 才会真正生效（如 pm revoke/grant 关通知）；
+                // 这类功能即时生效，不触发重启作用域。
+                val handled = FeatureControllerDispatch.onChanged(context, feature, on)
+                if (!handled) ScopeRestart.handleRegularAppChange(context, feature.scope)
+                tick.intValue++
+            }
+        )
+        if (onTestFeature != null) {
+            FeatureActionPopup(
+                title = feature.title,
+                expanded = actionMenuOpen,
+                anchorRight = anchorRight,
+                anchorBottom = anchorBottom,
+                onDismiss = { actionMenuOpen = false },
+                onTest = { actionMenuOpen = false; onTestFeature() }
+            )
         }
-    )
+    }
 }
 
 /** 分组内分隔线。 */
@@ -478,11 +643,11 @@ fun HeroCard(
             .padding(horizontal = 22.dp, vertical = 24.dp)
     ) {
         Column(Modifier.fillMaxWidth()) {
-            Text(text = eyebrow, kind = CouiTextKind.ItemSummary, color = Color.White.copy(alpha = 0.82f))
+            Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, eyebrow), kind = CouiTextKind.ItemSummary, color = Color.White.copy(alpha = 0.82f))
             Spacer(Modifier.height(8.dp))
-            Text(text = headline, kind = CouiTextKind.HomeTitle, color = Color.White)
+            Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, headline), kind = CouiTextKind.HomeTitle, color = Color.White)
             Spacer(Modifier.height(6.dp))
-            Text(text = detail, kind = CouiTextKind.ItemSummary, color = Color.White.copy(alpha = 0.86f))
+            Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, detail), kind = CouiTextKind.ItemSummary, color = Color.White.copy(alpha = 0.86f))
         }
     }
 }
@@ -512,7 +677,7 @@ fun RestartHintBar(
                     .padding(horizontal = 18.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = message, kind = CouiTextKind.ItemSummary, color = colors.title,
+                Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, message), kind = CouiTextKind.ItemSummary, color = colors.title,
                     modifier = Modifier.weight(1f))
                 Spacer(Modifier.size(12.dp))
                 Button(text = "立即重启", onClick = {

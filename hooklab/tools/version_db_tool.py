@@ -3,21 +3,25 @@
 """
 版本 Hook 点数据库 —— 查询 / 导入 / 导出。
 
-数据只存电脑 `_ref/version_db/`，不写手机。攒够版本后导出成一个 JSON，
-下次更新模块时一起传到 GitHub/Gitee 仓库，实现跨版本兼容。
+数据保存在本地 `version_db/`，不写手机。导出会生成按包/版本拆分的 `cloud/`
+文件和一个合并备份；云端发布使用拆分文件。
 
 用法：
   python version_db_tool.py list                    # 列出已记录的版本
   python version_db_tool.py show <pkg> [version]    # 查看某版本的 Hook 点状态
   python version_db_tool.py bad                     # 列出所有 HOOK_MISS / SUSPECT / PARTIAL
-  python version_db_tool.py export [out.json]       # 导出合并后的单文件（供上传）
-  python version_db_tool.py import <in.json>        # 从云端导出的文件导入合并
+  python version_db_tool.py export [out.json]       # 更新 cloud/ 和合并备份
+  python version_db_tool.py import <in.json|目录>   # 导入单版本、合并文件或 cloud/ 目录
 """
 
 import json
 import sys
 from pathlib import Path
 from datetime import datetime
+
+# Windows consoles may default to GBK, which cannot encode the status symbols below.
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT = Path(__file__).resolve().parent.parent
 DB = ROOT / "version_db"
@@ -94,7 +98,7 @@ def cmd_bad():
 
 def cmd_export(out=None):
     """导出两套结构：
-       1) cloud/  —— 按包独立（index.json + <包名>.json），与云端 data/compat/ 完全一致
+       1) cloud/  —— 按包和版本拆分（index.json + <包名>/<版本>.json）
        2) 合并版 version_db_export.json —— 兼容旧工具/备份
     """
     records = load_all()
@@ -158,23 +162,56 @@ def cmd_export(out=None):
 def cmd_import(src):
     """支持两种输入：
        - 合并版（含 versions 数组）
+       - 单版本记录（含 package + versionName）
        - 按包独立版（含 package + versions）
-       - 目录（如 cloud/，自动读 index.json 并逐个包文件导入）
+       - 当前 cloud/ 结构（index.json + <package>/<version>.json）
+       - 旧式按包聚合 JSON 目录
     """
     p = Path(src)
     incoming = []
+
+    def read_records(path):
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as e:
+            print("跳过无法读取的文件:", path, e, file=sys.stderr)
+            return []
+        if isinstance(payload, dict) and isinstance(payload.get("versions"), list):
+            return payload["versions"]
+        if isinstance(payload, dict) and payload.get("package") and payload.get("versionName"):
+            return [payload]
+        return []
+
     if p.is_dir():
         idx = p / "index.json"
         if idx.exists():
             meta = json.loads(idx.read_text(encoding="utf-8"))
-            for package in meta.get("packages", []):
-                f = p / (package + ".json")
-                if f.exists():
-                    data = json.loads(f.read_text(encoding="utf-8"))
-                    incoming.extend(data.get("versions", []))
+            for entry in meta.get("packages", []):
+                if isinstance(entry, dict):
+                    package = entry.get("package")
+                    files = entry.get("versions", [])
+                elif isinstance(entry, str):
+                    package, files = entry, []
+                else:
+                    continue
+                if not package:
+                    continue
+                package_dir = p / package
+                if package_dir.is_dir():
+                    for name in files:
+                        f = package_dir / name
+                        if f.is_file():
+                            incoming.extend(read_records(f))
+                else:
+                    # Backward compatibility for the previous flat <package>.json export.
+                    f = p / (package + ".json")
+                    if f.is_file():
+                        incoming.extend(read_records(f))
+        else:
+            for f in sorted(p.rglob("*.json")):
+                incoming.extend(read_records(f))
     else:
-        payload = json.loads(p.read_text(encoding="utf-8"))
-        incoming = payload.get("versions", [])
+        incoming = read_records(p)
 
     n = 0
     for r in incoming:

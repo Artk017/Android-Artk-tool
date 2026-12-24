@@ -51,11 +51,22 @@ object ProbeRunner {
      * @param onDone 全部下发完成（不代表结果已全部回传，UI 仍需轮询刷新）
      */
     const val ACTION_DETECT_FINISHED = "com.artk.tool.action.DETECT_FINISHED"
+    const val ACTION_DETECT_FAILED = "com.artk.tool.action.DETECT_FAILED"
     /** 检测进度广播（done/total/label），UI 据此显示实时进度。 */
     const val ACTION_PROBE_PROGRESS = "com.artk.tool.action.PROBE_PROGRESS"
     const val EXTRA_DONE = "done"
     const val EXTRA_TOTAL = "total"
     const val EXTRA_LABEL = "label"
+    const val EXTRA_ERROR = "error"
+    private const val KEY_LAST_TEST_FAILURE = "probe_last_test_failure"
+
+    fun lastTestFailure(context: Context): String? = FeatureProbe.prefs(context.applicationContext)
+        .getString(KEY_LAST_TEST_FAILURE, null)?.takeIf { it.isNotBlank() }
+
+    private fun saveTestFailure(context: Context, detail: String) {
+        FeatureProbe.prefs(context.applicationContext).edit().putString(KEY_LAST_TEST_FAILURE, detail).apply()
+        log(detail)
+    }
 
     /** 静态结果已落盘，UI 可立即刷新（不必等运行时探测的 6 秒）。 */
     const val ACTION_STATIC_DONE = "com.artk.tool.action.STATIC_DONE"
@@ -77,6 +88,7 @@ object ProbeRunner {
         onDone: () -> Unit
     ) {
         Thread {
+            try {
             val pkgs = StaticProbe.packagesToScan().toList().sorted()
             val total = pkgs.size + 1 // +1 = 广播补充阶段
             var done = 0
@@ -132,6 +144,47 @@ object ProbeRunner {
             ProbeNotifier.notifyFromPrefs(context)
             runCatching {
                 context.sendBroadcast(Intent(ACTION_DETECT_FINISHED).setPackage(context.packageName))
+            }
+            } catch (error: Throwable) {
+                val detail = "批量 Hook 扫描异常\n${error.javaClass.name}: ${error.message.orEmpty()}\n${error.stackTraceToString().take(6000)}"
+                saveTestFailure(context, detail)
+                runCatching {
+                    context.sendBroadcast(Intent(ACTION_DETECT_FAILED).setPackage(context.packageName)
+                        .putExtra(EXTRA_ERROR, detail))
+                }
+            }
+        }.apply { isDaemon = true }.start()
+    }
+
+    /** 单项静态 Hook 点测试；无静态锚点的功能改为请求对应宿主进程运行时探测。 */
+    fun testFeature(context: Context, feature: Feature, onDone: (String) -> Unit = {}) {
+        Thread {
+            try {
+            val pkg = feature.scope.packageName
+            val apk = packageApkPath(pkg)
+            if (apk == null) {
+                onDone("找不到目标 APK：$pkg")
+                return@Thread
+            }
+            val text = RootShell.exec("unzip -p '$apk' 'classes*.dex' 2>/dev/null | strings", timeoutSeconds = 90).orEmpty()
+            val result = StaticProbe.probeFeature(feature.id, text)
+            if (result != null) {
+                val status = if (result.ok) FeatureProbe.Status.OK else FeatureProbe.Status.MISS
+                val previous = FeatureProbe.loadByPackage(context.applicationContext)[pkg].orEmpty()
+                    .filterNot { it.featureId == feature.id }.map { it.encode() }
+                FeatureProbe.save(context.applicationContext, pkg,
+                    previous + "${feature.id}|${status.name}|静态: ${result.hit}", System.currentTimeMillis())
+                onDone("${feature.title}：${status.label} · ${result.hit}")
+            } else {
+                val intent = Intent(HookPrefs.ACTION_REQUEST_PROBE).setPackage(pkg)
+                    .putExtra(HookPrefs.EXTRA_HOST_PACKAGE, pkg).putExtra("token", HookPrefs.HOST_START_TOKEN)
+                val sent = runCatching { context.sendBroadcast(intent); true }.getOrDefault(false)
+                onDone(if (sent) "已向 $pkg 请求运行时探测；打开宿主应用后查看结果" else "运行时探测请求失败：$pkg")
+            }
+            } catch (error: Throwable) {
+                val detail = "功能测试异常 · ${feature.title} · ${feature.scope.packageName}\n${error.javaClass.name}: ${error.message.orEmpty()}\n${error.stackTraceToString().take(6000)}"
+                saveTestFailure(context, detail)
+                onDone("测试异常，已保存崩溃信息：${error.javaClass.simpleName}: ${error.message.orEmpty()}")
             }
         }.apply { isDaemon = true }.start()
     }

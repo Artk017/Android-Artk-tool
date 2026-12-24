@@ -3,7 +3,7 @@
   "package": "com.android.systemui",
   "versionName": "17.99.02",
   "versionCode": 0,
-  "verifiedAt": "2026-12-20T11:14:00+08:00",
+  "verifiedAt": "2026-12-24T23:05:36+08:00",
   "source": "fast_dex 秒级验证 + decompile_one 单类反编译（PJZ110 / ColorOS V17 / SystemUI.apk 实机抓取）",
   "note": "ColorOS 系统应用。SystemUI 17.99.02 从 /system_ext/priv-app/SystemUI/SystemUI.apk 抓取(99MB)。状态栏文字/图标颜色由 DarkIconDispatcherImpl 统一分发，hook 单点即可全状态栏生效。",
   "features": {
@@ -75,7 +75,7 @@
     },
     "control_center_progress_percent": {
       "status": "OK",
-      "hookPoint": "hook com.oplus.systemui.qs.base.seek.OplusQsVerticalSeekBar.onDraw(Canvas) after：ProgressBar.progress/max/min 算百分比，getBackgroundRect() 取 mBackgroundRect，getField(\"mProgressRect\") 取父类 COUIVerticalSeekBar public final 填充矩形；PercentTextDrawer 由填充与轨道的贴合关系判定自下而上/自上而下填充，取交界 edge，文字基线 = edge - 3dp - descent（即填充上沿上方），clamp 在轨道内，TextPaint 12dp 纯白粗体居中，无阴影/描边。抄 LuckyTool 1.3.5_beta 的 EnableControlCenterProgressPercentDisplay（key enable_control_center_progress_percent_display），但把固定 1/4 高度改为跟随真实位置。",
+      "hookPoint": "hook com.oplus.systemui.qs.base.seek.OplusQsVerticalSeekBar.onDraw(Canvas) after：ProgressBar.progress/max/min 算百分比，getBackgroundRect() 取 mBackgroundRect，getField(\"mProgressRect\") 取父类 COUIVerticalSeekBar public final 填充矩形；PercentTextDrawer 由填充与轨道的贴合关系判定自下而上/自上而下填充，取交界 edge。2026-12-24 优化：文字基线不再纯跟随 edge，而是夹在安全带 [trackTop+圆角补偿, 图标区上沿-间隙] 内（实测控制中心轨道 248x552、原生图标 bounds [800,1208][944,1352] 即轨道底部约 1/3 高度，胶囊圆角半径=宽/2）；字号按 trackWidth 自适应；文字中心落在浅色填充侧时由纯白改为 ON_FILL_COLOR 深色。抄 LuckyTool 1.3.5_beta 的 EnableControlCenterProgressPercentDisplay，但把固定 1/4 高度改为跟随真实位置并避让。",
       "classes": [
         "com.oplus.systemui.qs.base.seek.OplusQsVerticalSeekBar",
         "com.luckyzyx.luckytool.hook.scopes.systemui.EnableControlCenterProgressPercentDisplay (参考实现)",
@@ -83,11 +83,11 @@
         "com.artk.tool.hook.systemui.PercentTextDrawer"
       ],
       "evidence": "逆向最新 LuckyTool_v1.3.5_beta_ci2612190103(24781)_debug.apk：dex_grep 命中 enable_control_center_progress_percent_display / custom_control_center_progress_percent_color；fast_dex + decompile_one 反编译 EnableControlCenterProgressPercentDisplay 见 onHook() hook OplusQsVerticalSeekBar.onDraw(Canvas) after，反射 getProgress/getMax/getWidth/getHeight 后 canvas.drawText(progress*100/max + '%')，12dp 白色粗体、x=width/2、y=height*0.25-density*10。再对 systemui_17.99.02.apk 做 fast_dex + decompile_one：OplusQsVerticalSeekBar.java 第 225 行 onDraw(Canvas) 存在、第 189 行 getBackgroundRect() public final 返回 mBackgroundRect，类继承 COUIVerticalSeekBar(ProgressBar 子类)。",
-      "action": "已实机验证：2026-12-20 开关打开后展开控制中心，截图见亮度条 48%、音量条 20% 白色百分比文字；LSPosed 日志『control_center_progress_percent 已 hook ...onDraw(Canvas)』。归入分类「控制中心」（2026-12-20 分类规范化，原「状态栏 · 控制中心」）。11:13 位置跟随版复验：日志 track=Rect(0,0-248,552)、fill=Rect(0,300-248,552) 对应亮度 46%，edge=300、baseline=276，截图文字紧贴白色填充上沿；音量 0% 时 fill=Rect(0,552-248,552)、baseline=528，文字落到底部，纯白无阴影。"
+      "action": "已实机验证：2026-12-20 开关打开后展开控制中心，截图见亮度条 48%、音量条 20% 白色百分比文字；LSPosed 日志『control_center_progress_percent 已 hook ...onDraw(Canvas)』。归入分类「控制中心」（2026-12-20 分类规范化，原「状态栏 · 控制中心」）。11:13 位置跟随版复验：日志 track=Rect(0,0-248,552)、fill=Rect(0,300-248,552) 对应亮度 46%，edge=300、baseline=276，截图文字紧贴白色填充上沿；音量 0% 时 fill=Rect(0,552-248,552)、baseline=528，文字落到底部，纯白无阴影。2026-12-24 优化复验（用户反馈低值压图标、100% 被裁）：killall com.android.systemui 只重启对应作用域，新 pid 20448 挂载 12/12；媒体 12% 日志 edge=486 safe=[106,334] baseline=334 onFill=false，文字停在图标区上方不再重叠；拖到 100% 日志 edge=0 baseline=106/134 onFill=true，深色「100%」完整显示在白色填充内，不再被圆角裁切。截图均已复核。"
     },
     "volume_bar_percent_display": {
       "status": "OK",
-      "hookPoint": "hook com.oplus.systemui.volume.OplusVolumeSeekBar.drawActiveTrack(Canvas) after：ProgressBar.progress/max/min 算百分比，copyBackgroundRect(Rect) 取父类 mBackgroundRect，getField(\"mProgressRect\") 取 public final 填充矩形；PercentTextDrawer 以填充交界 edge 定位，文字画在填充上沿上方（自下而上填充）/ 填充末端下方（自上而下填充），12dp 纯白粗体居中，无阴影/描边。抄 LuckyTool 1.3.5_beta 的 EnableVolumeBarPercentDisplay + VolumeBarPercentKt.drawVolumeBarPercent（key enable_volume_bar_percent_display），但把固定 1/4 高度改为跟随真实位置。",
+      "hookPoint": "hook com.oplus.systemui.volume.OplusVolumeSeekBar.drawActiveTrack(Canvas) after：ProgressBar.progress/max/min 算百分比，copyBackgroundRect(Rect) 取父类 mBackgroundRect，getField(\"mProgressRect\") 取 public final 填充矩形；PercentTextDrawer 以填充交界 edge 定位，文字画在填充上沿上方（自下而上填充）/ 填充末端下方（自上而下填充），2026-12-24 优化：基线夹在安全带内、字号按 trackWidth 缩放、落在浅色填充侧时改深色。抄 LuckyTool 1.3.5_beta 的 EnableVolumeBarPercentDisplay + VolumeBarPercentKt.drawVolumeBarPercent（key enable_volume_bar_percent_display），但把固定 1/4 高度改为跟随真实位置。",
       "classes": [
         "com.oplus.systemui.volume.OplusVolumeSeekBar",
         "com.luckyzyx.luckytool.hook.scopes.systemui.EnableVolumeBarPercentDisplay (参考实现)",
@@ -96,7 +96,7 @@
         "com.artk.tool.hook.systemui.PercentTextDrawer"
       ],
       "evidence": "逆向最新 LuckyTool debug APK：dex_grep 命中 enable_volume_bar_percent_display / custom_volume_bar_percent_color；decompile_one 反编译 EnableVolumeBarPercentDisplay 见 hook OplusVolumeSeekBar.drawActiveTrack(Canvas) after，反射 getProgress/getMax 与父类字段 mBackgroundRect 后调 VolumeBarPercentKt.drawVolumeBarPercent(view,canvas,progress,max,rect,color)；后者反编译见 12dp 白色粗体、rect.exactCenterX()、y=(rect.top+rect.height*0.25-density*10) 并 coerceIn(textSize, view.height-textSize*0.25)。对 systemui_17.99.02.apk 的 fast_dex + decompile_one 确认 OplusVolumeSeekBar.java 第 384 行 drawActiveTrack(Canvas) public final、第 353 行 copyBackgroundRect(Rect) public final（内部 rect.set(mBackgroundRect)），类继承 COUIVerticalSeekBar(ProgressBar 子类)。",
-      "action": "已实机验证：2026-12-20 开关打开后按音量键，截图见音量面板音量条 26% 白色百分比文字；LSPosed 日志『volume_bar_percent_display 已 hook ...drawActiveTrack(Canvas)』。归入分类「声音与音量」（2026-12-20 分类规范化，原「杂项」）。11:12-11:13 位置跟随版复验：调高到 66% 时日志 track=Rect(77,16-106,703)、fill=Rect(77,253-106,703)、edge=253、baseline=229，文字位于条上部；降到 0% 时 fill=Rect(71,704-113,704)、baseline=679，文字落到条底；截图确认跟随且纯白无阴影。反编译父类 com_coui_appcompat_seekbar_COUIVerticalSeekBar.java 第 788-792 行确认 mProgressRect 每帧按动画/变形更新（top=thumbPosition，bottom=条底），故比按 progress 比例估算更准。"
+      "action": "已实机验证：2026-12-20 开关打开后按音量键，截图见音量面板音量条 26% 白色百分比文字；LSPosed 日志『volume_bar_percent_display 已 hook ...drawActiveTrack(Canvas)』。归入分类「声音与音量」（2026-12-20 分类规范化，原「杂项」）。11:12-11:13 位置跟随版复验：调高到 66% 时日志 track=Rect(77,16-106,703)、fill=Rect(77,253-106,703)、edge=253、baseline=229，文字位于条上部；降到 0% 时 fill=Rect(71,704-113,704)、baseline=679，文字落到条底；截图确认跟随且纯白无阴影。反编译父类 com_coui_appcompat_seekbar_COUIVerticalSeekBar.java 第 788-792 行确认 mProgressRect 每帧按动画/变形更新（top=thumbPosition，bottom=条底），故比按 progress 比例估算更准。2026-12-24 优化复验：用户反馈缩小态仍用展开态大字导致溢出，改为按轨道宽度自适应字号，收缩动画日志 size=39→35→32→29→26→24、轨道宽 89→42，极窄时 label 由「0%」省略为「0」；展开态宽 184 时 size=48（12dp 不缩放）、25% baseline=450 仍在安全带内、onFill=false。截图确认细条上的小百分比与宽条上的大百分比各自协调。"
     }
   }
 }

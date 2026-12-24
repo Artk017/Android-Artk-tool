@@ -11,7 +11,10 @@
 
 - 每适配一个软件、每遇到一个新版本，都**必须**在 `version_db/<包名>/<版本>.json` 建记录
 - 只改代码不记数据 = 未完成
-- 数据要 export 上传到仓库 `data/compat/`，供所有人同步
+- 非归档包的数据要 export 上传到仓库 `data/compat/`，供所有人同步
+
+`com.oplus.pantanal.ums` 和 `mark.via` 当前在 `version_db_tool.py` 中标记为归档包：
+保留本地历史记录，但不导出到 `cloud/`。新增包如需归档，应同步更新这个明确的归档名单。
 
 这条规则对用户现有和将来添加的所有软件都生效。
 
@@ -86,7 +89,7 @@ python tools/version_db_tool.py export
 导入别人的数据：
 
 ```bash
-python tools/version_db_tool.py import <别人给的.json>
+python tools/version_db_tool.py import <单版本.json|合并.json|cloud目录>
 ```
 
 ---

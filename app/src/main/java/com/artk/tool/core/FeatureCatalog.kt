@@ -12,6 +12,8 @@ import com.artk.tool.core.ScopeProcess.BROWSER
 import com.artk.tool.core.ScopeProcess.LAUNCHER
 import com.artk.tool.core.ScopeProcess.MARKET
 import com.artk.tool.core.ScopeProcess.PACKAGE_INSTALLER
+import com.artk.tool.core.ScopeProcess.GALLERY
+import com.artk.tool.core.ScopeProcess.QQ
 import com.artk.tool.core.ScopeProcess.SETTINGS
 import com.artk.tool.core.ScopeProcess.SYSTEM_SERVER
 import com.artk.tool.core.ScopeProcess.SYSTEM_UI
@@ -102,8 +104,8 @@ object FeatureCatalog {
                 Feature(
                     id = com.artk.tool.hook.systemui.ControlCenterProgressPercentHook.FEATURE_ID,
                     title = "控制中心进度条显示百分比",
-                    summary = "控制中心亮度/音量滑动条上显示当前百分比，位置跟随填充",
-                    hookPoint = "hook com.oplus.systemui.qs.base.seek.OplusQsVerticalSeekBar.onDraw(Canvas) after：ProgressBar.progress/max/min 算百分比，getBackgroundRect() 取轨道，getField(\"mProgressRect\") 取真实填充矩形，PercentTextDrawer 把 12dp 纯白粗体文字画在填充上沿上方（抄 LuckyTool EnableControlCenterProgressPercentDisplay，位置改为跟随）",
+                    summary = "控制中心亮度/音量滑动条上显示当前百分比，避开图标与圆角",
+                    hookPoint = "hook com.oplus.systemui.qs.base.seek.OplusQsVerticalSeekBar.onDraw(Canvas) after：getBackgroundRect() 取轨道，getField(\"mProgressRect\") 取填充交界，PercentTextDrawer 把文字夹在圆角与原生图标之间的安全带内，按轨道宽度自适应字号，落在浅色填充时自动改深色",
                     scope = SYSTEM_UI,
                     feasibility = READY,
                     verified = true,
@@ -183,8 +185,8 @@ object FeatureCatalog {
                 Feature(
                     id = com.artk.tool.hook.systemui.VolumeBarPercentHook.FEATURE_ID,
                     title = "音量条显示百分比",
-                    summary = "音量面板的音量条上显示当前百分比（非控制中心），位置跟随填充",
-                    hookPoint = "hook com.oplus.systemui.volume.OplusVolumeSeekBar.drawActiveTrack(Canvas) after：ProgressBar.progress/max/min 算百分比，copyBackgroundRect(Rect) 取轨道，getField(\"mProgressRect\") 取真实填充矩形，PercentTextDrawer 把 12dp 纯白粗体文字画在填充上沿上方（抄 LuckyTool EnableVolumeBarPercentDisplay + VolumeBarPercentKt，位置改为跟随）",
+                    summary = "音量面板的音量条上显示当前百分比（非控制中心），避开图标与圆角",
+                    hookPoint = "hook com.oplus.systemui.volume.OplusVolumeSeekBar.drawActiveTrack(Canvas) after：copyBackgroundRect(Rect) 取轨道，getField(\"mProgressRect\") 取填充交界，PercentTextDrawer 安全带避让 + 字号随轨道宽度缩放（缩小态自动变小、极窄省略百分号） + 自适应对比色",
                     scope = SYSTEM_UI,
                     feasibility = READY,
                     verified = true,
@@ -197,16 +199,6 @@ object FeatureCatalog {
             iconRes = R.drawable.ic_cat_flashlight,
             colorRes = R.color.cat_flashlight,
             features = listOf(
-                Feature(
-                    id = "flashlight_volume_key",
-                    title = "音量键控制手电筒",
-                    summary = "息屏状态下长按音量键开关手电筒",
-                    hookPoint = "OplusScreenOffTorchHelper.getInstance(Context) after → 返回 null 时构造实例",
-                    scope = SYSTEM_SERVER,
-                    feasibility = READY,
-                    verified = true,
-                    implemented = true
-                ),
                 Feature(
                     id = "statusbar_scroll_to_top_mode",
                     title = "点击状态栏返回顶部",
@@ -294,31 +286,16 @@ object FeatureCatalog {
                     feasibility = READY,
                     verified = true,
                     implemented = true
-                )
-            )
-        ),
-        Section(
-            title = "应用详情",
-            iconRes = R.drawable.ic_cat_appinfo,
-            colorRes = R.color.cat_appinfo,
-            features = listOf(
-                Feature(
-                    id = "appinfo_show_package",
-                    title = "显示应用包名",
-                    summary = "在应用信息页直接显示包名",
-                    hookPoint = "AppInfoFeature.setAppLabelAndIcon / mRootView",
-                    scope = SETTINGS,
-                    feasibility = NOT_APPLICABLE,
-                    verified = true
                 ),
                 Feature(
-                    id = "appinfo_show_first_install",
-                    title = "显示首次安装时间",
-                    summary = "展示首次安装时间，而非仅更新时间",
-                    hookPoint = "同上，数据取原生 firstInstallTime 字段",
-                    scope = SETTINGS,
-                    feasibility = NOT_APPLICABLE,
-                    verified = true
+                    id = "installer_hide_recommendations",
+                    title = "移除安装后应用推荐",
+                    summary = "安装完成页不再显示“大家还喜欢”应用推荐",
+                    hookPoint = "InstallAppProgress 中隐藏 install_done_suggest_A 及其标题和容器",
+                    scope = PACKAGE_INSTALLER,
+                    feasibility = READY,
+                    verified = true,
+                    implemented = true
                 )
             )
         ),
@@ -360,8 +337,8 @@ object FeatureCatalog {
                 Feature(
                     id = "market_remove_update_ads",
                     title = "移除更新下载页推荐",
-                    summary = "更新页中的推荐卡片整块移除",
-                    hookPoint = "a.a.a.no2.processData after 剔除 40065/40071/100019/7002（26.11.3_CN；旧版 a.a.a.xp2）+ addDataAndNotifyChanged 兜底",
+                    summary = "更新页与下载管理页的推荐卡片整块移除",
+                    hookPoint = "更新页：UpdateListAdapter/ExpUpdateListAdapter.addDataAndNotifyChanged(List) 按 getCode 剔除 40065/40071/100019/7002（26.11.3_CN 及更早用 a.a.a.no2.processData，仅作兜底）；下载页：DownloadManagerAdapter 的 void(List<CardDto>) 混淆入口按运行时元素类型识别，替换为空列表，移除「下载更多美好/大家正在玩/近期预约推荐」",
                     scope = MARKET,
                     feasibility = READY,
                     verified = true,
@@ -372,7 +349,7 @@ object FeatureCatalog {
                     id = "market_remove_mine_ads",
                     title = "移除「我的」页面推荐",
                     summary = "个人中心不再插入推荐位",
-                    hookPoint = "MineFragment.ࢯ(ViewLayerWrapDto, Z)V before → 剔除 code=100011/155 推荐卡",
+                    hookPoint = "MineFragment 按签名特征定位 void(ViewLayerWrapDto, Z) 数据回调（26.13.2_CN 为 \u08B0，26.11.3_CN 为 \u08AF），从 getCards() 剔除 code=100011/155 推荐卡",
                     scope = MARKET,
                     feasibility = READY,
                     verified = true,
@@ -399,6 +376,52 @@ object FeatureCatalog {
                     verified = true,
                     implemented = true,
                     kind = FeatureKind.AD
+                )
+            )
+        ),
+        Section(
+            title = "相册",
+            iconRes = R.drawable.ic_cat_launcher,
+            colorRes = R.color.cat_launcher,
+            targetPackage = "com.coloros.gallery3d",
+            features = listOf(
+                Feature(
+                    id = "gallery_remove_delete_countdown",
+                    title = "移除彻底删除倒计时",
+                    summary = "最近删除中点选彻底删除后可立即确认",
+                    hookPoint = "仅针对永久删除确认框的 3 秒按钮倒计时，保留二次确认和原删除流程",
+                    scope = GALLERY,
+                    feasibility = READY,
+                    verified = true,
+                    implemented = true
+                )
+            )
+        ),
+        Section(
+            title = "QQ",
+            iconRes = R.drawable.ic_cat_appinfo,
+            colorRes = R.color.cat_market,
+            targetPackage = "com.tencent.mobileqq",
+            features = listOf(
+                Feature(
+                    id = "qq_save_favorite_emoticon",
+                    title = "保存收藏表情到相册",
+                    summary = "长按收藏表情后可直接保存原图到本地相册",
+                    hookPoint = "Hook UniPopupPresets.a(x,...) 返回的 s 模板配置：往 List<c> 按钮追加 c(\"save\",\"保存\",…)，用动态代理包装 Function2 回调处理 save；气泡与按钮样式完全由 QQ 自己的 UniPopupHelper 渲染",
+                    scope = QQ,
+                    feasibility = READY,
+                    verified = true,
+                    implemented = true
+                ),
+                Feature(
+                    id = com.artk.tool.hook.qq.SaveManagedEmoticonHook.FEATURE_ID,
+                    title = "保存选中的收藏表情",
+                    summary = "管理页底栏批量保存已勾选的表情到相册",
+                    hookPoint = "Hook FavEmosmManageActivity.doOnCreate after：往编辑模式底栏 R.id.bum 追加同款 ImageView，点击后遍历 com.tencent.mobileqq.emosm.o (BaseAdapter) 的 isChecked 项，按 path 批量写 MediaStore",
+                    scope = QQ,
+                    feasibility = READY,
+                    verified = true,
+                    implemented = true
                 )
             )
         ),
@@ -599,7 +622,7 @@ object FeatureCatalog {
             title = "软件相关",
             iconRes = R.drawable.ic_cat_ads,
             colorRes = R.color.cat_ads,
-            sectionTitles = listOf("软件商店", "浏览器", "天气", "Telegram", "番茄小说", "负一屏")
+            sectionTitles = listOf("软件商店", "浏览器", "天气", "Telegram", "番茄小说", "负一屏", "相册", "QQ")
         )
     )
 

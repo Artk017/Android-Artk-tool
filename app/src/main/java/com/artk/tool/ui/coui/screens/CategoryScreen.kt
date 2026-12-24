@@ -34,6 +34,7 @@ import com.artk.tool.ui.coui.ModeSelectRow
 import com.artk.tool.ui.coui.NavRow
 import com.artk.tool.ui.coui.NavState
 import com.artk.tool.ui.coui.RestartHintBar
+import com.artk.tool.ui.coui.runFeatureTest
 import com.artk.tool.ui.coui.Screen
 import com.itos.coui.icons.CouiIcons
 import com.artk.tool.ui.coui.ArtkIcons
@@ -140,7 +141,8 @@ fun CategoryScreen(
                                     feature.title,
                                     icon = actionIcon,
                                     debugCode = com.artk.tool.ui.coui.DebugMarks.featureCode(feature.id),
-                                    debugTag = com.artk.tool.ui.coui.DebugMarks.featureTag(feature)
+                                    debugTag = com.artk.tool.ui.coui.DebugMarks.featureTag(feature),
+                                    onTestFeature = { runFeatureTest(context, feature) { tick.intValue++ } }
                                 ) { onAction(context, feature, nav) }
                                 feature.isModeFeature -> {
                                     val mode = ModulePrefs.getMode(context, feature.id)
@@ -154,7 +156,8 @@ fun CategoryScreen(
                                         imageBitmap = featureIcons[feature.id],
                                         enabled = feature.implemented && isInstalled(feature),
                                         debugCode = com.artk.tool.ui.coui.DebugMarks.featureCode(feature.id),
-                                        debugTag = com.artk.tool.ui.coui.DebugMarks.featureTag(feature)
+                                        debugTag = com.artk.tool.ui.coui.DebugMarks.featureTag(feature),
+                                        onTestFeature = { runFeatureTest(context, feature) { tick.intValue++ } }
                                     ) { selected ->
                                         ModulePrefs.setMode(context, feature.id, selected.toString())
                                         ScopeRestart.handleRegularAppChange(context, feature.scope)
@@ -164,14 +167,16 @@ fun CategoryScreen(
                                 feature.feasibility != com.artk.tool.core.Feasibility.NOT_APPLICABLE ->
                                     FeatureSwitchRow(
                                         feature, tick,
-                                        icon = if (feature.kind == FeatureKind.AD) adIcon else settingsIcon
+                                        icon = if (feature.kind == FeatureKind.AD) adIcon else settingsIcon,
+                                        onTestFeature = { runFeatureTest(context, feature) { tick.intValue++ } }
                                     )
                                 else -> NavRow(
                                     feature.title,
                                     icon = settingsIcon,
                                     value = "暂不可用",
                                     debugCode = com.artk.tool.ui.coui.DebugMarks.featureCode(feature.id),
-                                    debugTag = com.artk.tool.ui.coui.DebugMarks.featureTag(feature)
+                                    debugTag = com.artk.tool.ui.coui.DebugMarks.featureTag(feature),
+                                    onTestFeature = { runFeatureTest(context, feature) { tick.intValue++ } }
                                 ) { }
                             }
 
@@ -209,3 +214,4 @@ private fun onAction(
         com.artk.tool.hook.telegram.ChatListHook.FEATURE_ID -> nav.open(Screen.ChatList)
     }
 }
+

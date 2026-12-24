@@ -1,36 +1,36 @@
-# Android Artk tool
+# Android Artk Tool
 
-#### Description
-Android Artk tool
+An LSPosed module for ColorOS / OPlus devices (OPPO, OnePlus, and Realme). The Android app provides module settings and system/app hooks; the `hooklab` directory contains tools for APK analysis and host version compatibility work.
 
-#### Software Architecture
-Software architecture description
+## Current build
 
-#### Installation
+- Version: `0.6.0` (versionCode `16`)
+- Minimum Android version: Android 12 (API 31)
+- Build stack: AGP 9.5.3, Kotlin Compose plugin 2.4.20, compileSdk 37.1
+- Runtime: LSPosed with libxposed API 102
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+See the [Chinese project overview](README.md) for screenshots and feature details. The [project structure and maintenance guide](docs/PROJECT_GUIDE.md) describes module responsibilities, data flow, and common commands.
 
-#### Instructions
+## Build
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+Install JDK 21 and Android SDK components required by the Gradle build, then run from the repository root:
 
-#### Contribution
+```powershell
+./gradlew.bat :app:assembleDebug
+```
 
-1.  Fork the repository
-2.  Create Feat_xxx branch
-3.  Commit your code
-4.  Create Pull Request
+The debug APK is written to `app/build/outputs/apk/debug/`. Install and enable the module in LSPosed, then select the target packages in its scope. Hook behavior must be checked on the target OS and app versions; a successful build does not confirm that a host method still matches.
 
+## APK analysis tools
 
-#### Gitee Feature
+The Python tools under `hooklab` use the standard library. Start with:
 
-1.  You can use Readme\_XXX.md to support different languages, such as Readme\_en.md, Readme\_zh.md
-2.  Gitee blog [blog.gitee.com](https://blog.gitee.com)
-3.  Explore open source project [https://gitee.com/explore](https://gitee.com/explore)
-4.  The most valuable open source project [GVP](https://gitee.com/gvp)
-5.  The manual of Gitee [https://gitee.com/help](https://gitee.com/help)
-6.  The most popular members  [https://gitee.com/gitee-stars/](https://gitee.com/gitee-stars/)
+```powershell
+python hooklab/adapt.py help
+```
+
+Use `hooklab/tools/version_db_tool.py` to inspect or export compatibility records. Follow [`hooklab/CONTRIBUTING.md`](hooklab/CONTRIBUTING.md) when adding host version results.
+
+## Compatibility
+
+The project targets ColorOS / OPlus behavior and is validated against specific device and host app versions. Individual hooks can stop matching after system or app updates. Review the compatibility data under `data/compat` and validate the target hook in LSPosed before relying on it.

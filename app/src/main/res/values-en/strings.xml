@@ -4,15 +4,24 @@
     <string name="xposed_description">Artk Tool module</string>
     <string name="scope_restart_none_pending">No pending scopes</string>
     <string name="update_checking">Checking for updates…</string>
-    <string name="update_current">当前版本：%1$s</string>
+    <string name="update_current">Current version: %1$s</string>
     <string name="update_download_fail">Download failed: %1$s</string>
     <string name="update_download_install">Download &amp; install</string>
     <string name="update_failed">Update source unavailable, please retry later.</string>
     <string name="update_install_fail">Cannot launch installer</string>
     <string name="update_latest_version">Latest: %1$s</string>
-    <string name="update_no_notes">（无更新说明）</string>
+    <string name="update_no_notes">(No release notes)</string>
     <string name="update_progress">Downloaded %1$d%%</string>
     <string name="update_progress_done">Download complete, opening installer…</string>
     <string name="update_progress_unknown">Downloading… (size unknown)</string>
-    <string name="update_title">检查更新</string>
+    <string name="update_title">Check for updates</string>
+    <string name="update_state_latest">Up to date</string>
+    <string name="update_state_new">New version available</string>
+    <string name="update_notes_title">Release notes</string>
+    <string name="update_source">Source: %1$s</string>
+    <string name="update_label_current">Current</string>
+    <string name="update_label_latest">Latest</string>
+    <string name="update_close">Close</string>
+    <string name="update_got_it">Got it</string>
+    <string name="update_open_page">Open release page</string>
 </resources>

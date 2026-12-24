@@ -19,123 +19,136 @@ import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
 
 /**
- * COUI 17 官方动效规范 —— 项目内所有 UI 动画的唯一来源。
+ * COUI 17 动效系统 —— 全项目所有动画的唯一来源。
  *
- * 曲线与时长不是猜的，直接取自 `coui-17.0.0` AAR 的 `res/anim/`：
- * - `coui_dialog_enter_curve.xml`：pathInterpolator(0.3, 0, 0.1, 1) —— 慢起、快推、软着陆
- * - `coui_dialog_exit_curve.xml`：pathInterpolator(0.3, 0, 1, 1) —— 慢起、顺势离场
- * - `coui_dialog_center_enter.xml`：scale 0.8→1 + alpha 0→1，250ms
- * - `coui_dialog_center_exit.xml`：仅 alpha 1→0，150ms（退出不缩放）
- * - `coui_dialog_bottom_enter/exit.xml`：translate 100%→0，250ms
+ * 曲线与时长取自 `coui-17.0.0` AAR 的 `res/anim/`（1:1 复刻 pathInterpolator）：
+ * - `coui_dialog_enter_curve.xml` = (0.3, 0, 0.1, 1)，250ms：慢起、快推、软着陆
+ * - `coui_dialog_exit_curve.xml`  = (0.3, 0, 1, 1)，150ms：慢起、顺势离场
+ * - `coui_dialog_bottom_enter/exit.xml`：translate 100%，250ms
+ * - `coui_dialog_center_enter.xml`：scale 0.8→1 + alpha 0→1；exit 仅 alpha 1→0
  *
- * Compose 的 [CubicBezierEasing] 控制点与 Android pathInterpolator 完全一致，
- * 因此这里是 1:1 复刻，观感与系统 ColorOS 组件对齐。
+ * ## 从头设计的四条约束
  *
- * 设计约束（"丝滑线性"）：
- * 1. 透明度一律走 [LinearEasing]：交叉淡入时若各用加速曲线，
- *    中间帧 alpha 之和会小于 1，出现肉眼可见的"发灰/塌陷"。
- * 2. 位移与缩放走官方 [Enter]/[Exit] 曲线，负责"推得顺、停得稳"。
- * 3. 有位移的转场（Push/Pop）两页保持不透明，只做层级推进；
- *    只有无位移的切页签才做交叉淡入，且前段错开——实机抓帧证实，
- *    给位移转场叠加 alpha 会产生两页文字叠影。
- * 4. 同一过渡里所有属性由同一份 spec 派生，避免各自 duration 错配造成顿挫。
+ * 1. **单一线性进度**：一次转场只有一个 `raw: 0→1`，用 `LinearEasing` 推进。
+ *    位移、透明度、手势接续全由它派生；不再有各自 duration、delay、错开的 exitMs。
+ *    [pageTransform] 由这份几何生成；主页面用 AnimatedContent 执行，时序同源。
+ * 2. **透明度线性互补**：两页同时可见时，进入层 alpha = raw、退出层 alpha = 1-raw，
+ *    任意帧之和恒为 1 —— 不发灰、不塌陷、不空白。位移转场则两页都不透明，
+ *    避免文字叠影和双页全屏合成。
+ * 3. **位移用官方曲线**：`raw` 保持线性，仅位移取 [Enter]/[Exit] 的变换值，
+ *    既有"软着陆"手感，又不会让不同属性跑在不同时间轴上。
+ * 4. **严格镜像、只动一层**：Push 与 Pop、TabNext 与 TabPrev 都是同一几何的镜像；
+ *    层级推进时只让上层页面移动，下层静止不参与合成（实测双页同时位移会让
+ *    过渡里几乎每帧的绘制命令提交超过 16.7ms 预算）。
+ *
+ * 每次转场的几何由 [geometry] 给出，调用方不需要自己拼 slide/fade 参数。
+ * 顶栏标题不参与转场：它属于固定顶栏，随页面第一帧瞬时切换；
+ * 两段不同文字做交叉淡入会产生叠字，比没有动画更别扭。
  */
 object CouiMotion {
 
-    /** 官方进入曲线：pathInterpolator(0.3, 0, 0.1, 1)。 */
+    /** 官方进入曲线。 */
     val Enter: CubicBezierEasing = CubicBezierEasing(0.3f, 0f, 0.1f, 1f)
 
-    /** 官方退出曲线：pathInterpolator(0.3, 0, 1, 1)。 */
+    /** 官方退出曲线。 */
     val Exit: CubicBezierEasing = CubicBezierEasing(0.3f, 0f, 1f, 1f)
 
-    const val ENTER_MS = 220
-    const val EXIT_MS = 140
+    /** 官方基准时长（界面设置的"标准"档）。 */
+    const val BASE_MS = 250
 
-    /** 「界面设置」里可调的基准时长；0 = 完全关闭动画。 */
-    const val DEFAULT_MS = 220
+    /** 官方弹窗退出时长；页面转场不用它，进出严格同长。 */
+    const val DIALOG_EXIT_MS = 150
 
-    /** 进入 spec：位移/缩放用官方进入曲线。 */
-    fun <T> enterSpec(ms: Int): FiniteAnimationSpec<T> = tween(ms, easing = Enter)
+    /** 「界面设置」默认时长；0 = 关闭动画。 */
+    const val DEFAULT_MS = BASE_MS
 
-    /** 退出 spec：按官方 250:150 比例派生，避免用户调时长后进出节奏失衡。 */
-    fun <T> exitSpec(ms: Int): FiniteAnimationSpec<T> =
-        tween((ms * EXIT_MS.toFloat() / ENTER_MS).roundToInt(), easing = Exit)
-
-    /** 透明度专用：线性 + 可由调用方指定延迟，杜绝交叉淡入的亮度塌陷。 */
-    fun <T> alphaSpec(ms: Int, delayMs: Int = 0): FiniteAnimationSpec<T> =
-        tween(ms, delayMillis = delayMs, easing = LinearEasing)
-
-    /** 页面导航方向。TabNext/TabPrev 专供左右滑动切页签，动线跟随手势方向。 */
+    /** 页面导航语义。TabNext/TabPrev 由左右滑动手势产生，动线跟随手势方向。 */
     enum class Direction { Push, Pop, Tab, TabNext, TabPrev }
 
     /**
-     * 页面切换：打开子页 / 返回 / 切底栏页签三种语义各自有恰当的动线。
-     *
-     * - Push：新页从右侧整屏实色滑入盖住旧页，旧页保持静止（Android/COUI 标准 Activity 转场语义）
-     * - Pop：旧页整屏右移滑出，露出静止的父页；两者都不做双页同时动画，避免整段过渡两页全屏合成
-     * - Tab：无方向的交叉淡入；旧页先走完 2/3，新页再起步，中途几乎不重叠
-     *
-     * [animMs] <= 0 时返回无动画变换（旧实现用 `fadeIn()` 会走默认 spring，关不掉）。
+     * 一次转场的几何。
+     * @param enteringMoves true = 新页在上层移入（Push / TabNext / TabPrev）；
+     *                      false = 旧页在上层移出、露出静止的新页（Pop）
+     * @param fromRight     移动层从屏幕右侧还是左侧进来
+     * @param crossFade     纯交叉淡入（底栏点击切页签），无位移
+     * @param exitCurve     位移用官方 Exit 曲线（Pop），否则 Enter 曲线
      */
-    fun pageTransform(direction: Direction, animMs: Int): ContentTransform {
-        if (animMs <= 0) return EnterTransition.None togetherWith ExitTransition.None
+    data class Geometry(
+        val enteringMoves: Boolean,
+        val fromRight: Boolean,
+        val crossFade: Boolean = false,
+        val exitCurve: Boolean = false
+    )
 
-        val enterMs = animMs
-        val exitMs = (animMs * EXIT_MS.toFloat() / ENTER_MS).roundToInt()
-        val move = tween<IntOffset>(enterMs, easing = Enter)
-        // 退出页与进入页等时长、只换曲线：旧页提前停或晚走都会露出背景空隙。
-        val parallax = tween<IntOffset>(enterMs, easing = Exit)
+    fun geometry(direction: Direction): Geometry = when (direction) {
+        Direction.Push -> Geometry(enteringMoves = true, fromRight = true)
+        Direction.Pop -> Geometry(enteringMoves = false, fromRight = true, exitCurve = true)
+        Direction.TabNext -> Geometry(enteringMoves = true, fromRight = true)
+        Direction.TabPrev -> Geometry(enteringMoves = true, fromRight = false)
+        Direction.Tab -> Geometry(enteringMoves = true, fromRight = true, crossFade = true)
+    }
 
-        // 只让"在上层"的那一页动，另一页静止不参与合成：
-        // 实测双页同时位移会让 220ms 过渡里几乎每帧的绘制命令提交都超过 16.7ms 预算。
-        // 新页仅在开头 1/5 时长做一次从 0.92 到 1 的极轻淡入，消除"硬切入"边缘。
-        val edgeFade = fadeIn(alphaSpec(enterMs / 4), initialAlpha = 0.92f)
+    /** 位移进度：线性 raw 经官方曲线变换，得到"慢起、快推、软着陆"的位置。 */
+    fun travel(raw: Float, g: Geometry): Float =
+        (if (g.exitCurve) Exit else Enter).transform(raw.coerceIn(0f, 1f))
 
-        return when (direction) {
-            Direction.Push ->
-                (slideInHorizontally(move) { it } + edgeFade) togetherWith ExitTransition.None
-
-            Direction.Pop ->
-                EnterTransition.None togetherWith slideOutHorizontally(parallax) { it }
-
-            // 左右滑动切页签：新页从手势来源方向整屏滑入，旧页做小幅视差让位。
-            // 两页都不透明，沿用 Push/Pop 的原则，避免中途文字叠影。
-            Direction.TabNext ->
-                (slideInHorizontally(move) { it } + edgeFade) togetherWith
-                    slideOutHorizontally(tween(exitMs, easing = Exit)) { -it / 6 }
-
-            Direction.TabPrev ->
-                (slideInHorizontally(move) { -it } + edgeFade) togetherWith
-                    slideOutHorizontally(tween(exitMs, easing = Exit)) { it / 6 }
-
-            // 底栏点击切页签不缩放整页，避免大列表触发整层合成；用短淡入和轻微纵向浮入。
-            Direction.Tab ->
-                (fadeIn(alphaSpec(enterMs), initialAlpha = 0.82f) +
-                    slideInVertically(tween(enterMs, easing = Enter)) { it / 56 }) togetherWith
-                    (fadeOut(alphaSpec(exitMs)) +
-                        slideOutVertically(tween(exitMs, easing = Exit)) { -it / 80 })
+    /** 移动层的位移（px）。raw=0 在屏外，raw=1 归位或完全移出。 */
+    fun offsetPx(raw: Float, g: Geometry, width: Float): Float {
+        val t = travel(raw, g)
+        return when {
+            g.crossFade -> 0f
+            g.enteringMoves -> (if (g.fromRight) 1f else -1f) * width * (1f - t)
+            else -> (if (g.fromRight) 1f else -1f) * width * t
         }
     }
 
-    /** 居中弹窗/菜单：官方 scale 0.8→1 + alpha；退出只淡出，不回缩。 */
-    val CenterEnter: EnterTransition =
-        fadeIn(alphaSpec(ENTER_MS)) + scaleIn(initialScale = 0.92f, animationSpec = enterSpec(ENTER_MS))
-    val CenterExit: ExitTransition = fadeOut(alphaSpec(EXIT_MS))
+    /** 线性互补透明度：交叉淡入时两页 alpha 之和恒为 1；位移转场两页都不透明。 */
+    fun alpha(raw: Float, entering: Boolean, g: Geometry): Float =
+        if (!g.crossFade) 1f else if (entering) raw.coerceIn(0f, 1f) else (1f - raw).coerceIn(0f, 1f)
+
+    /** 剩余动画时长：手势抬手后按已完成的线性进度等比例缩短，速度连续。 */
+    fun remainingMs(raw: Float, totalMs: Int): Int =
+        ((1f - raw.coerceIn(0f, 1f)) * totalMs).roundToInt().coerceAtLeast(1)
+
+    /** 进度动画 spec：永远线性，位移的手感由 [travel] 的曲线变换提供。 */
+    fun <T> progressSpec(ms: Int): FiniteAnimationSpec<T> = tween(ms, easing = LinearEasing)
+
+    /** 位移/缩放 spec（给仍使用声明式过渡的组件）。 */
+    fun <T> enterSpec(ms: Int): FiniteAnimationSpec<T> = tween(ms, easing = Enter)
+    fun <T> exitSpec(ms: Int): FiniteAnimationSpec<T> =
+        tween((ms * DIALOG_EXIT_MS.toFloat() / BASE_MS).roundToInt(), easing = Exit)
+
+    /** 透明度 spec：线性，无延迟。 */
+    fun <T> alphaSpec(ms: Int): FiniteAnimationSpec<T> = tween(ms, easing = LinearEasing)
 
     /**
-     * 顶栏标题切换：旧标题 90ms 淡出完毕后新标题才起步淡入（180ms），
-     * 两段文字绝不重叠，避免标题交叉时的重影；总时长 270ms 与页面 250ms 同步。
+     * 声明式页面过渡（供「实时预览」这类 AnimatedContent 使用）。
+     * 主页面用 AnimatedContent 执行，几何与时序完全同源，不另设一套参数。
      */
-    val TitleEnter: EnterTransition = fadeIn(alphaSpec(180, delayMs = 90))
-    val TitleExit: ExitTransition = fadeOut(alphaSpec(90))
+    fun pageTransform(direction: Direction, animMs: Int): ContentTransform {
+        if (animMs <= 0) return EnterTransition.None togetherWith ExitTransition.None
+        val g = geometry(direction)
+        val move = tween<IntOffset>(animMs, easing = if (g.exitCurve) Exit else Enter)
+        return when {
+            g.crossFade ->
+                fadeIn(alphaSpec(animMs), initialAlpha = 0f) togetherWith fadeOut(alphaSpec(animMs))
+            g.enteringMoves ->
+                slideInHorizontally(move) { if (g.fromRight) it else -it } togetherWith ExitTransition.None
+            else ->
+                EnterTransition.None togetherWith slideOutHorizontally(move) { if (g.fromRight) it else -it }
+        }
+    }
 
-    /** 底部提示条/浮层：轻量上滑，进出曲线与时长严格对称。 */
+    /** 居中弹窗：官方 scale 0.8→1 + 线性 alpha；退出只淡出。 */
+    val CenterEnter: EnterTransition =
+        fadeIn(alphaSpec(BASE_MS)) + scaleIn(initialScale = 0.92f, animationSpec = enterSpec(BASE_MS))
+    val CenterExit: ExitTransition = fadeOut(alphaSpec(DIALOG_EXIT_MS))
+
+    /** 底部提示条：轻量上滑，进出曲线与时长严格对称。 */
     val BarEnter: EnterTransition =
-        fadeIn(alphaSpec(ENTER_MS)) +
-            slideInVertically(tween<IntOffset>(ENTER_MS, easing = Enter)) { it / 4 }
+        fadeIn(alphaSpec(BASE_MS)) +
+            slideInVertically(tween<IntOffset>(BASE_MS, easing = Enter)) { it / 4 }
     val BarExit: ExitTransition =
-        fadeOut(alphaSpec(EXIT_MS)) +
-            slideOutVertically(tween<IntOffset>(EXIT_MS, easing = Exit)) { it / 4 }
-
+        fadeOut(alphaSpec(DIALOG_EXIT_MS)) +
+            slideOutVertically(tween<IntOffset>(DIALOG_EXIT_MS, easing = Exit)) { it / 4 }
 }
-

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="s_00920ca927">Remove Earn money red packet</string>
     <string name="s_010b39bfdf">Feature test</string>
     <string name="s_01b4e06f39">Restart</string>
     <string name="s_0452214502">Import config</string>
@@ -147,7 +146,6 @@
     <string name="s_9985fda1df">Skip app details after install</string>
     <string name="s_9adfc5b312">Tap status bar to scroll to top</string>
     <string name="s_9d847708a8">Show status bar clock 1 in red</string>
-    <string name="s_9f0100c62b">Remove bottom Store tab</string>
     <string name="s_a0526e72f8">Export config</string>
     <string name="s_a0aad85d45">Show percent on control center sliders</string>
     <string name="s_a11f06fc93">Locate hook points statically</string>
@@ -232,7 +230,6 @@
     <string name="s_f55955ad27">Always show charging wattage</string>
     <string name="s_f63762a069">Fast</string>
     <string name="s_f6789b97a3">applies after restart</string>
-    <string name="s_f6c220c469">Remove bottom Store entry</string>
     <string name="s_f6ebf8f5e0">Active</string>
     <string name="s_f74d657fdc">Copy channel name</string>
     <string name="s_f75c66c47a">Show crash details</string>
@@ -240,7 +237,6 @@
     <string name="s_f774147e1c">Restart now</string>
     <string name="s_f814108b83">Display settings</string>
     <string name="s_f89fbb35b3">Installer</string>
-    <string name="s_f9b5b17370">Remove floating Earn money red packet</string>
     <string name="s_fa100f4d5c">Purple battery icon for proprietary fast charge</string>
     <string name="s_faa4e96bb9">No pending scopes</string>
     <string name="s_fbd2b1fb73">Total</string>
@@ -298,4 +294,5 @@
     <string name="s_337b27c5ad">hook com.tencent.mm.storage.j9.ke(long, i9, boolean): when enabled and i9.getType() is a recall system type, clone via i9.A1(), setMsgId(0), insert a new recall notice with j9.Dc(), then short-circuit the original ke so the original record stays intact; later events in d() still run (verified on WeChat 8.0.81)</string>
     <string name="s_625fb26b4b">Cancel</string>
     <string name="s_9c44b9079c">Restart force-stops all pending scopes; soft reboot restarts the system framework and keeps system app updates</string>
+    <string name="s_12ab5ff0b4">Three layers: spoof VipInfoModel constructor args (expireTime/leftTime=113143670061, isVip=1, booleans=true, int=1000000); force legacy PrivilegeManager checks (incl. isAnyVip) and KMP entry x / implementation v boolean checks to true. Since 7.4.9.32 the KMP chain bypasses native checks, so both must be hooked</string>
 </resources>

@@ -301,7 +301,7 @@ fun UiSettingsScreen(padding: PaddingValues, tick: MutableIntState) {
     val lang = ThemePrefs.language(context)
     val animMs = com.artk.tool.core.UiPrefs.animMs(context)
     val animOptions = listOf("关闭", "快速", "标准", "舒缓")
-    val animValues = listOf(0, 160, 220, 300)
+    val animValues = listOf(0, 160, 250, 300)
     val animIndex = animValues.indexOf(animMs).takeIf { it >= 0 } ?: 2
     val dark = ThemePrefs.isDark(context)
 

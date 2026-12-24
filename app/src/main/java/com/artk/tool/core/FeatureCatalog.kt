@@ -617,16 +617,14 @@ object FeatureCatalog {
             targetPackage = "com.dragon.read",
             iconRes = R.drawable.ic_cat_ads, colorRes = R.color.cat_ads,
             features = listOf(
-                pending("fanqie_remove_red_packet", "移除「点我赚钱」红包", "移除书城/短剧/书架/我的页悬浮的「点我赚钱」红包图标", FANQIE_NOVEL, FeatureKind.AD),
-                pending("fanqie_remove_mall", "移除底部「商城」入口", "移除底部导航栏的「商城」入口", FANQIE_NOVEL, FeatureKind.AD),
                 Feature(
                     id = com.artk.tool.hook.fanqie.FanqieVipHook.FEATURE_ID,
                     title = "解锁本地会员权益",
                     summary = "伪装会员数据模型，解锁本地会员权益",
-                    hookPoint = "hook com.dragon.read.user.model.VipInfoModel 全部构造器的 before：按参数类型改 expireTime/leftTime=113143670061(≈5555年)、isVip=1、boolean→true、int→1000000。方案来自逆向 HookVip v4.1.7 的 C1112/C0609.case22，本机 7.4.7.32 反编译复核构造器签名",
+                    hookPoint = "三层接管：VipInfoModel 全部构造器 before 改 expireTime/leftTime=113143670061(≈5555年)、isVip=1、boolean→true、int→1000000；PrivilegeManager legacy 判定（含 isAnyVip）与 KMP 入口 x / 实现 v 的 boolean 判定统一返回 true。7.4.9.32 起 KMP 链路会绕过 native 判定，必须同时接管",
                     scope = FANQIE_NOVEL,
                     feasibility = READY,
-                    verified = false,
+                    verified = true,
                     implemented = true
                 )
             )

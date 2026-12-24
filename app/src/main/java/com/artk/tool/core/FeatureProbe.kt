@@ -100,6 +100,12 @@ object FeatureProbe {
         "installer_hide_recommendations" -> requireClass(cl, feature.id,
             "com.android.packageinstaller.oplus.InstallAppProgress")
 
+        // 7.4.9.32 起会员判定走 KMP 层，锚点优先指向新链路入口
+        "fanqie_unlock_vip" -> requireClass(cl, feature.id,
+            "com.dragon.read.kmp.vip.impl.privilege.x",
+            "com.dragon.read.component.biz.impl.privilege.PrivilegeManager",
+            "com.dragon.read.user.model.VipInfoModel")
+
         "gallery_remove_delete_countdown" -> requireClass(cl, feature.id,
             "com.oplus.gallery.business_lib.helper.BottomMenuHelper",
             "com.oplus.aiunit.vision.ml7")

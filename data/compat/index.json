@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "updatedAt": "2026-12-25T00:26:08+08:00",
-  "latestVerifiedAt": "2026-12-25T00:25:48+08:00",
+  "updatedAt": "2026-12-25T02:09:25+08:00",
+  "latestVerifiedAt": "2026-12-25T02:09:09+08:00",
   "description": "Artk Tool 适配数据索引。App 只下载已安装软件的版本文件。",
   "packages": [
     {
@@ -21,9 +21,10 @@
     {
       "package": "com.dragon.read",
       "versions": [
-        "7.4.7.32.json"
+        "7.4.7.32.json",
+        "7.4.9.32.json"
       ],
-      "updatedAt": "2026-12-13T22:36:00+08:00"
+      "updatedAt": "2026-12-25T02:09:09+08:00"
     },
     {
       "package": "com.heytap.browser",

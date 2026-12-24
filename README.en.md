@@ -1,7 +1,7 @@
 # Android Artk Tool
 
 An LSPosed module for **ColorOS / OPlus** devices (OPPO, OnePlus, Realme).
-Requires a rooted device with LSPosed installed. Current version: **0.7.1**.
+Requires a rooted device with LSPosed installed. Current version: **0.7.2**.
 
 ![Interface preview](docs/preview-en.png)
 

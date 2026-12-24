@@ -4,13 +4,12 @@ import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import com.itos.coui.topappbar.TopAppBarButton
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -34,12 +33,13 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.unit.dp
@@ -169,6 +169,8 @@ fun ArtkRoot() {
     }
 
     CouiTheme(darkTheme = dark, colorScheme = scheme) {
+        // 启动空闲期预热主页面组件，消除冷启动后第一次导航的首帧卡顿
+        WarmUpComposables(nav, tick, PaddingValues(0.dp))
         val screen = nav.current
         val title = DebugMarks.mark(DebugMarks.pageCode(screen), screenTitle(context, screen))
         val colors = CouiPageDefaults.themeColors()
@@ -177,16 +179,10 @@ fun ArtkRoot() {
             topBar = {
                 TopAppBar(
                     title = {
-                        // 标题跟着页面节奏柔和切换，且不与旧标题重叠
-                        AnimatedContent(
-                            targetState = title,
-                            transitionSpec = {
-                                if (animMs <= 0) androidx.compose.animation.EnterTransition.None togetherWith
-                                    androidx.compose.animation.ExitTransition.None
-                                else CouiMotion.TitleEnter togetherWith CouiMotion.TitleExit
-                            },
-                            label = "topBarTitle"
-                        ) { t -> Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, t), kind = CouiTextKind.TopBar) }
+                        // 顶栏标题属于固定顶栏，不参与页面转场：
+                        // 两段不同文字做交叉淡入会产生「功能相」这类叠字，
+                        // 瞬时切换既无重影，也与页面第一帧严格同步。
+                        Text(text = com.artk.tool.ui.coui.L10n.of(LocalContext.current, title), kind = CouiTextKind.TopBar)
                     },
                     actions = {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -245,7 +241,8 @@ fun ArtkRoot() {
             },
             containerColor = colors.background
         ) { padding ->
-            // 页面切换：推进/返回用 COUI 官方曲线做视差滑动，切页签用无塌陷交叉淡入
+            // 页面切换：几何/时序全部由 CouiMotion 单一来源提供
+            // （严格镜像、线性互补透明度、官方曲线位移、无延迟错开）
             val direction = nav.direction.value
             AnimatedContent(
                 targetState = screen,
@@ -257,8 +254,7 @@ fun ArtkRoot() {
                             onDragEnd = {
                                 if (kotlin.math.abs(distance) > 56.dp.toPx()) {
                                     val step = if (distance < 0f) 1 else -1
-                                    // 钳制到合法范围：最左往左滑 / 最右往右滑时 target 仍是当前页，
-                                    // 直接忽略，既不循环跳转也不播放切换动画。
+                                    // 钳制到合法范围：最左往左滑 / 最右往右滑时不切页也不播放动画
                                     val target = (tab.intValue + step).coerceIn(0, RootTab.values().lastIndex)
                                     if (target != tab.intValue) nav.swipeTab(target)
                                 }

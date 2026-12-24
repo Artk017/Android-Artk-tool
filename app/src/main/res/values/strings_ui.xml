@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="s_00867268a8">a.a.a.f64(SplashDtoV4)Z before → 恒返回 false（26.11.3_CN；旧版 a.a.a.a84）</string>
-    <string name="s_00920ca927">移除「点我赚钱」红包</string>
     <string name="s_010b39bfdf">功能测试</string>
     <string name="s_01b4e06f39">重启</string>
     <string name="s_01dd638b87">同 updateChargeAnim + chargeWattageLayout / chargeWattage 可见性</string>
@@ -195,7 +194,6 @@
     <string name="s_9adfc5b312">点击状态栏返回顶部</string>
     <string name="s_9d847708a8">状态栏时钟小时位的数字 1 显示为红色</string>
     <string name="s_9df7f05fa7">NoticeDataUtils.createAdData 短路 TYPE_SDK_ADS 页；OPPOFeedAdItemCreator.create 返回 null</string>
-    <string name="s_9f0100c62b">移除底部导航栏的「商城」入口</string>
     <string name="s_a0526e72f8">导出配置</string>
     <string name="s_a0aad85d45">控制中心进度条显示百分比</string>
     <string name="s_a11f06fc93">静态定位 Hook 点</string>
@@ -300,7 +298,6 @@
     <string name="s_f55955ad27">强制显示充电瓦数</string>
     <string name="s_f63762a069">快速</string>
     <string name="s_f6789b97a3">重启后生效</string>
-    <string name="s_f6c220c469">移除底部「商城」入口</string>
     <string name="s_f6ebf8f5e0">已激活</string>
     <string name="s_f74d657fdc">复制频道名称</string>
     <string name="s_f75c66c47a">展开异常详情</string>
@@ -308,7 +305,6 @@
     <string name="s_f774147e1c">立即重启</string>
     <string name="s_f814108b83">界面设置</string>
     <string name="s_f89fbb35b3">安装器</string>
-    <string name="s_f9b5b17370">移除书城/短剧/书架/我的页悬浮的「点我赚钱」红包图标</string>
     <string name="s_fa100f4d5c">自家快充协议时状态栏电池图标紫色</string>
     <string name="s_faa4e96bb9">暂无待重启作用域</string>
     <string name="s_fb0aaa54c1">待开发：仅开关占位，尚未实现 Hook</string>
@@ -340,4 +336,5 @@
     <string name="s_337b27c5ad">hook com.tencent.mm.storage.j9.ke(long, i9, boolean)：开关开启且 i9.getType() 为 268445456 / 285222674（撤回系统消息）时，先 i9.A1() 克隆、setMsgId(0)、j9.Dc() 插入一条新的撤回提示，再短路原 ke 让原记录保持原样；d() 后续事件照常执行（微信 8.0.81 反编译确认）</string>
     <string name="s_625fb26b4b">取消</string>
     <string name="s_9c44b9079c">重启会强制停止全部待重启作用域；软重启会重启系统框架，保留系统应用更新</string>
+    <string name="s_12ab5ff0b4">三层接管：VipInfoModel 全部构造器 before 改 expireTime/leftTime=113143670061(≈5555年)、isVip=1、boolean→true、int→1000000；PrivilegeManager legacy 判定（含 isAnyVip）与 KMP 入口 x / 实现 v 的 boolean 判定统一返回 true。7.4.9.32 起 KMP 链路会绕过 native 判定，必须同时接管</string>
 </resources>

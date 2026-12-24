@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="s_00920ca927">移除「點我賺錢」紅包</string>
     <string name="s_010b39bfdf">功能測試</string>
     <string name="s_01b4e06f39">重啟</string>
     <string name="s_01dd638b87">同 updateChargeAnim + chargeWattageLayout / chargeWattage 可見性</string>
@@ -171,7 +170,6 @@
     <string name="s_9adfc5b312">點擊狀態欄返回頂部</string>
     <string name="s_9d847708a8">狀態欄時鐘小時位的數字 1 顯示為紅色</string>
     <string name="s_9df7f05fa7">NoticeDataUtils.createAdData 短路 TYPE_SDK_ADS 頁；OPPOFeedAdItemCreator.create 返回 null</string>
-    <string name="s_9f0100c62b">移除底部導航欄的「商城」入口</string>
     <string name="s_a0526e72f8">導出配置</string>
     <string name="s_a0aad85d45">控制中心進度條顯示百分比</string>
     <string name="s_a11f06fc93">靜態定位 Hook 點</string>
@@ -269,7 +267,6 @@
     <string name="s_f774147e1c">立即重啟</string>
     <string name="s_f814108b83">界面設置</string>
     <string name="s_f89fbb35b3">安裝器</string>
-    <string name="s_f9b5b17370">移除書城/短剧/書架/我的頁悬浮的「點我賺錢」紅包圖標</string>
     <string name="s_fa100f4d5c">自家快充協議時狀態欄電池圖標紫色</string>
     <string name="s_faa4e96bb9">暫無待重啟作用域</string>
     <string name="s_fb0aaa54c1">待開發：仅開關占位，尚未實現 Hook</string>
@@ -293,4 +290,5 @@
     <string name="s_e8e9a7d1e4">保留被撤回的原消息，并顯示「XXX撤回了一條消息」提示</string>
     <string name="s_337b27c5ad">hook com.tencent.mm.storage.j9.ke(long, i9, boolean)：開關開啟且 i9.getType() 為 268445456 / 285222674（撤回系統消息）時，先 i9.A1() 克隆、setMsgId(0)、j9.Dc() 插入一條新的撤回提示，再短路原 ke 让原记录保持原样；d() 後续事件照常执行（微信 8.0.81 反编译確認）</string>
     <string name="s_9c44b9079c">重啟會強制停止全部待重啟作用域；軟重啟會重啟系統框架，保留系統應用更新</string>
+    <string name="s_12ab5ff0b4">三层接管：VipInfoModel 全部构造器 before 改 expireTime/leftTime=113143670061(≈5555年)、isVip=1、boolean→true、int→1000000；PrivilegeManager legacy 判定（含 isAnyVip）與 KMP 入口 x / 實現 v 的 boolean 判定統一返回 true。7.4.9.32 起 KMP 链路會繞過 native 判定，必须同時接管</string>
 </resources>

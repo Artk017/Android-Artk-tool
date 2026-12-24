@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "exportedAt": "2026-12-25T00:26:08+08:00",
+  "exportedAt": "2026-12-25T02:09:25+08:00",
   "description": "Artk Tool Hook 点版本兼容性数据库",
   "versions": [
     {
@@ -161,6 +161,32 @@
             "isVip() 消费点覆盖 ReadFlowOneStopAdLine / ContentInTouchAdRequestManager / BrandTopViewDisplayStrategy(开屏广告) / 启动任务 / 音频特权等，本地免广告权益链路已被 hook 接管"
           ],
           "note": "方案源自逆向 HookVip v4.1.7 的 C1112/C0609.case22，并额外覆盖当前版本 PrivilegeManager native 判定。服务器侧权益/购买页状态不可用。"
+        }
+      }
+    },
+    {
+      "_schema": 1,
+      "package": "com.dragon.read",
+      "version": "7.4.9.32",
+      "versionName": "7.4.9.32",
+      "versionCode": 74932,
+      "verifiedAt": "2026-12-25T02:09:09+08:00",
+      "source": "番茄免费小说 7.4.9.32 APK（150MB）fast_dex / jadx 单类反编译 + PJZ110 实机验证",
+      "note": "7.4.7.32 只 hook VipInfoModel 构造器与 PrivilegeManager native 判定；7.4.9.32 引入 KMP 会员层，判定改由 IKmpPrivilegeManager 提供，原实现被绕过。已按新链路修复并实机确认。",
+      "features": {
+        "fanqie_unlock_vip": {
+          "status": "FIXED_FEATURE_BASED",
+          "hookPoint": "三层接管：VipInfoModel 全部含 String 的构造器 before 改参数；PrivilegeManager 的 boolean 判定（含 isAnyVip）与单 String 参数判定；KMP 入口 com.dragon.read.kmp.vip.impl.privilege.x 与实现 v 的 boolean 判定（含 De(int)、isVip(VipCommonSubType) 按签名特征匹配）统一返回 true，isBookAdFree 返回 1",
+          "classes": [
+            "com.dragon.read.user.model.VipInfoModel",
+            "com.dragon.read.component.biz.impl.privilege.PrivilegeManager",
+            "com.dragon.read.component.biz.api.kmp.vip.IKmpPrivilegeManager",
+            "com.dragon.read.kmp.vip.impl.privilege.x",
+            "com.dragon.read.kmp.vip.impl.privilege.v",
+            "com.artk.tool.hook.fanqie.FanqieVipHook"
+          ],
+          "evidence": "reports/single/com_dragon_read_component_biz_impl_privilege_PrivilegeManager.java:93 kmpManager 字段(new x().privilegeManager())、:268 isKmpEnabled、:400 isAnyVip 委托 kmpManager.isAnyVip()；reports/single/com_dragon_read_kmp_vip_impl_privilege_x.java 的 isVip/isAnyVip/isVip(VipCommonSubType) 按 KmpPrivilegeManager.c() 分流；cache/fanqie_kmp_pkg.txt 中 v 实现 IKmpPrivilegeManager 19 方法。VipInfoModel 8 参构造器签名与 7.4.7.32 一致。02:07:59 实机注入日志：挂载 1 项、VipInfoModel 1 个构造器、PrivilegeManager 14 个、x 3 个、v 6 个判定方法（共 23 个）；运行期多次「[番茄会员] VipInfoModel 构造参数已伪装 (8 参)」。02:08 截图对比：修复前「我的」页无会员标识，修复后出现「免广告 VIP 5555-05-20前自动续费」与 SVIP 徽章",
+          "action": "已实机核验（FeatureCatalog.verified=true）。后续版本若再失效，优先查 isKmpEnabled 分流点与 IKmpPrivilegeManager 实现类是否变化"
         }
       }
     },
